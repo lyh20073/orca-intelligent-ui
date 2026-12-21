@@ -12,7 +12,7 @@ export function exportTools(main,en){
     const copy=main.cloneNode(true)
     copy.querySelector('.iui-export').remove()
     const keys=('display position top left right bottom width height padding margin box-sizing overflow opacity '+
-      'border border-radius color background-color background-image box-shadow font-family font-size font-weight '+
+      'border-top border-right border-bottom border-left border-radius color background-color background-image box-shadow font-family font-size font-weight '+
       'font-style line-height text-align white-space letter-spacing overflow-wrap vertical-align text-decoration '+
       'flex-direction flex-wrap align-items align-self justify-content justify-self gap grid-template-columns '+
       'grid-column grid-row list-style border-collapse text-anchor fill stroke stroke-width stroke-dasharray '+
@@ -21,7 +21,10 @@ export function exportTools(main,en){
     const targets=[copy,...copy.querySelectorAll('*')]
     for(const [i,el] of targets.entries()){
       const src=sources[i],style=getComputedStyle(src)
-      if(src.localName==='input')el.setAttribute('value',src.value)
+      if(src.localName==='input'){
+        el.setAttribute('value',src.value)
+        if(src.type==='checkbox')el.toggleAttribute('checked',src.checked)
+      }
       for(const key of keys){
         const value=style.getPropertyValue(key)
         if(!value || value.includes('url('))continue
@@ -32,7 +35,7 @@ export function exportTools(main,en){
         el.setAttribute('width',src.clientWidth)
         el.setAttribute('height',src.clientHeight)
       }
-      if(src.matches('button'))el.style.whiteSpace='nowrap'
+      if(src.matches('button') && !src.closest('.categories'))el.style.whiteSpace='nowrap'
       if(src.matches('.scroll')){
         el.style.overflow='visible'
         el.style.width=src.scrollWidth+'px'
