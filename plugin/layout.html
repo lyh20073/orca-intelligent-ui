@@ -131,6 +131,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <label class="setting"><span><span id="outlineLabel"></span><small id="outlineHint"></small></span><input id="answerOutline" type="checkbox" role="switch" disabled></label>
 <label class="setting"><span><span id="designLabel"></span><small id="designHint"></small></span><input id="designFirst" type="checkbox" role="switch" disabled></label>
 <small id="answersHint"></small>
+<details><summary id="privacyLabel"></summary><p id="privacyInfo"></p></details>
 <button id="resetAnswers" hidden></button>
 <h3 id="boardsLabel"></h3>
 <label class="setting"><span id="singleTaskTrackerLabel"></span><input id="singleTaskTracker" type="checkbox" role="switch" disabled></label>
@@ -248,6 +249,8 @@ const labels={
   outlineLabel:['Outline long answers','长回答开头导览'],
   outlineHint:['Preview related sections before the explanation.','多主题分析先展示各部分要解决的问题。'],
   designLabel:['Design visuals and grow my library','优化图解设计并积累个人组件'],
+  privacyLabel:['Privacy and local data','隐私与本地数据'],
+  privacyInfo:['Linked chats may read local session mappings from agent-session-domain.db. Previewing or bookmarking reads visible excerpts (12 per page, 160 characters each). Only references are bookmarked. Explicit cross-chat imports read figures in chat-scratch. Personal templates are shared across local chats and survive uninstall. Review or archive them in Library → Personal. See README for data and cleanup details.','关联对话可能只读查询本机 agent-session-domain.db。预览或标记时读取可见消息摘录，每页最多 12 条，每条最多 160 字，标记仅存引用。明确跨会话导入时读取 chat-scratch 中的图解。个人模板在本机跨会话共享，卸载后仍保留，可在组件库的个人区查看或移出。详见主页的数据与清理说明。'],
   designHint:['Design first. Search both libraries, then save missing reusable pieces locally. Turn off to stop automatic saves.','先设计，再查两库。缺少的通用组件逐个保存到本机个人库。关闭后不再自动入库。'],
   answersHint:['Shared by supported local hosts. Start a new chat to reload guidance. Manual figures stay available.','同一用户的新版插件共享。新对话加载最新指引，关闭后仍可手动作图。'],
   resetAnswers:['Back up and reset answer settings','备份并重置回答设置'],
@@ -655,9 +658,20 @@ function traceActions(row,b,check,title){
         topic=2
         showHelp([check.ref,title,c.agent,date(c.at)].filter(Boolean).join(' · '))
       })
-      action(bar,t('Open chat','打开对话'),async()=>{
-        const r=await call('open',{chat})
-        feedback.textContent=r.floating?t('Requested floating chat','已请求打开浮窗'):t('Chat opened','已打开对话')
+      const location=add(area,'div',null,'traceActions')
+      action(bar,t('Locate chat','定位对话'),async()=>{
+        if(location.childElementCount)return location.replaceChildren()
+        const r=await call('locate',{chat})
+        if(r.label)add(location,'b',r.label)
+        const id=add(location,'code',r.id)
+        action(location,t('Copy session ID','复制会话 ID'),()=>copyQuestion(id,feedback))
+        if(!r.target)return add(location,'small',t('No unique destination. Use the ID or preview below.','无法唯一定位可切换的目标，请使用会话 ID 或预览消息。'))
+        const terminal=r.target==='terminal'
+        action(location,terminal?t('Focus terminal','聚焦终端'):t('Open workspace','打开工作区'),async()=>{
+          const next=await call(r.target,{chat})
+          feedback.textContent=next.confirmed?(terminal?t('Terminal focused','已聚焦终端'):t('Workspace opened. Select the chat tab.','已打开工作区，请手动选择聊天标签。')):t('Switch unconfirmed. Check the session ID.','未确认切换，请核对会话 ID。')
+        })
+        if(!terminal)add(location,'small',t('Select the chat tab manually after switching.','切换工作区后需手动选择聊天标签。'))
       })
       const history=add(area,'div')
       async function preview(page){

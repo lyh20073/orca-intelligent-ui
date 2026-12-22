@@ -80,6 +80,12 @@ test('design-first saves one personal component at a time, composes both librari
   const part='<UI title="Indicator"><Param name="v" value={2}/><Metric label="Count" value={v}/></UI>'
   save({organizeAnswers:false,answerOutline:false})
   assert.equal(JSON.parse(run('','--policy').stdout).designFirst,true)
+  for(const value of ['Fictional Project Willow meeting 27','2026-12-23','项目甲客户','1234567']){
+    const rejected=run(part.replace('{2}',JSON.stringify(value)),'--save-designed','private-example')
+    assert.notEqual(rejected.status,0)
+    assert.match(rejected.stderr,/Automatic save skipped/)
+  }
+  assert(!run('','--list').stdout.includes('private-example'))
   const first=run(part,'--save-designed','indicator')
   assert.equal(first.status,0,first.stderr)
   assert.equal(JSON.parse(first.stdout).tier,'advanced')

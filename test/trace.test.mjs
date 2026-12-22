@@ -108,3 +108,34 @@ test('host, packaged panel, skill and MCP versions agree',async()=>{
   assert(!read('plugin/panel.html').includes('@@version@@'))
   assert.equal(JSON.parse(read('intelligent-ui/package-lock.json')).packages[''].version,v)
 })
+
+test('local navigation verifies public CLI places again, never starts a session',async()=>{
+  const {locate}=await import('../plugin/trace.mjs')
+  const chat={id:'00000000-0000-4000-a000-000000000001',workspace:'r::/path with spaces',agent:'codex'}
+  const p={orcaSessionId:chat.id,hostId:'local',agent:chat.agent,kind:'chat',worktreeId:chat.workspace,lastAssistantMessage:'secret'}
+  let places=[p]
+  const calls=[]
+  const run=async(...args)=>{
+    if(args[0]==='agent'){
+      assert.deepEqual(args,['agent','show','orca_session_id:'+chat.id])
+      return {orcaSessionId:chat.id,kind:p.kind,places}
+    }
+    calls.push(args)
+    return {activated:true,focused:true}
+  }
+  const info=await locate(chat,run)
+  assert.equal(info.target,'workspace')
+  assert(!JSON.stringify(info).includes('secret'))
+  for(places of [[],[p,p],[{...p,hostId:'remote'}],[{...p,worktreeId:'other'}],[{...p,orcaSessionId:'other'}]]){
+    assert.equal((await locate(chat,run,'workspace')).target,undefined)
+  }
+  assert.deepEqual(calls,[])
+  places=[p]
+  assert.equal((await locate(chat,run,'workspace')).confirmed,true)
+  p.kind='terminal'
+  p.terminalHandle='term_123'
+  await locate(chat,run,'workspace')
+  await locate(chat,run,'terminal')
+  assert.deepEqual(calls,[['worktree','activate','--worktree','id:'+chat.workspace],['terminal','switch','--terminal','term_123']])
+  assert.doesNotMatch(readFileSync('plugin/trace.mjs','utf8'),/app\.asar|runtime\/client|session\.tabs|agentSession\.reveal/)
+})

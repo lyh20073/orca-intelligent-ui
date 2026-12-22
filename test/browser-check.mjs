@@ -536,7 +536,7 @@ async function checkTrackerSettings(page,dir){
     enabled:true,at:Date.now(),projects:['A','B'],meta:'A',top:['Next'],index:0,count:1,page:compile(load('team-tracker'))}
   ready.traceEnabled={kanso:true}
   ready.checks=Object.fromEntries(ready.page.ui.children[0].p.tasks.map(t=>[t.id,{task:t.id,checked:false,source:'kanso'}]))
-  evalPage("const boardMock="+JSON.stringify(ready)+";orca.plugin.request=async(n,d)=>{if(n==='trace')return {ok:true,value:d.op==='list'?{chats:[{key:'demo',agent:'codex'}],pins:[],rev:null,save:true}:{rows:[{role:'user',sample:'EXAMPLE',promptIndex:8}]}};if(n!=='boards')return orig(n,d);if(d.action==='complete')boardMock.checks[d.task].checked=d.value;return {ok:true,value:d.action==='stamp'?'ready':boardMock}}")
+  evalPage("const boardMock="+JSON.stringify(ready)+";orca.plugin.request=async(n,d)=>{if(n==='trace')return {ok:true,value:d.op==='list'?{chats:[{key:'demo',agent:'codex'}],pins:[],rev:null,save:true}:d.op==='locate'?{target:'workspace',id:'orca_session_id:sample',label:'Demo'}:d.op==='workspace'?{confirmed:true}:{rows:[{role:'user',sample:'EXAMPLE',promptIndex:8}]}};if(n!=='boards')return orig(n,d);if(d.action==='complete')boardMock.checks[d.task].checked=d.value;return {ok:true,value:d.action==='stamp'?'ready':boardMock}}")
   for(const width of [320,360,480,800]){
     orca('viewport','--page',page,'--width',String(width),'--height','850','--scale','1')
     for(const tab of ['scopes','overview']){
@@ -553,6 +553,10 @@ async function checkTrackerSettings(page,dir){
   }
   evalPage("document.querySelector('.t-row').open=true;document.querySelector('.t-row .traceActions button:last-child').click()")
   assert.equal(evalWait("document.querySelector('.traceDialog .traceActions')?.textContent.includes('codex')"),'passed')
+  evalPage("document.querySelector('.traceDialog .traceActions button:nth-of-type(2)').click()")
+  assert.equal(evalWait("document.querySelector('.traceDialog code')?.textContent==='orca_session_id:sample'"),'passed')
+  evalPage("document.querySelector('.traceDialog code').parentElement.querySelector('button:last-of-type').click()")
+  assert.equal(evalWait("document.querySelector('.traceDialog [role=status]').textContent.includes('手动选择')"),'passed')
   evalPage("document.querySelector('.traceDialog .traceActions button:last-child').click()")
   assert.equal(evalWait("document.querySelector('.traceDialog .auditBox')?.textContent.includes('#8')"),'passed')
   evalPage("document.querySelector('.traceDialog .traceActions button').click()")

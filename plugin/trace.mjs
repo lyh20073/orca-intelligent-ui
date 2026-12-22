@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {join,resolve,dirname} from 'node:path'
+import {join,resolve} from 'node:path'
 import {homedir} from 'node:os'
-import {pathToFileURL,fileURLToPath} from 'node:url'
-import {setTimeout as pause} from 'node:timers/promises'
+import {fileURLToPath} from 'node:url'
 import {panel,anchors,settings,cli} from '../intelligent-ui/scripts/orca-boards.mjs'
 
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x)
@@ -26,7 +25,7 @@ export async function linked(row,run=cli){
         if(matches.length===1)s.workspaceId=matches[0].id||s.workspaceId
       }
     }
-    return links
+    return links.map(({workspaceId,agent,sessionId})=>({workspaceId,agent,sessionId}))
   }
   assert(settings().orca&&row.source==='orca'&&!row.ambiguousRef&&Number.isSafeInteger(row.itemNumber))
   const {item}=await run('bot','item','show',String(row.itemNumber))
@@ -66,32 +65,34 @@ export function messages(db,id,page=0,pin){
   return rows.map(m=>({...m,promptIndex:count.get(id,m.epoch,m.ordinal).n,key:digest(id,m.epoch,m.item,m.revision)}))
 }
 
-async function reveal(chat,root){
-  const bin=process.env.ORCA_CLI_COMMAND
-  assert(bin&&process.platform==='win32')
-  const {RuntimeClient}=await import(pathToFileURL(join(dirname(bin),'../app.asar.unpacked/out/cli/runtime/client.js')))
-  const client=new RuntimeClient(root,6000,null,null)
-  const call=async(method,params)=>{
-    const r=await client.call(method,params)
-    assert(r.ok)
-    return r.result
+// Fetch only on demand. Never return lastAssistantMessage or start a session.
+async function place(id,run){
+  const r=await run('agent','show','orca_session_id:'+id)
+  if(r.orcaSessionId!==id||!Array.isArray(r.places)||r.places.length!==1)return null
+  const p=r.places[0]
+  return p?.hostId==='local'&&p.orcaSessionId===id&&p.kind===r.kind&&p.worktreeId&&p.agent?p:null
+}
+
+export async function locate(chat,run,activate){
+  const result={id:'orca_session_id:'+chat.id}
+  const p=await place(chat.id,run).catch(()=>null)
+  if(!p||p.worktreeId!==chat.workspace||p.agent!==chat.agent)return result
+  result.label=[p.workspace,p.title].filter(v=>typeof v==='string').join(' · ').slice(0,180)
+  const handle=p.terminalHandle??p.terminal
+  if(p.kind==='terminal'&&typeof handle==='string'&&/^term_[a-z0-9_-]+$/i.test(handle)){
+    result.target='terminal'
+    if(activate==='terminal'){
+      const reply=await run('terminal','switch','--terminal',handle)
+      result.confirmed=reply.focused===true||reply.switched===true
+    }
+  }else if(p.kind==='chat'&&typeof p.worktreeId==='string'&&p.worktreeId.includes('::')&&!p.worktreeId.startsWith('folder:')){
+    result.target='workspace'
+    if(activate==='workspace'){
+      const reply=await run('worktree','activate','--worktree','id:'+p.worktreeId)
+      result.confirmed=reply.activated===true
+    }
   }
-  const r=await call('agentSession.reveal',{sessionId:chat.id})
-  assert(r.ok&&r.sessionId===chat.id&&r.agent===chat.agent&&r.workspaceId===chat.workspace)
-  if(r.workspaceId==='global-floating-terminal')return {opened:true,floating:true}
-  const worktree=r.workspaceId
-  assert((await call('worktree.activate',{worktree,navigation:'host'})).activated)
-  const list=()=>call('session.tabs.list',{worktree})
-  const tabs=(await list()).tabs.filter(t=>t.sessionId===chat.id)
-  assert(tabs.length===1)
-  const tabId=tabs[0].id
-  for(let i=0;i<2;i++){
-    await pause(180)
-    await call('session.tabs.activate',{worktree,tabId,navigation:'host',intent:'user',notifyClients:true})
-    await pause(420)
-    if((await list()).activeTabId===tabId)return {opened:true}
-  }
-  throw Error('Tab changed')
+  return result
 }
 
 export async function trace(q,run=cli){
@@ -104,30 +105,43 @@ export async function trace(q,run=cli){
   const links=await linked(row,run)
   const root=process.env.ORCA_USER_DATA_PATH||join(homedir(),'AppData/Roaming/orca')
   const {DatabaseSync}=await import('node:sqlite')
-  const db=new DatabaseSync(join(root,'agent-session-domain.db'),{readOnly:true})
-  let chat
+  let db,chat
+  function database(){
+    return db??=new DatabaseSync(join(root,'agent-session-domain.db'),{readOnly:true})
+  }
   try{
-    const chats=resolveLinks(db,links)
+    // Orca items already carry host IDs. Kanso provider IDs need a verified local mapping.
+    let chats
+    if(links.length===1&&links[0].orcaSessionId){
+      const id=links[0].orcaSessionId
+      const p=await place(id,run).catch(()=>null)
+      if(p)chats=[{id,key:digest(id),agent:p.agent,workspace:p.worktreeId}]
+    }
+    chats??=links.length?resolveLinks(database(),links):[]
     if(op==='list')return {chats:chats.map(({key,agent,at})=>({key,agent,at})),rev,save:settings().save,
       pins:slots.filter(s=>current[s]).map(s=>({slot:s,chat:current[s].chat,time:current[s].time}))}
     chat=chats.find(c=>c.key===q.chat)
     assert(chat)
     const pin=op==='view'?current[slot]:null
     if(op==='view')assert(pin&&pin.chat===chat.key)
+    if(['preview','view','pin'].includes(op)){
+      const verified=resolveLinks(database(),links).find(c=>c.key===chat.key)
+      assert(verified&&verified.workspace===chat.workspace&&verified.agent===chat.agent)
+    }
     if(op==='preview'||op==='view'){
-      const rows=messages(db,chat.id,q.page,pin)
+      const rows=messages(database(),chat.id,q.page,pin)
       if(pin)assert(rows.length===1)
       return {rows:rows.map(({key,time,role,sample,promptIndex})=>({key,time,role,sample,promptIndex}))}
     }
     if(op==='pin'){
-      const m=messages(db,chat.id,q.page).find(x=>x.key===q.message)
+      const m=messages(database(),chat.id,q.page).find(x=>x.key===q.message)
       assert(m&&(slot==='progress'||m.role===(slot==='question'?'user':'assistant')))
       const {epoch,item,revision,time}=m
       return {rev:anchors(task,{slot,value:{chat:chat.key,epoch,item,revision,time},rev:q.pinRev}).rev}
     }
-    assert(op==='open')
-  }finally{db.close()}
-  return reveal(chat,root)
+    assert(op==='locate'||op==='workspace'||op==='terminal')
+  }finally{db?.close()}
+  return locate(chat,run,op)
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{console.log(JSON.stringify(await trace(JSON.parse(process.argv[2]))))}

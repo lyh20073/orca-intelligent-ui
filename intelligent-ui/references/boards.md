@@ -15,5 +15,5 @@ For English task-board queries, pass `--en` to `orca-boards.mjs` (`scope --bot "
 
 ## 任务溯源 / Linked chats
 
-在任务详情中打开「关联对话」。用户可主动预览本机可见消息，标记原提问、进展或验收依据。标记只保存引用，不代表审核通过。无法确认会话时不要按任务名猜测，不自动恢复终端或发送消息。
-Use Linked chats in task details. Open a verified conversation or preview and pin one visible message locally. The panel can recall a pinned excerpt. Opening the chat does not scroll to the message. Do not infer acceptance from a bookmark.
+在任务详情中打开「关联对话」。定位对话仅切换已核实的终端或工作树，原生聊天标签需手动选择。用户可主动预览本机可见消息，标记原提问、进展或验收依据。标记只保存引用，不代表审核通过。无法确认会话时不要按任务名猜测，不自动恢复终端或发送消息。
+Use Linked chats in task details. Locate a verified session or preview and pin one visible message locally. The panel can recall a pinned excerpt. Switch to a verified terminal or worktree on request. Select native chat tabs manually. Do not infer acceptance from a bookmark.

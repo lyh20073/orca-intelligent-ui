@@ -29,6 +29,21 @@ export function tracking(value={}){
 }
 
 const validFile=file=>typeof file==='string'&&/^ui-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/.test(file)
+// Cross-chat discovery must not unpack unrelated recipes or their source metadata.
+export function candidates(dir,query=''){
+  assert(typeof query==='string'&&query.length<=512,'Invalid file filter')
+  const rows=[]
+  let skipped=0
+  for(const file of readdirSync(dir).filter(validFile)){
+    if(!file.includes(query))continue
+    const stat=lstatSync(join(dir,file),{throwIfNoEntry:false})
+    if(!stat?.isFile()||stat.nlink!==1||stat.size>=512000){skipped++;continue}
+    rows.push({file,at:stat.mtimeMs})
+  }
+  rows.sort((a,b)=>b.at-a.at)
+  return {matches:rows.length,skipped,figures:rows.slice(0,32)}
+}
+
 export function history(dir,query=''){
   assert(typeof query==='string'&&query.length<=512,'Invalid history filter')
   const rows=[],parents=new Set()

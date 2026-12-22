@@ -96,11 +96,20 @@ export function listArgs(args,preferences){
   assert(positional.length<=2,'Expected --list [keyword] [basic|advanced] [--category general|tracking|workspace] [--full]')
   return search({query:positional[0],tier:positional[1],category,full},preferences)
 }
-export function save(id,source,trackerPreferences) {
+export function save(id,source,trackerPreferences,automatic=false) {
   const file=pathFor(id)
   source=normalize(source)
   const {ui,defaults}=compile(source,{},false,undefined,undefined,trackerPreferences)
   assert(Object.keys(defaults).length,'Define reusable Param values first')
+  if(automatic){
+    // Heuristics cannot establish provenance. Reject contextual defaults rather than storing a reply.
+    const generic=/^(?:[A-Z]|Item|Example|Sample|Title|Label|Value|Group|Step|Option|Start|End|示例|项目|标题|标签|数值|步骤|选项|起点|终点)(?: ?[A-Z0-9])?$/i
+    const safe=v=>typeof v==='boolean'||(typeof v==='number'&&Math.abs(v)<=1000)||
+      (typeof v==='string'&&v.split('|').every(x=>generic.test(x.trim())))
+    assert(Object.values(defaults).every(safe)&&
+      !/(?:[a-f0-9]{8}-[a-f0-9]{4}-|\d{6,}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|[A-Za-z0-9_-]{32,}|(?:^|[\s"'=])(?:~?\/(?!>)|\\\\)|(?:project|meeting|customer|client|会议|客户|密钥|口令|密码|身份证|手机号)\s*[:=：\s]|[\u4e00-\u9fff]{16,}|["'][^"'\n]{80,}["'])/i.test(source),
+      'Automatic save skipped. Use generic defaults (A, B, Sample, 示例, small numbers) and pass actual data at render time. Continue in memory.')
+  }
   // The caller must supply a generic template. Never capture a reply or its arguments.
   assert(!ui.p.source && !/<(?:Series|Image|Bar|Table)\b|\bpoints\s*=|[a-z]:[\\/]|\/\/|\/\*|@|(?:api[_-]?key|password|token)\s*[:=]/i.test(source),
     'Remove data series, references, paths, comments and private values before saving')

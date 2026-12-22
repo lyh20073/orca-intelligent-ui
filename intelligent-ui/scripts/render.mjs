@@ -158,7 +158,7 @@ try{
     else {
       if(cliArgs[0]==='--save-designed')assert(answerPolicy().designFirst,'Automatic personal library saves are disabled')
       assert(cliArgs[1] && cliArgs.length<=3,'Use --save id [generic.jsx]')
-      console.log(JSON.stringify(save(cliArgs[1],readFileSync(cliArgs[2]??0,'utf8'),trackerPreferences)))
+      console.log(JSON.stringify(save(cliArgs[1],readFileSync(cliArgs[2]??0,'utf8'),trackerPreferences,cliArgs[0]==='--save-designed')))
     }
   } else await generate()
 }catch(error){
@@ -180,12 +180,12 @@ async function generate() {
   const compact = reply && cliArgs[1] === '--compact'
   const scratch = process.env.ORCA_CHAT_SCRATCH_DIR
   if (!standalone) assert(scratch && isAbsolute(scratch), 'No Orca chat scratch directory. Reply in plain text.')
-  const {inspect,patch,recipe,applyState,tracking,history,referencedChat}=await import('./figure.mjs')
+  const {inspect,patch,recipe,applyState,tracking,history,candidates,referencedChat}=await import('./figure.mjs')
   assert(!fromChat||!standalone,'Cross-chat import requires an active chat')
   const origin=fromChat?referencedChat(scratch,fromChat):scratch
   if(cliArgs[0]==='--figures'){
     assert(cliArgs.length<=2)
-    console.log(JSON.stringify(history(origin,cliArgs[1])))
+    console.log(JSON.stringify((fromChat?candidates:history)(origin,cliArgs[1])))
     return
   }
   if(cliArgs[0]==='--inspect'){
@@ -216,7 +216,7 @@ async function generate() {
       assert(!standalone||!editing,'Editing requires the current chat')
       assert(spec?.force===undefined||typeof spec.force==='boolean','Expected boolean force')
       const base=editing?inspect(origin,spec.edit):null
-      if(fromChat)base.state={}
+      if(fromChat){base.state={};delete base.track}
       const data=editing?patch(base,spec):{
         source:spec?(Object.hasOwn(spec,'jsx')?spec.jsx:(await import('../engine/library.mjs')).load(spec.use)):input,
         params:spec?.params===undefined?{}:spec.params,state:{},track:tracking(spec?.track)

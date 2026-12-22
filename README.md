@@ -1,10 +1,14 @@
 # Intelligent UI · Orca · DeepSeek Harness · Antigravity
 
-[简体中文](README.zh-CN.md) · [Orca](#orca) · [DeepSeek Harness](#deepseek-harness) · [Antigravity](#antigravity) · [v4.15.0](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.0) · [JSX reference](intelligent-ui/references/jsx.en.md)
+[简体中文](README.zh-CN.md) · [Orca](#orca) · [DeepSeek Harness](#deepseek-harness) · [Antigravity](#antigravity) · [v4.15.1](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.1) · [JSX reference](intelligent-ui/references/jsx.en.md)
 
 Put interactive diagrams next to the explanation in chat. Drag a slider to compare three outcomes at once, or follow a task as it branches across a network.
 
-**New in Orca 4.15.0**
+**New in Orca 4.15.1 · Locate linked chats**
+
+Under **Tasks → Linked chats**, choose **Locate chat** to copy a session ID. A verified live terminal can be focused when Orca supplies a handle. For a supported worktree, open the workspace and select the chat tab yourself. Closed, ambiguous or unsupported targets never start an agent. Preview, question, progress and evidence bookmarks remain available for verified local records. [Local files and trust](#local-files-and-trust)
+
+**Design visuals and grow my library**
 
 Choose **Settings → Agent replies → Design visuals and grow my library**. This switch is on by default and works independently of visual answer organization and opening outlines.
 
@@ -27,7 +31,7 @@ This release also adds selectable section cards to the outline and a `pipeline` 
 
 **Local data**　Upgrades and reinstalls preserve existing preferences. A new installation without saved preferences enables snapshot saving, read-only Todo Kanso queries and Orca activity and native Item queries. [Disable them from the installation guide](#turn-off-task-board-features). Opening the sidebar reads saved snapshots. A task query checks available local sources and returns a summary to the current chat. Kanso requires access to `todos.list`. If a source is unavailable, you can supply verified tasks. Snapshots under `~/.agents/intelligent-ui/boards` include titles, status, next steps and brief evidence. You can archive or delete snapshots. Completion marks are stored separately and never written back to the source. Ask for a preview without saving to skip a single snapshot.
 
-**Orca 4.15.0** puts diagrams in the final reply by default. Codex and Claude can generate 1–8 independent figures in one batch and place each beside the paragraph it explains.
+**Orca 4.15.1** puts diagrams in the final reply by default. Codex and Claude can generate 1–8 independent figures in one batch and place each beside the paragraph it explains.
 
 - Upgrade the shared skill, enable **Inline visuals** and start a new chat. Orca keeps the title bar above each figure.
 - Native MCP Apps cards are off by default. For testing, set `INTELLIGENT_UI_NATIVE_CARDS=1` in the MCP server environment and restart the server. A compatible client is required.
@@ -39,11 +43,11 @@ This release also adds selectable section cards to the outline and a `pipeline` 
 | --- | --- | --- |
 | [![Card](docs/example-0.png)](examples/summary-card.jsx) | [![Matrix](docs/example-2.png)](examples/matrix-sum.jsx) | [![Controls](docs/example-5.png)](examples/linked-controls.jsx) |
 
-Orca 4.15.0 includes [44 components](intelligent-ui/basic). The published DeepSeek Harness 4.5.0 and Antigravity 0.1.1 packages include 18. Orca and DeepSeek Harness also offer [10 demos](examples) and personal templates.
+Orca 4.15.1 includes [44 components](intelligent-ui/basic). The published DeepSeek Harness 4.5.0 and Antigravity 0.1.1 packages include 18. Orca and DeepSeek Harness also offer [10 demos](examples) and personal templates.
 
 | Host | Current version | Download / Index | Host range |
 | --- | --- | --- | --- |
-| Orca | **4.15.0** | [Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui) · [ZIP](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.0/Intelligent-UI-4.15.0.zip) | Orca 1.4.314+ |
+| Orca | **4.15.1** | [Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui) · [ZIP](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.1/Intelligent-UI-4.15.1.zip) | Orca 1.4.314+ |
 | DeepSeek Harness | **4.5.0** | [TGZ](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.5.0/dsh-intelligent-ui-4.5.0.tgz) · [Index](#deepseek-harness) | DSH `>=0.2.2-rc.2 <0.4.0-0` |
 | Antigravity | **0.1.1** | [Plugin ZIP](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.6.1/intelligent-ui-antigravity-0.1.1.zip) · [Setup](#antigravity) | Antigravity App 2.34+ |
 
@@ -125,16 +129,16 @@ dsh plugin --profile desktop add ./dsh-intelligent-ui-4.5.0.tgz
 
 ## Orca
 
-Users whose earlier version cannot check for updates can install `lyh20073/orca-intelligent-ui@v4.15.0` from Git in Orca settings, then upgrade the shared skill.
+Users whose earlier version cannot check for updates can install `lyh20073/orca-intelligent-ui@v4.15.1` from Git in Orca settings, then upgrade the shared skill.
 
-[Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui) · [Download Orca ZIP](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.0/Intelligent-UI-4.15.0.zip)
+[Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui) · [Download Orca ZIP](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.1/Intelligent-UI-4.15.1.zip)
 
-> After installing or updating, choose **Settings → Set up chat → Install / upgrade skill** in the sidebar. Check for Skill 4.15.0. New chat figures have responsive padding on all sides. Existing HTML stays unchanged. Sidebar previews work without the skill.
+> After installing or updating, choose **Settings → Set up chat → Install / upgrade skill** in the sidebar. Check for Skill 4.15.1. New chat figures have responsive padding on all sides. Existing HTML stays unchanged. Sidebar previews work without the skill.
 
-1. Use Orca 1.4.314+ and Node.js 22+ on the same machine. Enable plugins. In Settings → Plugins, install a published version from Git, e.g. `lyh20073/orca-intelligent-ui@v4.15.0`. Review the publisher and full-access worker before approving. CLI alternative:
+1. Use Orca 1.4.314+ and Node.js 22+ on the same machine. Enable plugins. In Settings → Plugins, install a published version from Git, e.g. `lyh20073/orca-intelligent-ui@v4.15.1`. Review the publisher and full-access worker before approving. CLI alternative:
 
    ```sh
-   orca plugin install lyh20073/orca-intelligent-ui@v4.15.0
+   orca plugin install lyh20073/orca-intelligent-ui@v4.15.1
    ```
 
 2. Open **Intelligent UI** in the sidebar. Open Help for a guided walkthrough, then choose **Settings → Set up chat → Install / upgrade skill**. The shared skill is an explicit, separate install. Existing recognized versions are backed up. The plugin leaves global agent prompts alone. Pick the opening example in plugin settings.
@@ -196,7 +200,11 @@ In a writable Orca chat, pass the draft to `node intelligent-ui/scripts/render.m
 
 ## Local files and trust
 
-- The plugin runs a trusted worker with your OS account's access. It reads the bundled samples, checks the installed skill version and reads local templates. It writes templates or installs the shared skill on request. The MCP launcher imports the installed script from your home directory. Only use trusted installations.
+- **Linked chats.** Only when you open a task's linked chats, locate it, preview or manage a bookmark does the panel resolve its links. It prefers the public local Orca CLI for host session IDs. Orca may include the latest reply in its local status response. The locator discards that field and only displays a short title, workspace and ID. When public interfaces lack provider mappings or stable message references, it opens Orca's private `agent-session-domain.db` locally, strictly read-only. It checks provider, session and workspace records. Preview and bookmark actions read visible root user/assistant excerpts (up to 12 per page, first 160 characters of the first text block), role, time, prompt number and revision. Bookmarks store references, not excerpts. The panel does not send these excerpts to a model. We plan to migrate these reads to the public Orca Host API when it covers them.
+- **Figures.** Current chat HTML in `chat-scratch` can contain editable source, parameters, state and data. Only explicitly request cross-chat reuse with a local session ID you trust. The source directory is read locally and strictly read-only. Candidate lookup lists filenames and times, including possible drafts. Inspecting or importing a selected figure reads its recipe. A new figure goes to the current chat. CLI output and reused data may enter the current model context or a shared conversation. PNG/SVG export uses a signed loopback request to read the matching HTML when enabled.
+- **Board and library.** Task queries may read local Todo Kanso links and Orca activity. Snapshots, local completion and references stay under `~/.agents/intelligent-ui/boards`. Design-first is on by default and can save reusable JSX automatically. Turn it off under Settings → Agent answers to stop automatic additions. Existing templates remain available. Review defaults before sharing. Archive in Library → Personal and remove unwanted backups separately. Update checks contact GitHub.
+
+- The plugin runs a trusted worker with your OS account's access. It reads the bundled samples, checks the installed skill version and reads local templates. It can save templates automatically as described above or on request. Install the shared skill from Settings. The MCP launcher imports the installed script from your home directory. Only use trusted installations.
 - Basic components ship offline from `intelligent-ui/basic/`. Personal contains personal templates shared across local agents. Examples have their own view and stay out of both catalogs.
 - Installed files live under `~/.agents/skills/intelligent-ui`. Backups are in `~/.agents/.orca-skill-backups`. Local templates in `~/.agents/intelligent-ui/components` are shared across chats under your OS account. Archive keeps a .bak copy. Uninstalling the plugin leaves these files and any separately installed skill links in place. Remove only your own links and copies if desired.
 - Import only reviewed, generic JSX with Param defaults. Never include personal data, chat history, keys or private examples. Validation cannot identify every sensitive string. The renderer only interprets supported expressions. Generated pages run locally and may travel with shared conversations. Interacting with them does not send messages or grant approval.
