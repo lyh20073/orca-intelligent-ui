@@ -2,6 +2,12 @@ import {exportTools} from './export.mjs'
 export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,drawPlot,drawRelation,container,embedded=false,previous,en=false) {
   const main = container ?? document.querySelector('main')
   const state = {...initial,...previous?.state}
+  for(const [key,c] of Object.entries(controls)){
+    if(c.ids&&previous?.controls?.[key]?.ids){
+      const id=previous.controls[key].ids[state[key]]
+      state[key]=id?Math.max(0,c.ids.indexOf(id)):0
+    }
+  }
   const read = tree=>evaluate(tree,state)
   const updates = []
   const players = [], cleanup = [], nested = []
@@ -750,7 +756,7 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
         element(axis,'span',lo+unit)
         if(hi!==lo)element(axis,'span',hi+unit)
         for(const [name,a,b] of p.items){
-          const row=pick(box,name+' · '+a+(a===b?'':' – '+b)+unit)
+          const row=pick(box,name+' · '+a+(a===b?'':' – '+b)+unit+(a===b?'':(en?' · Duration ':' · 时长 ')+format(b-a)+unit))
           row.className='time-event'
           element(row,'span',name)
           const track=element(row,'span')
@@ -871,7 +877,7 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
       }
       if(p.active!==undefined)updates.push(()=>{
         const active=read(p.active)
-        rows.forEach((row,i)=>row.classList.toggle('selected',i+1===active))
+        rows.forEach((row,i)=>row.classList.toggle('selected',p.indices?p.indices[i].includes(active):i+1===active))
       })
       return
     }
@@ -1004,7 +1010,7 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
   refresh()
   if(!embedded && main.querySelectorAll)exportTools(main,en)
   const snapshot=(values={},prefix='')=>{
-    for(const key of copyKeys??[])values[prefix+key]=state[key]
+    for(const key of copyKeys??[])values[prefix+key]=controls[key]?.ids?.[state[key]]??state[key]
     nested.forEach((child,i)=>child.snapshot(values,prefix+i+':'))
     return values
   }
@@ -1038,5 +1044,5 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
     document.removeEventListener('visibilitychange',hide)
     window.removeEventListener('pagehide',stop)
   }
-  return Object.assign(dispose,{state,nested,refresh,snapshot})
+  return Object.assign(dispose,{state,controls,nested,refresh,snapshot})
 }

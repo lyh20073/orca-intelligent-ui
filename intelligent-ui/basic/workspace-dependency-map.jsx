@@ -23,6 +23,7 @@
   <Param name="impactRows" value="组件 A · 未知|未提供授权清单"/>
   <Param name="guardFold" value="展开：去重口径与未知依赖提示"/>
   <Param name="dedupNote" value="共享依赖在汇总中只计数一次，不按被引用次数累加；仅在提供已核实依赖边时绘制关系图，仅凭静态配置无法发现运行时动态调用，未核实链路保持未知。"/>
+  <Param name="relations" value="{}"/>
   <State name="focus" initial={0}/>
   <Let name="hasUnique" value={uniqueCount>=0?1:0}/>
   <Let name="hasShared" value={sharedCount>=0?1:0}/>
@@ -44,7 +45,7 @@
     <Choice bind="focus" label={focusLabel} options={focusOptions}/>
   </Show>
   <Show when={showGraph>0}>
-    <Graph label={graphLabel} nodes={nodes} edges={edges} active={focus}/>
+    <Graph relations={relations} label={graphLabel} nodes={nodes} edges={edges} active={focus}/>
   </Show>
   <Show when={showImpact>0}>
     <Table label={impactLabel} columns={impactColumns} rows={impactRows} active={focus} filter/>

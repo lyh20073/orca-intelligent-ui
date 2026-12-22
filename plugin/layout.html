@@ -550,8 +550,8 @@ function auditPanel(){
   })
   const box=add(root,'div',null,'auditBox')
   const target=subject?JSON.stringify(subject):t('one recent example in this workspace','当前工作区最近一个相关案例')
-  const prompt=add(box,'p',t('Use Intelligent UI for a read-only workspace diagnosis of '+target+'. '+topics[topic][2]+' Separate evidence, hypotheses and unknowns. Suggest one reversible test. Do not modify anything or launch tasks.',
-    '请用 Intelligent UI 只读诊断'+target+'。'+topics[topic][3]+' 区分事实、推测和未知，给出一个可撤销的验证办法。不要修改数据或启动任务。'))
+  const prompt=add(box,'p',t('Use Intelligent UI for a read-only workspace diagnosis of '+target+'. '+topics[topic][2]+' For relationships, cite the source and time of each verified link. Separate evidence, hypotheses and unknowns. Suggest one reversible test. Do not modify anything or launch tasks.',
+    '请用 Intelligent UI 只读诊断'+target+'。'+topics[topic][3]+' 涉及关系时逐条标注依据和时间，区分事实、推测和未知，给出一个可撤销的验证办法。不要修改数据或启动任务。'))
   prompt.tabIndex=0
   const result=add(box,'small')
   result.setAttribute('role','status')
@@ -613,6 +613,11 @@ function traceActions(row,b,check,title){
       const chat=c.key
       const bar=add(area,'div',null,'traceActions')
       add(bar,'b',(i+1)+' · '+c.agent+' '+date(c.at))
+      action(bar,t('Diagnose handoff','诊断交接'),()=>{
+        area.closest('dialog').close()
+        topic=2
+        showHelp([check.ref,title,c.agent,date(c.at)].filter(Boolean).join(' · '))
+      })
       action(bar,t('Open chat','打开对话'),async()=>{
         const r=await call('open',{chat})
         feedback.textContent=r.floating?t('Requested floating chat','已请求打开浮窗'):t('Chat opened','已打开对话')
@@ -841,18 +846,18 @@ const componentQuestions={
   'task-tracker':['Show tasks, blockers and next steps for this workspace. Which tasks need me?', '跟踪当前工作区的任务进度、阻塞点和下一步。哪些需要我处理？'],
   'team-tracker':['Group tasks by member and show ownership, workload and pending decisions.', '按成员汇总当前工作区的团队任务，列出各自的进度、负载和待决策事项。'],
   'workspace-checkup':['Review workflows and resource use. Separate confirmed issues from items to verify and recommend priorities.', '体检当前工作区的工作流程与资源使用情况，区分已确认问题和待核实项，给出优化顺序。'],
-  'workspace-workflow-hierarchy':['Map verified workflow steps, owners and approval points.', '梳理当前工作区的流程层级，标出已核实的步骤、负责人和审批节点。'],
+  'workspace-workflow-hierarchy':['Map verified workflow steps, owners and approval points with evidence and timestamps.', '梳理当前工作区的流程层级，标出已核实的步骤、负责人、审批节点及依据和时间。'],
   'workspace-context-audit':['Which instructions reached the agent? Identify gaps and conflicts.', '检查当前工作区中实际传给 Agent 的指令，指出遗漏和冲突。'],
-  'workspace-dependency-map':['Map dependencies among tools, tasks and services. Which failures would block other steps?', '梳理当前工作区中工具、任务和服务的依赖关系。哪些环节失效会影响后续工作？'],
+  'workspace-dependency-map':['Map dependencies among tools, tasks and services. Use stable IDs and cite evidence. Which failures would block other steps?', '梳理当前工作区中工具、任务和服务的依赖关系。按稳定 ID 关联并注明证据。哪些环节失效会影响后续工作？'],
   'workspace-permission-map':['Show who can read, write, publish or spend, and where approval is required. Do not change permissions.', '只读核对当前工作区的读写、发布和付费权限，标出需要审批的操作。'],
   'workspace-completion-evidence':['Check completed tasks against their acceptance criteria. Which lack evidence?', '按验收条件核对当前工作区已完成任务的证据，指出还缺哪些验证。'],
   'workspace-run-diff':['Compare the latest run with the last successful run. What changed and which changes might explain the outcome?', '对比当前工作区最近一次运行与上次成功运行，列出关键差异和可能影响。'],
   'workspace-resource-monitor':['Summarize observed CPU, memory and disk use. Which processes account for it?', '查看当前工作区可核实的 CPU、内存和磁盘占用，指出主要资源消耗来自哪些进程。'],
-  'workspace-automation-timeline':['Plot recent and scheduled automations on a timeline. Flag overlaps and gaps.', '按时间轴展示当前工作区近期及计划中的自动化任务，标出重叠时段和空档。'],
+  'workspace-automation-timeline':['Plot recent and scheduled automations on a timeline. Show start, end, duration, midnight crossings and overlap.', '按时间轴展示当前工作区近期及计划中的自动化任务，标出起止、时长、跨日、重叠时段和空档。'],
   'workspace-work-history':['Use activity records to show time spent working, waiting and reworking. Identify coverage gaps.', '根据当前工作区的活动记录，分析执行、等待和返工耗时，标出记录空白。'],
   'workspace-handoff-delays':['Compare waiting and processing time at each handoff. Where was the longest delay?', '分析当前工作区各次任务交接的等待时间和处理时间。哪个环节延误最久？'],
   'workspace-cost-usage':['Break down usage and costs by model. Separate billed, estimated and unpriced usage.', '按模型汇总当前工作区的用量和费用，分开列出实际账单、估算费用和未定价用量。'],
-  'workspace-decision-backlog':['List pending decisions, the tasks each blocks and which decision to make first.', '列出当前工作区等待我决定的事项、各自阻塞的任务和处理优先级。'],
+  'workspace-decision-backlog':['Deduplicate blocked task IDs. For each decision, distinguish immediate unlocks from remaining blockers.', '列出当前工作区待决事项，按任务 ID 去重，区分可立即解锁和仍受阻的任务，建议处理顺序。'],
   'workspace-cleanup':['List cleanup candidates, potential savings and risks. Do not modify or delete anything.', '只读列出当前工作区可清理的内容、预计节省的空间和风险，不修改或删除任何文件。']
 }
 let basicChoice='interval-relation'

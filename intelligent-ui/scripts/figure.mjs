@@ -106,7 +106,8 @@ export function applyState(page,values){
       keys.push(key)
       const name=prefix+key
       if(!remaining.delete(name))return
-      const value=values[name]
+      const raw=values[name],ids=page.controls[key]?.ids
+      const value=ids&&typeof raw==='string'?ids.indexOf(raw):raw
       assert(valid(value),'Invalid state for '+name)
       page.initial[key]=value
     }

@@ -143,7 +143,7 @@ test('all 14 workspace checkup templates and guide files ship offline, localize 
     assert.doesNotMatch(src, /C:\\Users|\/Users\/|@[a-z0-9.-]+\.[a-z]{2,}|(?:api[_-]?key|password|token)\s*[:=]/i, id)
     const compiled = compile(src)
     const keys = Object.keys(compiled.defaults)
-    assert(keys.length > 0 && keys.length <= 24, id + ' param count out of range: ' + keys.length)
+    assert(keys.length > 0 && keys.filter(k=>k!=='relations').length <= 24, id + ' param count out of range: ' + keys.length)
     for (const key of keys) {
       assert(!key.toLowerCase().includes('unknown'), id + ' param name must not match "unknown" search query: ' + key)
     }
@@ -278,7 +278,7 @@ test('all 14 isolated labeled fictional examples compile, label themselves as Sa
       assert(rendered.includes('Measured lanes 3: 1 h overlap'), 'Automation overlap badge must report measured lane count')
     }
     if (sample.use === 'workspace-decision-backlog') {
-      assert(rendered.includes('Unlocks unique tasks: 4'), 'Blocked downstream tasks must not double-count shared targets')
+      assert(rendered.includes('Unique blocked tasks: 4'), 'Blocked downstream tasks must not double-count shared targets')
       assert(rendered.includes('row and drawn node') && !rendered.includes('downstream edges'),
         'Decision backlog highlighting wording must match actual row + drawn node behavior')
     }
@@ -1047,7 +1047,7 @@ test('regression: decision backlog supports 1 real decision with or without link
     assert.equal(shows[1].hidden, true, 'Graph must stay hidden when showGraph=0')
     assert.equal(shows[2].hidden, false, 'Real backlog row must be visible')
     const vis = visibleText(m)
-    assert(vis.includes('Approve policy') && vis.includes('None verified') && vis.includes('Unlocks unique tasks: 0'))
+    assert(vis.includes('Approve policy') && vis.includes('None verified') && vis.includes('Unique blocked tasks: 0'))
     assert(!vis.includes('Decision A') && !vis.includes('Task A') && !vis.includes('→'), 'Must not leak placeholder graph edge: ' + vis)
     const btns = descendants(m).filter(n => n.tag === 'button' && n.attributes['aria-pressed'] !== undefined)
     const rows = descendants(m).filter(n => n.tag === 'tbody')[0].children
@@ -2072,7 +2072,7 @@ test('regression: workflow hierarchy gates topology, roles, lanes, diff and sequ
     const vis = visibleText(m)
     assert(vis.includes('Owner → Worker · Direct report and approval'), 'Accessible edge list must mirror diagram: ' + vis)
     assert(!vis.includes('Coordinator') && !vis.includes('Worker B') && !vis.includes('Release lead'))
-    const graphSvg = descendants(m).find(n => n.tag === 'svg' && n.attributes.role === 'img')
+    const graphSvg = descendants(m).find(n => n.tag === 'svg' && n.attributes.role === 'group')
     assert(graphSvg, 'Verified 2-node topology must render a Graph SVG')
     assert.equal(descendants(graphSvg).filter(n => n.tag === 'rect').length, 2, 'Direct report must draw exactly 2 node boxes')
     assert.equal(descendants(graphSvg).filter(n => n.tag === 'path').length, 2, '1 edge draws exactly 1 stroke path + 1 arrowhead path')
@@ -2092,7 +2092,7 @@ test('regression: workflow hierarchy gates topology, roles, lanes, diff and sequ
     assert(vis.includes('Owner → Release lead · Delegate coordination'))
     assert(vis.includes('Owner → Approval gate · Hold owner approval'))
     assert(vis.includes('Approval gate → Publisher agent · Owner approval required'))
-    const graphSvg = descendants(m).find(n => n.tag === 'svg' && n.attributes.role === 'img')
+    const graphSvg = descendants(m).find(n => n.tag === 'svg' && n.attributes.role === 'group')
     assert.equal(descendants(graphSvg).filter(n => n.tag === 'rect').length, 5)
     assert.equal(descendants(graphSvg).filter(n => n.tag === 'path').length, 10)
   }
@@ -2132,7 +2132,7 @@ test('regression: workflow hierarchy gates topology, roles, lanes, diff and sequ
       roleColumns: 'Role|Scope|Link evidence',
       roleRows: 'Owner|Approves|Verified link to Worker A;Worker A|Builds|Verified direct report;Reviewer (unlinked)|Reviews|No verified reporting link (unknown)'
     }, false, translateAst)))
-    const graphSvg = descendants(m).find(n => n.tag === 'svg' && n.attributes.role === 'img')
+    const graphSvg = descendants(m).find(n => n.tag === 'svg' && n.attributes.role === 'group')
     assert.equal(descendants(graphSvg).filter(n => n.tag === 'rect').length, 3, 'All 3 roles rendered')
     assert.equal(descendants(graphSvg).filter(n => n.tag === 'path').length, 2, 'Only the 1 verified edge drawn; 3rd node stays disconnected')
     assert(visibleText(m).includes('Reviewer (unlinked)') && visibleText(m).includes('No verified reporting link (unknown)'))
@@ -2706,4 +2706,110 @@ test('systematic (R8): missing-one-input-at-a-time partial sweep across all 14 w
     assert(!vis.includes('Item A') && !vis.includes('Source A') && !vis.includes('Candidate A') && !vis.includes('Actor A'), `${id} leaked placeholder: ${vis}`)
     assert(vis.includes('Unknown') || id === 'workspace-workflow-hierarchy', `${id} must mark omitted metrics Unknown: ${vis}`)
   }
+})
+
+const relationDemo=JSON.parse(read('test/fixtures/relations.json'))
+const decisionSource=load('basic:workspace-decision-backlog')
+const graphNodes=m=>descendants(m).filter(n=>n.tag==='g'&&n.attributes.role==='button')
+const graphEdges=m=>descendants(m).filter(n=>n.tag==='path'&&n.attributes.fill==='none')
+test('workspace IDs survive independent choice, node and row ordering, shared and unlinked decisions',async()=>{
+  const m=mountHtml(render(decisionSource,relationDemo))
+  const rows=descendants(m).find(n=>n.tag==='tbody').children
+  const selected=()=>rows.map(n=>n.classList.has('selected'))
+  const buttons=descendants(m).filter(n=>n.tag==='button'&&n.attributes['aria-pressed']!==undefined)
+  graphNodes(m)[1].click()
+  assert.deepEqual(selected(),[false,true,true,false])
+  assert.match(visibleText(m),/立即解锁 1 · 仍受阻 1/)
+  assert.match(visibleText(m),/模拟回执 1 · 10:00/)
+  assert.equal(buttons[1].attributes['aria-pressed'],'true')
+  buttons[2].click()
+  assert.deepEqual(selected(),[true,false,true,false])
+  assert.match(visibleText(m),/立即解锁 0 · 仍受阻 1/)
+  buttons[3].click()
+  assert.deepEqual(selected(),[false,false,false,true])
+  assert.match(visibleText(m),/无关联节点/)
+  graphNodes(m)[0].click()
+  assert.match(visibleText(m),/上游 确认范围、批准通知/)
+  graphNodes(m)[0].click()
+  assert.deepEqual(selected(),[false,false,false,false])
+  const {applyState}=await import('../intelligent-ui/scripts/figure.mjs')
+  const data=JSON.parse(relationDemo.relations)
+  data.choices.reverse()
+  const page=compile(decisionSource,{...relationDemo,focusOptions:'全部|独立审批|批准通知|确认范围',relations:JSON.stringify(data)})
+  applyState(page,{selected:'scope'})
+  assert.equal(page.initial.selected,3)
+  assert.throws(()=>applyState(page,{selected:'removed'}),/Invalid state/)
+  assert.throws(()=>compile(decisionSource,{...relationDemo,blockedCount:3}),/blockedCount/)
+})
+test('only explicitly verified links count and inferred links require opt-in',()=>{
+  const data=JSON.parse(relationDemo.relations)
+  const draw=()=>mountHtml(render(decisionSource,{...relationDemo,relations:JSON.stringify(data)}))
+  for(const status of ['stale','conflict','unknown','inferred']){
+    data.links[0].status=status
+    const m=draw()
+    assert.equal(graphEdges(m).length,2)
+    graphNodes(m)[1].click()
+    assert.match(visibleText(m),/立即解锁 未知 · 仍受阻 未知/)
+    assert.doesNotMatch(visibleText(m),/模拟回执 1/)
+  }
+  data.allowInferred=true
+  assert.equal(graphEdges(draw())[0].attributes['stroke-dasharray'],'5 5')
+  data.links[0].status='verified'
+  delete data.links[0].source
+  assert.throws(draw,/verified evidence/)
+  data.nodes[1]='send'
+  assert.throws(draw,/relations.nodes/)
+})
+test('long routes avoid intermediate nodes and reciprocal routes use distinct lanes',()=>{
+  const graph=edges=>mountHtml(render('<UI title="Demo"><Graph label="Flow" nodes="A|B|C|D" edges="'+edges+'"/></UI>'))
+  const long=graphEdges(graph('1>2;2>3;3>4;1>4'))[3]
+  assert.match(long.attributes.d,/H(8|13|18|23|28|292|297|302|307|312)V/)
+  const edges=graphEdges(graph('1>2;2>1;1>1;3>4;4>1'))
+  assert.equal(new Set(edges.map(e=>e.attributes.d)).size,5)
+})
+test('schedule labels are readable without details, through midnight, seconds and a full day',()=>{
+  const m=mountHtml(render(load('basic:workspace-automation-timeline'),{
+    jobAStart:23.5,jobADur:1,jobBStart:0,jobBDur:24,jobCStart:1,jobCDur:1/3600
+  }))
+  assert.match(visibleText(m),/23:30–00:30 \(\+1d\)/)
+  assert.match(visibleText(m),/00:00–24:00/)
+  assert.match(visibleText(m),/01:00–01:00:01 \(1 s\)/)
+})
+
+test('duplicate labels retain their own evidence and positions through updates',()=>{
+  const src=load('basic:workspace-dependency-map')
+  const renderMap=reverse=>{
+    const data={nodes:reverse?['b','a','end']:['a','b','end'],choices:['b','a'],rows:['a','b'],links:[
+      {from:'a',to:'end',status:'verified',source:'log A',evidence:'build'},
+      {from:'b',to:'end',status:'verified',source:'log B',evidence:'deploy'}
+    ]}
+    const m=mountHtml(render(src,{showFocus:1,showGraph:1,showImpact:1,focusOptions:'All|Second|First',
+      nodes:'Job|Job|End',edges:'1>3;2>3',impactRows:'Job|first;Job|second',relations:JSON.stringify(data)}))
+    const g=graphNodes(m)[reverse?0:1]
+    g.click()
+    const rows=descendants(m).find(n=>n.tag==='tbody').children
+    assert.deepEqual(rows.map(r=>r.classList.has('selected')),[false,true])
+    assert.match(visibleText(m),/log B/)
+    assert.doesNotMatch(visibleText(m),/log A/)
+    return g.children[0].attributes.x
+  }
+  assert.equal(renderMap(false),renderMap(true))
+})
+test('12-node diagram routes all 32 edges outside unrelated boxes',()=>{
+  const names=Array.from({length:12},(_,i)=>'N'+i)
+  const pairs=[]
+  for(const step of [1,3,5,7])for(let i=1;i+step<=12;i++)pairs.push([i,i+step])
+  const m=mountHtml(render('<UI title="Dense"><Graph label="Map" nodes="'+names.join('|')+'" edges="'+pairs.map(p=>p.join('>')).join(';')+'"/></UI>'))
+  const boxes=descendants(m).filter(n=>n.tag==='rect')
+  assert.equal(graphEdges(m).length,32)
+  graphEdges(m).forEach((edge,i)=>{
+    let x,y
+    for(const [,op,a,b] of edge.attributes.d.matchAll(/([MLHV])([\d.]+)(?: ([\d.]+))?/g)){
+      const u=op==='V'?x:+a,v=op==='H'?y:op==='V'?+a:+b
+      if(op!=='M')boxes.forEach(({attributes:r},j)=>{
+        if(!pairs[i].includes(j+1))assert(Math.max(x,u)<+r.x||Math.min(x,u)>+r.x+108||Math.max(y,v)<+r.y||Math.min(y,v)>+r.y+36)
+      })
+      x=u;y=v
+    }
+  })
 })

@@ -23,6 +23,7 @@
   <Param name="handoffNodes" value="未提供角色 A|未提供角色 B"/>
   <Param name="handoffEdges" value="1>2:未知"/>
   <Param name="takeaway" value="仅依据授权工作区记录呈现角色与已核实关系；审批权与协调职责分开，缺少审批、汇报或交接回执时保持未知且不臆断组织层级。"/>
+  <Param name="relations" value="{}"/>
   <Let name="hasEvidence" value={showRoles>0||showLanes>0||showDiff>0||showSequence>0?1:0}/>
   <Let name="hasDetails" value={showLanes>0||showDiff>0||showSequence>0?1:0}/>
   <Row>
@@ -30,10 +31,10 @@
     <Badge color={2}>{gapBadge}</Badge>
   </Row>
   <Show when={showTopology>0}>
-    <Graph label={topologyLabel} nodes={topologyNodes} edges={topologyEdges}/>
+    <Graph relations={relations} label={topologyLabel} nodes={topologyNodes} edges={topologyEdges}/>
   </Show>
   <Show when={showRoles>0}>
-    <Table label={rolesLabel} columns={roleColumns} rows={roleRows}/>
+    <Table linked label={rolesLabel} columns={roleColumns} rows={roleRows}/>
   </Show>
   <Show when={showTopology<=0&&hasEvidence>0}>
     <Note>{noLinksNote}</Note>

@@ -176,7 +176,7 @@ Use `heatmap`, `scatter`, `error-band` or `timeline` as templates or combine the
 - `<Timeline label="Schedule" items="A|0|3;B|1|4;Review|4|4" unit="h"/>` uses up to 80 numeric start/end intervals on one time axis. Equal endpoints mark a milestone. Give the time origin and units.
 
 - Diagram 中的图形可用 `repeat={n}`，n 为 1–128 的常量或数字参数。表达式内 i 从 0 到 n−1。展开后仍受复杂度限制。若要在交互中改变个数，用固定上限和 opacity 切换显示。Diagram 上的 bindX 和 bindY 各自可选，映射整个绘图区到两个不同状态的控件范围，向右、向上数值增大。保留可键盘操作的 Slider 或 Choice。
-- Param 必须是 UI 的直接子节点，最多 24 个。value 是无敏感信息的演示值，使用有限数字或 1–512 字符的字符串。参数名避开 i、x、内置常数和函数名。数字参与常数计算或状态初始化，字符串可用于 `label={caption}`、`unit={unitName}`、`<Text>{caption}</Text>` 等。每次调用重新校验，未知参数、类型不符或非法范围会报错。图表数据、科研记录、个人信息、路径、链接、凭证、注释和对话原文勿写入模板。
+- Param 必须是 UI 的直接子节点，最多 24 个常规参数，工作区图可另带一个专用 relations 参数。value 是无敏感信息的演示值，使用有限数字或 1–512 字符的字符串。参数名避开 i、x、内置常数和函数名。数字参与常数计算或状态初始化，字符串可用于 `label={caption}`、`unit={unitName}`、`<Text>{caption}</Text>` 等。每次调用重新校验，未知参数、类型不符或非法范围会报错。图表数据、科研记录、个人信息、路径、链接、凭证、注释和对话原文勿写入模板。
 ## 组合基础组件
 
 一个 UI 里按顺序放多个元素，Box 包卡片，Grid 并列等宽分栏，Row 横排并允许换行，Stack 纵排紧凑内容。用 Heading、Note、Badge、Divider 组合标题、附注、状态标记和分隔线。前三种和 Text 一样可写文字与表达式。Badge 的 color 可选 1–5。图标旁必须有可见文字。Icon 的 name 可选 desktop、terminal、server、cloud、phone、message、memory、check、clock、layers。Image 的 label 为替代文本，src 仅接受已提供的 PNG/JPEG 内嵌 data URL，base64 最多 65536 个字符。不编造图片，不加载网址或文件路径，不把图片存入个人组件。
@@ -273,7 +273,7 @@ Label 按文字实际范围移回图内，超大文字会缩放。仍需给行�
 
 ## 图、时序、表格和新图层
 
-Graph 以 `|` 分隔节点，边为从 1 开始的 `起点>终点:说明`，用分号分隔，说明可省略。前向分层，遇到环时环形排布，支持自环。Sequence 用相同语法按书写顺序从上到下连线。限制为 2–12 个节点、1–32 条边，尽量用短标签。active 分别高亮第几个节点或第几条消息。Table 各行用分号分隔，单元格用竖线分隔，最多 80 行、10 列。filter 开启本地过滤，active 为原行号，从 1 开始。
+Graph 以 `|` 分隔节点，边为从 1 开始的 `起点>终点:说明`，用分号分隔，说明可省略。前向分层，遇到环时按稳定顺序分行，支持自环。Sequence 用相同语法按书写顺序从上到下连线。限制为 2–12 个节点、1–32 条边，尽量用短标签。active 分别高亮第几个节点或第几条消息。Table 各行用分号分隔，单元格用竖线分隔，最多 80 行、10 列。filter 开启本地过滤，active 为原行号，从 1 开始。
 
 Plot 中 Bar 使用严格递增的采样点，多组横坐标需对齐，默认并列。全部加 stack 可正负分别堆叠。使用包含零点的线性纵轴，左右为首尾柱留空间。Area 用 y 表达式或 points 二选一。图层 when 接受条件，Toggle 绑定初值为 0 或 1 的 State。图右上角 PNG / SVG 导出当前状态。示例使用虚构数据。
 

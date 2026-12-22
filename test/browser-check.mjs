@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import {appFixture} from './app-browser.mjs'
-import {compile,render} from '../intelligent-ui/engine/compiler.mjs'
+import {applyState} from '../intelligent-ui/scripts/figure.mjs'
+import {compile,render,renderCompiled} from '../intelligent-ui/engine/compiler.mjs'
 import {list,load} from '../intelligent-ui/engine/library.mjs'
 import {withDownloads} from '../intelligent-ui/scripts/chat-download.mjs'
 
@@ -21,6 +22,20 @@ async function runChecks(name) {
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
   const all=sel=>document.querySelectorAll(sel==='button'?'button:not(.iui-export button)':sel)
   const main=document.querySelector('main')
+  if(name==='evidence'){
+    const node=main.querySelector('g[aria-label="确认范围"]')
+    node.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
+    if(main.querySelectorAll('tr.selected').length!==2||!main.innerText.includes('立即解锁 1')||
+       document.documentElement.scrollWidth>innerWidth+1)throw Error('Graph focus or width')
+    let copied
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=JSON.parse(text)}}})
+    main.querySelector('.iui-state button').click()
+    if(copied?.state?.selected!=='scope')throw Error('Copy state lost stable ID')
+    await checkExport(document)
+    node.dispatchEvent(new MouseEvent('click',{bubbles:true}))
+    if(main.querySelectorAll('tr.selected').length)throw Error('Graph reset')
+    return 'passed'
+  }
   if(name==='sidebar'){
     const check=main.querySelector('.checklist input')
     if(check.offsetWidth!==18 || check.nextElementSibling.getBoundingClientRect().right>check.parentElement.getBoundingClientRect().right)
@@ -481,7 +496,8 @@ async function checkTrackerSettings(page,dir){
   assert.equal(evalWait("document.querySelector('.traceDialog .traceActions')?.textContent.includes('codex')"),'passed')
   evalPage("document.querySelector('.traceDialog .traceActions button:last-child').click()")
   assert.equal(evalWait("document.querySelector('.traceDialog .auditBox')?.textContent.includes('#8')"),'passed')
-  evalPage("document.querySelector('.traceDialog').close();document.querySelector('.t-row .traceActions button').click()")
+  evalPage("document.querySelector('.traceDialog .traceActions button').click()")
+  assert.equal(evalWait("!document.querySelector('.traceDialog[open]') && document.querySelector('#auditPage .auditBox')?.textContent.includes('codex') && document.querySelectorAll('.auditGrid button')[2].getAttribute('aria-pressed')==='true'"),'passed')
   assert.equal(evalWait("document.querySelectorAll('#views button').length===2 && document.querySelectorAll('#guide details[open] .auditGrid button').length===6 && document.querySelector('#auditPage').offsetHeight>0"),'passed')
   evalPage("navigator.clipboard.writeText=async text=>{window.lastCopy=text};document.querySelector('.auditGrid button:last-child').click();document.querySelector('#auditPage .auditBox button').click()")
   assert.equal(evalWait("window.lastCopy.includes('Token')&&window.lastCopy.includes('只读')"),'passed')
@@ -665,7 +681,10 @@ try {
   const generate=(...args)=>execFileSync(process.execPath,[renderer,...args],{
     encoding:'utf8',env:{...process.env,ORCA_CHAT_SCRATCH_DIR:dir}
   })
-  const pages={}
+  const pages={evidence:'relations.html'}
+  const evidence=compile(load('basic:workspace-decision-backlog'),JSON.parse(readFileSync('test/fixtures/relations.json','utf8')))
+  applyState(evidence,{})
+  writeFileSync(join(dir,pages.evidence),renderCompiled({...evidence,figure:'test'}))
   for(const name of ['heatmap','timeline','scatter','error-band']){
     pages[name]=generate('intelligent-ui/basic/'+name+'.jsx').match(/file="(ui-[\w-]+\.html)"/)[1]
   }

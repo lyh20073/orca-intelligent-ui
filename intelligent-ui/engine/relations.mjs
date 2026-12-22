@@ -5,15 +5,16 @@ export function drawRelation(parent,tag,p,{element,updates,read,format,color,chi
     const scroll=element(figure,'div')
     scroll.className='scroll'
     const svg=element(scroll,'svg',undefined,'svg')
-    svg.setAttribute('role','img')
+    svg.setAttribute('role',p.bind?'group':'img')
     svg.setAttribute('aria-label',p.label)
     const add=(tag,attrs,text)=>{
       const el=element(svg,tag,text,'svg')
       for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
       return el
     }
-    const text=(x,y,label,cap)=>{
-      const el=add('text',{x,y,'text-anchor':'middle',fill:'currentColor','font-size':13},label)
+    const text=(x,y,label,cap,parent=svg)=>{
+      const el=element(parent,'text',label,'svg')
+      for(const [k,v] of Object.entries({x,y,'text-anchor':'middle',fill:'currentColor','font-size':13}))el.setAttribute(k,v)
       if(label.replace(/[^\x00-\x7f]/g,'xx').length*7>cap){
         el.setAttribute('lengthAdjust','spacingAndGlyphs')
         el.setAttribute('textLength',cap)
@@ -21,33 +22,37 @@ export function drawRelation(parent,tag,p,{element,updates,read,format,color,chi
     }
     const seq=tag==='Sequence',n=p.nodes.length
     const ranks=p.nodes.map(()=>0)
+    const ids=p.ids??p.nodes
+    const order=p.nodes.map((_,i)=>i).sort((a,b)=>ids[a]<ids[b]?-1:ids[a]>ids[b]?1:a-b)
     if(!seq){
-      // Longest path through the acyclic part. Arrange remaining cycles on a ring.
       const degree=p.nodes.map(()=>0)
       for(const [a,b] of p.edges)if(a!==b)degree[b]++
-      const queue=degree.flatMap((d,i)=>d?[]:[i])
+      const queue=order.filter(i=>!degree[i])
       for(const a of queue)for(const [u,v] of p.edges)if(u===a && u!==v){
         ranks[v]=Math.max(ranks[v],ranks[u]+1)
         if(!--degree[v])queue.push(v)
       }
-      if(queue.length<n)ranks.fill(-1)
+      // Cyclic components have no topological order. Keep them on stable, routable rows.
+      if(queue.length<n)for(const i of order)if(degree[i])ranks[i]=queue.length?1+Math.max(...queue.map(j=>ranks[j])):0
     }
-    const ring=ranks[0]<0
-    const rows=Array.from({length:Math.max(...ranks)+1},(_,i)=>ranks.flatMap((r,j)=>r===i?[j]:[]))
-    const w=seq?n*128:ring?Math.max(340,n*72):Math.max(300,...rows.map(r=>r.length*130))
-    const h=seq?70+p.edges.length*56:ring?w*.78:rows.length*101+24
+    const rows=[]
+    for(let rank=0;rank<=Math.max(...ranks);rank++){
+      const row=order.filter(i=>ranks[i]===rank)
+      while(row.length)rows.push(row.splice(0,2))
+    }
+    const w=seq?n*128:320
+    const h=seq?70+p.edges.length*56:rows.length*112+8
     svg.setAttribute('viewBox','0 0 '+w+' '+h)
     svg.style.cssText='display:block;width:100%;min-width:'+Math.round(w*.86)+'px;max-width:'+Math.round(w*1.35)+'px;margin:auto'
     const coords=p.nodes.map((_,i)=>{
       if(seq)return [64+i*128,26]
-      const a=i*2*Math.PI/n
-      if(ring)return [w/2+(w/2-64)*Math.sin(a),h/2-(h/2-54)*Math.cos(a)]
-      const row=rows[ranks[i]]
-      return [(row.indexOf(i)+.5)*w/row.length,57+ranks[i]*101]
+      const index=rows.findIndex(row=>row.includes(i)),row=rows[index]
+      return [row.length===1?160:94+132*row.indexOf(i),60+index*112]
     })
     if(seq)for(const [x] of coords)add('line',{x1:x,x2:x,y1:45,y2:h-8,stroke:'var(--sub)','stroke-dasharray':'4 5'})
-    const highlights=[],list=!seq && p.edges.some(e=>e[2])?element(figure,'ol'):null
-    p.edges.forEach(([a,b,label],i)=>{
+    const highlights=[],edges=[],list=!seq && p.edges.some(e=>e[2]||e[3])?element(figure,'ol'):null
+    if(list)list.style.overflowWrap='anywhere'
+    p.edges.forEach(([a,b,label,link],i)=>{
       let [x,y]=coords[a],[u,v]=coords[b]
       if(seq)y=v=84+i*56
       const ink=color(1),self=a===b
@@ -61,35 +66,111 @@ export function drawRelation(parent,tag,p,{element,updates,read,format,color,chi
           d='M'+(x-14)+' '+(y-18)+'v-24h28v24'
           u=x+14;v=y-18;angle=Math.PI/2;mx=x;my=y-45
         }
+      }else if(!seq&&Math.abs(v-y)===112){
+        const sign=Math.sign(v-y)
+        const offset=p.edges.some(([c,d])=>c===b&&d===a)?sign*9:0
+        const inset=18*(u-x)/112
+        x+=offset+inset;u+=offset-inset
+        y+=sign*18;v-=sign*18
+        angle=Math.atan2(v-y,u-x)
+        d='M'+x+' '+y+'L'+u+' '+v
+      }else if(!seq){
+        const sign=v===y?(x<u?-1:1):Math.sign(v-y)
+        const reverse=p.edges.some(([c,d])=>c===b&&d===a)
+        const dx=reverse?sign*10:0
+        x+=dx;u+=dx
+        const same=y===v,far=Math.abs(v-y)>112
+        const side=(x+u===w?sign<0:x+u<w)?1:-1
+        const lane=side===1?8+i%5*5:w-8-i%5*5
+        const out=y+sign*(34+i%4*4),end=v+(same?sign:-sign)*(34+i%4*4)
+        y+=sign*18;v+=(same?sign:-sign)*18
+        d='M'+x+' '+y+'V'+out+(far?'H'+lane+'V'+end:'')+'H'+u+'V'+v
+        angle=(same?-sign:sign)*Math.PI/2
       }else{
-        const dx=u-x,dy=v-y
-        angle=Math.atan2(dy,dx)
-        const t=seq?0:Math.min(54/Math.abs(dx),18/Math.abs(dy))
-        const offset=!seq && p.edges.some(([c,d])=>c===b && d===a)?7:0
-        x+=t*dx-offset*Math.sin(angle);y+=t*dy+offset*Math.cos(angle)
-        u-=t*dx+offset*Math.sin(angle);v-=t*dy-offset*Math.cos(angle)
+        angle=u<x?Math.PI:0
         d='M'+x+' '+y+'L'+u+' '+v
         mx=(x+u)/2;my=(y+v)/2-7
       }
       const path=add('path',{d,fill:'none',stroke:ink,'stroke-width':1.8})
-      add('path',{d:'M0 0L-9 -4L-9 4Z',fill:ink,transform:'translate('+u+' '+v+') rotate('+angle*180/Math.PI+')'})
+      const arrow=add('path',{d:'M0 0L-9 -4L-9 4Z',fill:ink,transform:'translate('+u+' '+v+') rotate('+angle*180/Math.PI+')'})
       if(seq){
         text(mx,my,label||String(i+1),Math.max(84,Math.abs(u-x)-6))
         highlights.push(path)
-      }else if(list)element(list,'li',p.nodes[a]+' → '+p.nodes[b]+(label?' · '+label:''))
+      }else{
+        if(link?.status==='inferred')path.setAttribute('stroke-dasharray','5 5')
+        const item=list&&element(list,'li')
+        if(item){
+          element(item,'span',p.nodes[a]+' → '+p.nodes[b]+(label?' · '+label:''))
+          if(link)element(item,'div',[
+            link.status==='verified'?(en?'Verified':'已核实'):(en?'Inferred':'推测'),
+            link.evidence,link.source,link.at,link.ref
+          ].filter(Boolean).join(' · ')).className='sub'
+        }
+        edges.push({path,arrow,item,a,b,link})
+      }
     })
+    if(p.hiddenLinks?.length){
+      const status={unknown:'未知',stale:'过期',conflict:'冲突',inferred:'推测'}
+      element(figure,'p',(en?'Hidden links · ':'已隐藏关系 · ')+[...new Set(p.hiddenLinks)].map(s=>en?s:status[s]).join(' / '))
+    }
+    const summary=p.bind&&element(figure,'p')
+    if(summary)summary.setAttribute('aria-live','polite')
+    const captions=[]
     p.nodes.forEach((label,i)=>{
       const [x,y]=coords[i]
-      const box=add('rect',{x:x-54,y:y-18,width:108,height:36,rx:9,fill:'var(--surface)',stroke:color(1)})
-      text(x,y+4,label,96)
+      const enabled=p.indices?.[i]>0
+      const g=enabled?add('g',{}):svg
+      if(enabled){
+        g.setAttribute('tabindex',0)
+        g.setAttribute('role','button')
+        g.setAttribute('aria-label',label)
+        g.style.cursor='pointer'
+        g.onclick=()=>set(p.bind,state[p.bind]===p.indices[i]?0:p.indices[i])
+        g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}}
+      }
+      const box=element(g,'rect',undefined,'svg')
+      for(const [k,val] of Object.entries({x:x-54,y:y-18,width:108,height:36,rx:9,fill:'var(--surface)',stroke:color(1)}))box.setAttribute(k,val)
+      const long=!seq&&label.replace(/[^\x00-\x7f]/g,'xx').length>18
+      const shown=long?'#'+(i+1)+' '+Array.from(label).slice(0,4).join('')+'…':label
+      if(long)captions.push('#'+(i+1)+' '+label)
+      text(x,y+4,shown,96,g)
       if(!seq)highlights.push(box)
+      if(enabled)updates.push(()=>g.setAttribute('aria-pressed',String(state[p.bind]===p.indices[i])))
     })
-    if(p.active!==undefined)updates.push(()=>{
-      const active=read(p.active)
+    if(captions.length)element(figure,'div',captions.join(' · ')).style.overflowWrap='anywhere'
+    if(p.active!==undefined||p.bind)updates.push(()=>{
+      const active=p.bind?state[p.bind]:read(p.active)
+      const focus=p.indices?(active?p.indices.indexOf(active):-1):active-1
+      const up=new Set(),down=new Set()
+      for(const {a,b,path,arrow,item,link} of edges){
+        const selected=a===focus||b===focus
+        if(selected&&link?.status!=='inferred'){
+          if(a===focus)down.add(b)
+          if(b===focus)up.add(a)
+        }
+        const tone=color(selected?(a===focus?3:5):1)
+        path.setAttribute('stroke',tone)
+        path.setAttribute('stroke-width',selected?3:1.8)
+        arrow.setAttribute('fill',tone)
+        if(item&&p.bind)item.hidden=active>0&&!selected
+      }
       highlights.forEach((el,i)=>{
-        el.setAttribute('stroke',color(active===i+1?2:1))
-        el.setAttribute('stroke-width',active===i+1?3.5:1.5)
+        el.setAttribute('stroke',color(i===focus?2:up.has(i)?5:down.has(i)?3:1))
+        el.setAttribute('stroke-width',i===focus?3.5:up.has(i)||down.has(i)?2.5:1.5)
       })
+      if(!summary)return
+      const names=set=>[...set].map(i=>p.nodes[i]).join(en?', ':'、')||'—'
+      const parts=focus<0?[]:[p.nodes[focus],(en?'Upstream ':'上游 ')+names(up),(en?'Downstream ':'下游 ')+names(down)]
+      const id=controls[p.bind].ids?.[active]
+      if(active&&focus<0)parts.push(en?'No linked node':'无关联节点')
+      if(p.decisions?.includes(id)){
+        const now=[...down].filter(i=>edges.every(e=>e.b!==i||e.a===focus)).length
+        parts.push((en?'Affected ':'已核实影响 ')+down.size,
+          (en?'Unlock now ':'立即解锁 ')+(p.complete?now:(en?'Unknown':'未知')),
+          (en?'Still blocked ':'仍受阻 ')+(p.complete?down.size-now:(en?'Unknown':'未知')))
+      }
+      summary.textContent=parts.join(' · ')
+      summary.hidden=!parts.length
     })
     element(figure,'figcaption',p.label)
     return

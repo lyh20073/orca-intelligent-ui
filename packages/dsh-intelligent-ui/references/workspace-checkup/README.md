@@ -91,3 +91,16 @@ Bundled report templates store Chinese default text strings. Orca's English side
 6. **Separate cost bases.** Keep confirmed charges, unbilled estimates, included pool limits, and unknowns in distinct buckets; never blend them into one total.
 7. **Do not infer root cause from diffs.** A run comparison lists observed differences across model, instructions, tools, permissions, and inputs; isolate hypotheses before changing setup.
 8. **Use labels alongside color.** Every status, risk level, or state must be readable from text alone in both light and dark themes and at narrow widths.
+
+## Relationship evidence / 关系图与依据
+
+For workspace-workflow-hierarchy, workspace-dependency-map and workspace-decision-backlog, keep the interactive graph beside its existing detail view. Do not infer edges from names, ordering or shared projects. If no links can be verified, leave the graph hidden and show only supported details. For old calls without metadata, use unique matching labels in options, nodes and the first column (before “ · ”). These labels only link highlights. They never establish a dependency.
+
+For new graphs and follow-up edits pass `relations` as one JSON **string** (up to 16384 characters). Keep the existing nodes and numbered edges. The decoded object has this shape:
+
+    {"nodes":["A","B","T"],"choices":["B","A"],"rows":["A",["B","A"]],"decisions":["A","B"],"complete":true,"links":[{"from":"A","to":"T","status":"verified","source":"sample receipt A","at":"10:00","evidence":"A required"},{"from":"B","to":"T","status":"verified","source":"sample receipt B","at":"10:01","evidence":"B required"}]}
+
+- Keep IDs stable across updates. Use 1–80 ASCII letters, digits, dots, hyphens, underscores or colons. Map nodes in display order, choices excluding All, and detail rows in their own order. A row can name multiple IDs or null. Omit rows for unused views. Include choices for every visible selector, including the decision backlog. For hierarchy, use topologyNodes, topologyEdges and roleRows.
+- Each edge needs one matching link by ID pair. Include a short source and evidence for verified edges and add at (time including zone) and ref (authorized task reference) when known. Never include secrets or raw transcripts. Missing, stale, unknown or conflicting evidence cannot establish a link. Use status unknown, stale or conflict. Inferred edges require status inferred and explicit allowInferred true to appear dashed. Mark this in the label. Do not use them for counts.
+- For a decision backlog supply decisions (all waiting IDs). Set complete true only if **all** prerequisites are known, all edges are verified and each target is a unique task ID. Leave both counts at -1 for automatic totals. The example has one blocked task, zero immediate unlocks for either decision. With partial evidence keep complete false, report observed impacts separately. Selection never grants approval.
+- 更新图时同时重排显示内容和对应 ID，保留原证据与引用，重新核实变化的边。不要沿用过期依据。要核实原提问或验收依据，从本机看板的「关联对话」检查对应记录。仅在用户要求诊断时使用[六类诊断](../workspace-audit.md)。

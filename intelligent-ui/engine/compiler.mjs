@@ -17,7 +17,7 @@ const tags = {
   Scatter:'label points color when',ErrorBand:'label points color when',
   TaskTracker:'scope updated items bots mode pageSize total search labels footnote',
   Checklist:'label items checked',Tabs:'label options panels initial',Comparison:'label columns rows delta',
-  Graph:'label nodes edges active',Sequence:'label nodes edges active',Table:'label columns rows active filter',
+  Graph:'label nodes edges active relations',Sequence:'label nodes edges active',Table:'label columns rows active filter linked',
   Toggle:'bind label',Bar:'label points color stack when',Area:'label points y color when',
   Plane:'bindX bindY label color',Use:'',Row:'',Stack:'',Heading:'',Note:'',Badge:'color',Divider:'',Icon:'name color',Image:'src label',
   Stars:'label value color',Steps:'done',Network:'layout label',Layer:'',Node:'label detail note color',
@@ -64,8 +64,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
   const defaults=Object.create(null), values=Object.create(null)
   const budget = {left:4096,values}
   let count = 0, points = 0, uses=0
-  // Keep general Param strings capped at 512 chars; allow larger bounded strings
-  // only when a Param feeds TaskTracker.items or TaskTracker.bots exclusively.
+  // Larger data parameters must feed their designated slot exclusively.
   const paramUses=new Map()
   const markUse=(id,slot)=>{
     let set=paramUses.get(id)
@@ -90,6 +89,8 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
       const exprAst=attr.value?.expression
       if((key==='points'||(tag==='Heatmap'&&key==='values')||(tag==='Timeline'&&key==='items'))&&exprAst?.type==='Identifier'){
         markUse(exprAst.name,'dataset')
+      }else if(tag==='Graph'&&key==='relations'&&exprAst?.name==='relations'){
+        markUse('relations','Graph.relations')
       }else if(tag==='TaskTracker' && (key==='items'||key==='bots') && exprAst?.type==='Identifier'){
         markUse(exprAst.name,'TaskTracker.'+key)
       }else if(exprAst){
@@ -107,6 +108,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     if(set?.size===1 && set.has('TaskTracker.items'))return 36864
     if(set?.size===1 && set.has('TaskTracker.bots'))return 4096
     if(set?.size===1 && set.has('dataset'))return 65536
+    if(set?.size===1&&set.has('Graph.relations'))return 16384
     return 512
   }
   // Resolve template inputs as literal data, never by rewriting source text.
@@ -117,7 +119,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     const v=attrs.find(a=>a.name?.name==='value')?.value
     if (!el.openingElement.selfClosing || attrs.length!==2 || typeof key!=='string' ||
         !/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(key) || names.has(key) || ['x','i'].includes(key) ||
-        key in arity || !v || Object.keys(defaults).length>=24) throw Error('Invalid or duplicate Param')
+        key in arity || !v || Object.keys(defaults).length>=24&&!(key==='relations'&&paramLimit(key)===16384)) throw Error('Invalid or duplicate Param')
     const sample=evaluate(expression(v.expression??v,new Set(),{left:32}),{})
     const value=Object.hasOwn(params,key)?params[key]:sample
     const limit=paramLimit(key)
@@ -133,6 +135,52 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
   for(const key of Object.keys(params)) if(!Object.hasOwn(defaults,key)) throw Error('Unknown parameter '+key)
 
   for(const key of Object.keys(inputs)) if(!Object.hasOwn(defaults,key)) throw Error('Unknown dynamic parameter '+key)
+  // Bind workspace records once, before numeric metrics and the three views are compiled.
+  let relation
+  if(paramUses.get('relations')?.has('Graph.relations') && values.relations!=='{}'){
+    const require=(ok,field)=>{if(!ok)throw Error('Invalid relations.'+field)}
+    let data
+    try{data=JSON.parse(values.relations)}catch{require(false,'JSON')}
+    const ids=list=>Array.isArray(list)&&list.every(x=>typeof x==='string'&&/^[\w.:-]{1,80}$/.test(x))&&new Set(list).size===list.length
+    require(data&&ids(data.nodes)&&data.nodes.length>=2&&data.nodes.length<=12,'nodes')
+    const {nodes,choices=[],rows=[],links,decisions,complete=false,allowInferred=false}=data
+    require(ids(choices)&&choices.length<=11,'choices')
+    if(values.showFocus>0||'blockedCount' in values)require(choices.length,'choices')
+    require(Array.isArray(rows)&&rows.length<=80&&rows.every(x=>x===null||ids([x].flat())),'rows')
+    require(typeof complete==='boolean'&&typeof allowInferred==='boolean','flags')
+    require(Array.isArray(links)&&links.length<=32,'links')
+    const pairs=new Set(),verified=[]
+    for(const item of links){
+      require(item&&nodes.includes(item.from)&&nodes.includes(item.to),'endpoints')
+      const key=item.from+'>'+item.to
+      require(!pairs.has(key),'duplicate link')
+      pairs.add(key)
+      require(['verified','inferred','unknown','stale','conflict'].includes(item.status),'status')
+      for(const key of ['source','at','evidence','ref'])if(key in item)
+        require(typeof item[key]==='string'&&item[key].trim()&&item[key].length<=240,key)
+      if(item.status==='verified'){
+        require(item.source&&item.evidence,'verified evidence')
+        verified.push(item)
+      }
+    }
+    relation={nodes,choices,rows:rows.map(row=>row===null?[]:[row].flat()),links,allowInferred}
+    if('blockedCount' in values){
+      require(ids(decisions)&&decisions.length&&decisions.every(id=>nodes.includes(id)||choices.includes(id)),'decisions')
+      require(choices.every(id=>decisions.includes(id))&&links.every(l=>decisions.includes(l.from)&&!decisions.includes(l.to)),'decision direction')
+      relation.decisions=decisions
+      relation.complete=complete&&links.length===verified.length
+      const blocked=new Set(verified.map(l=>l.to)).size
+      if(relation.complete){
+        for(const [key,n] of [['waitingCount',decisions.length],['blockedCount',blocked]]){
+          require(values[key]===-1||values[key]===n,key)
+          values[key]=n
+        }
+      }else {
+        require(values.waitingCount===-1||values.waitingCount>=decisions.length,'waitingCount')
+        values.blockedCount=-1
+      }
+    }
+  }
   function node(el,parent,depth) {
     const tag = el.openingElement?.name.name
     const fail = message => { throw Error('Line '+el.loc.start.line+' <'+tag+'> '+message) }
@@ -176,6 +224,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
       const key = attr.name?.name
       if (!allowed.includes(key) || Object.hasOwn(p,key)) fail('Unexpected or duplicate attribute '+key+'. Allowed attributes: '+(tags[tag]||'(none)'))
       const ast = attr.value?.expression ?? attr.value
+      if(key==='relations'&&(ast?.name!=='relations'||!values.relations))fail('Use the static relations Param')
       if (key==='anchor' || (tag==='Arc' && (key==='from' || key==='to'))) {
         if (!ast) fail('Missing '+key)
         const id=evaluate(expression(ast,new Set(),budget),{})
@@ -198,11 +247,11 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
           if((points+=heat?row.length:1)>2500)fail('Too many data points')
         }
         p[key]=rows
-      } else if (['scope','updated','bots','mode','labels','footnote','items','checked','panels','nodes','edges','columns','rows','pattern','src','layout','note','detail','rating','title','source','name','bind','bindX','bindY','label','unit','options','xLabel','yLabel','from','to','via','steps','mark'].includes(key)) {
+      } else if (['relations','scope','updated','bots','mode','labels','footnote','items','checked','panels','nodes','edges','columns','rows','pattern','src','layout','note','detail','rating','title','source','name','bind','bindX','bindY','label','unit','options','xLabel','yLabel','from','to','via','steps','mark'].includes(key)) {
         const text=ast?.type==='Literal'?ast.value:ast?.type==='Identifier' && values[ast.name]
         if (typeof text!=='string' || !text.trim()) fail('Expected text for '+key)
         p[key] = text
-      } else if (['search','delta','stack','filter','inline','slim','fraction','ticks','play','logY','percent'].includes(key)) {
+      } else if (['linked','search','delta','stack','filter','inline','slim','fraction','ticks','play','logY','percent'].includes(key)) {
         if (ast) fail('Use bare '+key)
         p[key] = true
       } else {
@@ -537,6 +586,62 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     return {tag,p,children}
   }
   const ui = node(root,null,0)
+  const views=[]
+  function collect(item){
+    if(['Graph','Choice','Table'].includes(item.tag))views.push(item)
+    for(const child of item.children??[])if(child?.tag)collect(child)
+  }
+  collect(ui)
+  for(const {p} of views.filter(v=>v.tag==='Graph'&&v.p.relations!==undefined)){
+    delete p.relations
+    const key=p.active?.[0]==='get'?p.active[1]:'$relation'
+    const choice=views.find(v=>v.tag==='Choice'&&v.p.bind===key)?.p
+    if(key!=='$relation'&&!choice)throw Error('Expected a linked Choice')
+    const table=views.find(v=>v.tag==='Table'&&(v.p.linked||v.p.active?.[1]===key))?.p
+    const unique=(items,i)=>items.indexOf(items[i])===items.lastIndexOf(items[i])?items[i]:null
+    const options=choice?.options.slice(1)??[]
+    const choices=relation?(relation.choices.length?relation.choices:options.map(()=>null)):options.map((_,i)=>unique(options,i))
+    if(choices.length!==options.length)throw Error('Invalid relations.choices length')
+    if(relation){
+      if(relation.nodes.length!==p.nodes.length)throw Error('Invalid relations.nodes length')
+      const {links,nodes}=relation
+      const remaining=new Set(links)
+      p.hiddenLinks=[]
+      p.edges=p.edges.flatMap(([a,b,label])=>{
+        const link=links.find(l=>l.from===nodes[a]&&l.to===nodes[b])
+        if(!remaining.delete(link))throw Error('Invalid relations.links endpoints')
+        if(link.status==='verified'||link.status==='inferred'&&relation.allowInferred)return [[a,b,label,link]]
+        p.hiddenLinks.push(link.status)
+        return []
+      })
+      if(remaining.size)throw Error('Invalid relations.links length')
+      if(relation.decisions){
+        p.decisions=relation.decisions
+        p.complete=relation.complete
+      }
+    }
+    const ids=relation?.nodes??p.nodes.map((_,i)=>unique(p.nodes,i))
+    const order=[null,...choices,...ids.filter(id=>id&&!choices.includes(id))]
+    if(!choice){
+      controls[key]={min:0,step:1}
+      initial[key]=0
+    }
+    controls[key].max=order.length-1
+    if(relation){
+      if(relation.rows.flat().some(id=>!order.includes(id)))throw Error('Invalid relations.rows ID')
+      controls[key].ids=order
+    }
+    p.bind=key
+    p.indices=ids.map(id=>id?order.indexOf(id):0)
+    p.ids=ids
+    if(table){
+      const labels=table.rows.map(row=>row[0].split(' · ')[0].trim())
+      const rows=relation?.rows.length?relation.rows:labels.map((_,i)=>relation?[]:[unique(labels,i)])
+      if(rows.length!==table.rows.length)throw Error('Invalid relations.rows length')
+      table.indices=rows.map(row=>row.map(id=>order.indexOf(id)).filter(i=>i>0))
+      table.active=['get',key]
+    }
+  }
   for (const key of bindings) if (!controls[key]) throw Error('Provide a Slider, Choice or Toggle for '+key)
   return {ui,initial,derived,controls,defaults}
 }

@@ -246,6 +246,8 @@ All templates default to neutral **Unknown** values (`-1` for unmeasured numeric
 - Authorized waiting-on-owner items, wait ages, decision owners (distinct from drafting leads), and verified **unique** downstream dependent tasks (do not double-count a task blocked by two decisions).
 - Local selection highlights the chosen decision's **node and table row** only; it never grants approval or mutates tasks.
 
+With structured relations, use the evidence rules in [the overview](README.md) to count immediate unlocks separately from blocked tasks.
+
 **Computed vs caller fields**: `waitingCount` and `blockedCount` default to `-1` (`Unknown`), `oldestWait` defaults to `Unknown`, and `showDetails` (backlog table) and `showGraph` (verified unlock graph) default independently to `0` (hidden). Include an `"All decisions"` option first in `focusOptions` (index `0`, no single row highlighted) so 1-decision queues need only `"All decisions|<Decision>"` with zero filler decisions — and when a decision has zero or unknown verified downstream links, set `showDetails: 1` with `showGraph: 0` so the real decision row and selector work cleanly with no placeholder graph. When `waitingCount: 0`, `<Choice>`, `<Graph>`, and `<Table>` stay hidden and `emptyNote` and `clearBadge` render with zero placeholder rows; when `showDetails: 1` (and optionally `showGraph: 1`) with `waitingCount !== 0`, selecting a decision highlights its table row (and graph node when shown) locally.
 
 **Isolated labeled example (fictional data)**
@@ -256,7 +258,7 @@ All templates default to neutral **Unknown** values (`-1` for unmeasured numeric
   "params": {
     "heading": "Sample · Decision backlog",
     "waitingSuffix": " waiting on owner",
-    "unlockPrefix": "Unlocks unique tasks: ",
+    "unlockPrefix": "Unique blocked tasks: ",
     "clearBadge": "No waiting decisions",
     "missingText": "Unknown",
     "waitingLabel": "Waiting decisions",
@@ -274,6 +276,7 @@ All templates default to neutral **Unknown** values (`-1` for unmeasured numeric
     "edges": "1>4:Unlocks merge;1>5:Unlocks docs;2>6:Allows send;3>7:Unlocks archive;1>6:Scope before notice",
     "emptyNote": "No decisions are currently waiting on the owner. When waiting items exist, their backlog and unlock graph appear here.",
     "backlogLabel": "Waiting decisions and downstream impact",
+    "relations": "{}",
     "backlogColumns": "Decision|Wait & status|Unlocks",
     "backlogRows": "Approve scope|2d 4h · Owner · Waiting|Merge, docs, notice;Approve notice|1d 1h · Owner · Blocked on scope|Send notice;Pick archive policy|6h · Owner · Waiting|Prune snapshots",
     "noteFold": "Expand: Deduplication and approval boundary",
@@ -327,3 +330,5 @@ All templates default to neutral **Unknown** values (`-1` for unmeasured numeric
   }
 }
 ```
+
+The schedule shows start, end and duration even with showSchedule disabled. +1d marks a next-day end. Supply the time zone. Keep unknown and absent jobs separate.

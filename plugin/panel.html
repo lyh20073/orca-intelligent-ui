@@ -428,7 +428,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <p id="tryResult" role="status"></p></details>
 <details id="setup"><summary id="setupTitle"></summary>
 <p id="note"></p><button id="install"></button><p id="next"></p></details>
-<div id="updates"><small>Intelligent UI v4.14.0-rc.2</small>
+<div id="updates"><small>Intelligent UI v4.14.0-rc.4</small>
 <div class="row"><h3 id="updateTitle"></h3><button id="checkVersion"></button></div>
 <p id="updateResult" role="status"></p><p id="updateChannel" hidden></p>
 <div id="updateRoutes"><button id="releaseNotes" hidden></button><button id="pluginDirectory" hidden></button><button id="manualZip" hidden></button><button id="diagnose" hidden></button><button id="copyRelease" hidden></button></div>
@@ -652,6 +652,12 @@ function exportTools(main,en){
 function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,drawPlot,drawRelation,container,embedded=false,previous,en=false) {
   const main = container ?? document.querySelector('main')
   const state = {...initial,...previous?.state}
+  for(const [key,c] of Object.entries(controls)){
+    if(c.ids&&previous?.controls?.[key]?.ids){
+      const id=previous.controls[key].ids[state[key]]
+      state[key]=id?Math.max(0,c.ids.indexOf(id)):0
+    }
+  }
   const read = tree=>evaluate(tree,state)
   const updates = []
   const players = [], cleanup = [], nested = []
@@ -1400,7 +1406,7 @@ function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,drawPlot,d
         element(axis,'span',lo+unit)
         if(hi!==lo)element(axis,'span',hi+unit)
         for(const [name,a,b] of p.items){
-          const row=pick(box,name+' · '+a+(a===b?'':' – '+b)+unit)
+          const row=pick(box,name+' · '+a+(a===b?'':' – '+b)+unit+(a===b?'':(en?' · Duration ':' · 时长 ')+format(b-a)+unit))
           row.className='time-event'
           element(row,'span',name)
           const track=element(row,'span')
@@ -1521,7 +1527,7 @@ function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,drawPlot,d
       }
       if(p.active!==undefined)updates.push(()=>{
         const active=read(p.active)
-        rows.forEach((row,i)=>row.classList.toggle('selected',i+1===active))
+        rows.forEach((row,i)=>row.classList.toggle('selected',p.indices?p.indices[i].includes(active):i+1===active))
       })
       return
     }
@@ -1654,7 +1660,7 @@ function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,drawPlot,d
   refresh()
   if(!embedded && main.querySelectorAll)exportTools(main,en)
   const snapshot=(values={},prefix='')=>{
-    for(const key of copyKeys??[])values[prefix+key]=state[key]
+    for(const key of copyKeys??[])values[prefix+key]=controls[key]?.ids?.[state[key]]??state[key]
     nested.forEach((child,i)=>child.snapshot(values,prefix+i+':'))
     return values
   }
@@ -1688,7 +1694,7 @@ function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,drawPlot,d
     document.removeEventListener('visibilitychange',hide)
     window.removeEventListener('pagehide',stop)
   }
-  return Object.assign(dispose,{state,nested,refresh,snapshot})
+  return Object.assign(dispose,{state,controls,nested,refresh,snapshot})
 }
 function drawRelation(parent,tag,p,{element,updates,read,format,color,children,cleanup,drag,set,state,controls,en}) {
   if(tag==='Graph' || tag==='Sequence'){
@@ -1696,15 +1702,16 @@ function drawRelation(parent,tag,p,{element,updates,read,format,color,children,c
     const scroll=element(figure,'div')
     scroll.className='scroll'
     const svg=element(scroll,'svg',undefined,'svg')
-    svg.setAttribute('role','img')
+    svg.setAttribute('role',p.bind?'group':'img')
     svg.setAttribute('aria-label',p.label)
     const add=(tag,attrs,text)=>{
       const el=element(svg,tag,text,'svg')
       for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
       return el
     }
-    const text=(x,y,label,cap)=>{
-      const el=add('text',{x,y,'text-anchor':'middle',fill:'currentColor','font-size':13},label)
+    const text=(x,y,label,cap,parent=svg)=>{
+      const el=element(parent,'text',label,'svg')
+      for(const [k,v] of Object.entries({x,y,'text-anchor':'middle',fill:'currentColor','font-size':13}))el.setAttribute(k,v)
       if(label.replace(/[^\x00-\x7f]/g,'xx').length*7>cap){
         el.setAttribute('lengthAdjust','spacingAndGlyphs')
         el.setAttribute('textLength',cap)
@@ -1712,33 +1719,37 @@ function drawRelation(parent,tag,p,{element,updates,read,format,color,children,c
     }
     const seq=tag==='Sequence',n=p.nodes.length
     const ranks=p.nodes.map(()=>0)
+    const ids=p.ids??p.nodes
+    const order=p.nodes.map((_,i)=>i).sort((a,b)=>ids[a]<ids[b]?-1:ids[a]>ids[b]?1:a-b)
     if(!seq){
-      // Longest path through the acyclic part. Arrange remaining cycles on a ring.
       const degree=p.nodes.map(()=>0)
       for(const [a,b] of p.edges)if(a!==b)degree[b]++
-      const queue=degree.flatMap((d,i)=>d?[]:[i])
+      const queue=order.filter(i=>!degree[i])
       for(const a of queue)for(const [u,v] of p.edges)if(u===a && u!==v){
         ranks[v]=Math.max(ranks[v],ranks[u]+1)
         if(!--degree[v])queue.push(v)
       }
-      if(queue.length<n)ranks.fill(-1)
+      // Cyclic components have no topological order. Keep them on stable, routable rows.
+      if(queue.length<n)for(const i of order)if(degree[i])ranks[i]=queue.length?1+Math.max(...queue.map(j=>ranks[j])):0
     }
-    const ring=ranks[0]<0
-    const rows=Array.from({length:Math.max(...ranks)+1},(_,i)=>ranks.flatMap((r,j)=>r===i?[j]:[]))
-    const w=seq?n*128:ring?Math.max(340,n*72):Math.max(300,...rows.map(r=>r.length*130))
-    const h=seq?70+p.edges.length*56:ring?w*.78:rows.length*101+24
+    const rows=[]
+    for(let rank=0;rank<=Math.max(...ranks);rank++){
+      const row=order.filter(i=>ranks[i]===rank)
+      while(row.length)rows.push(row.splice(0,2))
+    }
+    const w=seq?n*128:320
+    const h=seq?70+p.edges.length*56:rows.length*112+8
     svg.setAttribute('viewBox','0 0 '+w+' '+h)
     svg.style.cssText='display:block;width:100%;min-width:'+Math.round(w*.86)+'px;max-width:'+Math.round(w*1.35)+'px;margin:auto'
     const coords=p.nodes.map((_,i)=>{
       if(seq)return [64+i*128,26]
-      const a=i*2*Math.PI/n
-      if(ring)return [w/2+(w/2-64)*Math.sin(a),h/2-(h/2-54)*Math.cos(a)]
-      const row=rows[ranks[i]]
-      return [(row.indexOf(i)+.5)*w/row.length,57+ranks[i]*101]
+      const index=rows.findIndex(row=>row.includes(i)),row=rows[index]
+      return [row.length===1?160:94+132*row.indexOf(i),60+index*112]
     })
     if(seq)for(const [x] of coords)add('line',{x1:x,x2:x,y1:45,y2:h-8,stroke:'var(--sub)','stroke-dasharray':'4 5'})
-    const highlights=[],list=!seq && p.edges.some(e=>e[2])?element(figure,'ol'):null
-    p.edges.forEach(([a,b,label],i)=>{
+    const highlights=[],edges=[],list=!seq && p.edges.some(e=>e[2]||e[3])?element(figure,'ol'):null
+    if(list)list.style.overflowWrap='anywhere'
+    p.edges.forEach(([a,b,label,link],i)=>{
       let [x,y]=coords[a],[u,v]=coords[b]
       if(seq)y=v=84+i*56
       const ink=color(1),self=a===b
@@ -1752,35 +1763,111 @@ function drawRelation(parent,tag,p,{element,updates,read,format,color,children,c
           d='M'+(x-14)+' '+(y-18)+'v-24h28v24'
           u=x+14;v=y-18;angle=Math.PI/2;mx=x;my=y-45
         }
+      }else if(!seq&&Math.abs(v-y)===112){
+        const sign=Math.sign(v-y)
+        const offset=p.edges.some(([c,d])=>c===b&&d===a)?sign*9:0
+        const inset=18*(u-x)/112
+        x+=offset+inset;u+=offset-inset
+        y+=sign*18;v-=sign*18
+        angle=Math.atan2(v-y,u-x)
+        d='M'+x+' '+y+'L'+u+' '+v
+      }else if(!seq){
+        const sign=v===y?(x<u?-1:1):Math.sign(v-y)
+        const reverse=p.edges.some(([c,d])=>c===b&&d===a)
+        const dx=reverse?sign*10:0
+        x+=dx;u+=dx
+        const same=y===v,far=Math.abs(v-y)>112
+        const side=(x+u===w?sign<0:x+u<w)?1:-1
+        const lane=side===1?8+i%5*5:w-8-i%5*5
+        const out=y+sign*(34+i%4*4),end=v+(same?sign:-sign)*(34+i%4*4)
+        y+=sign*18;v+=(same?sign:-sign)*18
+        d='M'+x+' '+y+'V'+out+(far?'H'+lane+'V'+end:'')+'H'+u+'V'+v
+        angle=(same?-sign:sign)*Math.PI/2
       }else{
-        const dx=u-x,dy=v-y
-        angle=Math.atan2(dy,dx)
-        const t=seq?0:Math.min(54/Math.abs(dx),18/Math.abs(dy))
-        const offset=!seq && p.edges.some(([c,d])=>c===b && d===a)?7:0
-        x+=t*dx-offset*Math.sin(angle);y+=t*dy+offset*Math.cos(angle)
-        u-=t*dx+offset*Math.sin(angle);v-=t*dy-offset*Math.cos(angle)
+        angle=u<x?Math.PI:0
         d='M'+x+' '+y+'L'+u+' '+v
         mx=(x+u)/2;my=(y+v)/2-7
       }
       const path=add('path',{d,fill:'none',stroke:ink,'stroke-width':1.8})
-      add('path',{d:'M0 0L-9 -4L-9 4Z',fill:ink,transform:'translate('+u+' '+v+') rotate('+angle*180/Math.PI+')'})
+      const arrow=add('path',{d:'M0 0L-9 -4L-9 4Z',fill:ink,transform:'translate('+u+' '+v+') rotate('+angle*180/Math.PI+')'})
       if(seq){
         text(mx,my,label||String(i+1),Math.max(84,Math.abs(u-x)-6))
         highlights.push(path)
-      }else if(list)element(list,'li',p.nodes[a]+' → '+p.nodes[b]+(label?' · '+label:''))
+      }else{
+        if(link?.status==='inferred')path.setAttribute('stroke-dasharray','5 5')
+        const item=list&&element(list,'li')
+        if(item){
+          element(item,'span',p.nodes[a]+' → '+p.nodes[b]+(label?' · '+label:''))
+          if(link)element(item,'div',[
+            link.status==='verified'?(en?'Verified':'已核实'):(en?'Inferred':'推测'),
+            link.evidence,link.source,link.at,link.ref
+          ].filter(Boolean).join(' · ')).className='sub'
+        }
+        edges.push({path,arrow,item,a,b,link})
+      }
     })
+    if(p.hiddenLinks?.length){
+      const status={unknown:'未知',stale:'过期',conflict:'冲突',inferred:'推测'}
+      element(figure,'p',(en?'Hidden links · ':'已隐藏关系 · ')+[...new Set(p.hiddenLinks)].map(s=>en?s:status[s]).join(' / '))
+    }
+    const summary=p.bind&&element(figure,'p')
+    if(summary)summary.setAttribute('aria-live','polite')
+    const captions=[]
     p.nodes.forEach((label,i)=>{
       const [x,y]=coords[i]
-      const box=add('rect',{x:x-54,y:y-18,width:108,height:36,rx:9,fill:'var(--surface)',stroke:color(1)})
-      text(x,y+4,label,96)
+      const enabled=p.indices?.[i]>0
+      const g=enabled?add('g',{}):svg
+      if(enabled){
+        g.setAttribute('tabindex',0)
+        g.setAttribute('role','button')
+        g.setAttribute('aria-label',label)
+        g.style.cursor='pointer'
+        g.onclick=()=>set(p.bind,state[p.bind]===p.indices[i]?0:p.indices[i])
+        g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}}
+      }
+      const box=element(g,'rect',undefined,'svg')
+      for(const [k,val] of Object.entries({x:x-54,y:y-18,width:108,height:36,rx:9,fill:'var(--surface)',stroke:color(1)}))box.setAttribute(k,val)
+      const long=!seq&&label.replace(/[^\x00-\x7f]/g,'xx').length>18
+      const shown=long?'#'+(i+1)+' '+Array.from(label).slice(0,4).join('')+'…':label
+      if(long)captions.push('#'+(i+1)+' '+label)
+      text(x,y+4,shown,96,g)
       if(!seq)highlights.push(box)
+      if(enabled)updates.push(()=>g.setAttribute('aria-pressed',String(state[p.bind]===p.indices[i])))
     })
-    if(p.active!==undefined)updates.push(()=>{
-      const active=read(p.active)
+    if(captions.length)element(figure,'div',captions.join(' · ')).style.overflowWrap='anywhere'
+    if(p.active!==undefined||p.bind)updates.push(()=>{
+      const active=p.bind?state[p.bind]:read(p.active)
+      const focus=p.indices?(active?p.indices.indexOf(active):-1):active-1
+      const up=new Set(),down=new Set()
+      for(const {a,b,path,arrow,item,link} of edges){
+        const selected=a===focus||b===focus
+        if(selected&&link?.status!=='inferred'){
+          if(a===focus)down.add(b)
+          if(b===focus)up.add(a)
+        }
+        const tone=color(selected?(a===focus?3:5):1)
+        path.setAttribute('stroke',tone)
+        path.setAttribute('stroke-width',selected?3:1.8)
+        arrow.setAttribute('fill',tone)
+        if(item&&p.bind)item.hidden=active>0&&!selected
+      }
       highlights.forEach((el,i)=>{
-        el.setAttribute('stroke',color(active===i+1?2:1))
-        el.setAttribute('stroke-width',active===i+1?3.5:1.5)
+        el.setAttribute('stroke',color(i===focus?2:up.has(i)?5:down.has(i)?3:1))
+        el.setAttribute('stroke-width',i===focus?3.5:up.has(i)||down.has(i)?2.5:1.5)
       })
+      if(!summary)return
+      const names=set=>[...set].map(i=>p.nodes[i]).join(en?', ':'、')||'—'
+      const parts=focus<0?[]:[p.nodes[focus],(en?'Upstream ':'上游 ')+names(up),(en?'Downstream ':'下游 ')+names(down)]
+      const id=controls[p.bind].ids?.[active]
+      if(active&&focus<0)parts.push(en?'No linked node':'无关联节点')
+      if(p.decisions?.includes(id)){
+        const now=[...down].filter(i=>edges.every(e=>e.b!==i||e.a===focus)).length
+        parts.push((en?'Affected ':'已核实影响 ')+down.size,
+          (en?'Unlock now ':'立即解锁 ')+(p.complete?now:(en?'Unknown':'未知')),
+          (en?'Still blocked ':'仍受阻 ')+(p.complete?down.size-now:(en?'Unknown':'未知')))
+      }
+      summary.textContent=parts.join(' · ')
+      summary.hidden=!parts.length
     })
     element(figure,'figcaption',p.label)
     return
@@ -2216,7 +2303,7 @@ const labels={
   importHelp:['Personal → Import a template → Fill example → Save to Personal. Then ask the agent to show 80% using project-progress.','切到「个人」，打开「导入个人组件 → 填入示例 → 存入个人区」。再对 Agent 说「用 project-progress 显示 80% 的项目进度」。'],
   exportHelp:['Choose a local template, then Export template. Review defaults before sharing. Paste the full JSX into Import on the other device.','切到「个人」，从下拉框选本机组件，展开「导出组件」，复制源码或另存为文件。先检查默认值，分享时让对方粘贴完整 JSX 导入。'],
   trouble:['No figure?','聊天里没出现图？'],
-  check:['Refresh and check for Skill 4.14.0-rc.2. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.14.0-rc.2。检查内联显示开关，再到新聊天试用上面的提问。'],
+  check:['Refresh and check for Skill 4.14.0-rc.4. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.14.0-rc.4。检查内联显示开关，再到新聊天试用上面的提问。'],
   recoverTitle:['Seeing UI code? Preview it here','聊天显示了代码？粘贴恢复预览'],
   recoverHelp:['Paste a complete <UI>…</UI> or Markdown with up to 8 ui blocks of JSX. Pasting previews locally. Switch figures below. No library save or chat edits.','粘贴完整的 <UI>…</UI>，或包含最多 8 段 ui 围栏 JSX 的 Markdown。粘贴后自动在本机预览，多图可在下方切换。不存入组件库，不改原消息。'],
   recover:['Preview','预览'],clear:['Clear preview','清除临时预览'],
@@ -2370,7 +2457,7 @@ $('manualZip').onclick=run(async()=>{
   if(!$('manualZip').hidden)await orca.shell.openExternal(releasePage+'/download/v'+updateState.latest+'/Intelligent-UI-'+updateState.latest+'.zip')
 })
 $('diagnose').onclick=async()=>{
-  const report=['Intelligent UI 4.14.0-rc.2',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
+  const report=['Intelligent UI 4.14.0-rc.4',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
   try{
     await navigator.clipboard.writeText(report)
     $('updateFeedback').textContent=t('Diagnostics copied.','已复制诊断信息。')
@@ -2500,8 +2587,8 @@ function auditPanel(){
   })
   const box=add(root,'div',null,'auditBox')
   const target=subject?JSON.stringify(subject):t('one recent example in this workspace','当前工作区最近一个相关案例')
-  const prompt=add(box,'p',t('Use Intelligent UI for a read-only workspace diagnosis of '+target+'. '+topics[topic][2]+' Separate evidence, hypotheses and unknowns. Suggest one reversible test. Do not modify anything or launch tasks.',
-    '请用 Intelligent UI 只读诊断'+target+'。'+topics[topic][3]+' 区分事实、推测和未知，给出一个可撤销的验证办法。不要修改数据或启动任务。'))
+  const prompt=add(box,'p',t('Use Intelligent UI for a read-only workspace diagnosis of '+target+'. '+topics[topic][2]+' For relationships, cite the source and time of each verified link. Separate evidence, hypotheses and unknowns. Suggest one reversible test. Do not modify anything or launch tasks.',
+    '请用 Intelligent UI 只读诊断'+target+'。'+topics[topic][3]+' 涉及关系时逐条标注依据和时间，区分事实、推测和未知，给出一个可撤销的验证办法。不要修改数据或启动任务。'))
   prompt.tabIndex=0
   const result=add(box,'small')
   result.setAttribute('role','status')
@@ -2563,6 +2650,11 @@ function traceActions(row,b,check,title){
       const chat=c.key
       const bar=add(area,'div',null,'traceActions')
       add(bar,'b',(i+1)+' · '+c.agent+' '+date(c.at))
+      action(bar,t('Diagnose handoff','诊断交接'),()=>{
+        area.closest('dialog').close()
+        topic=2
+        showHelp([check.ref,title,c.agent,date(c.at)].filter(Boolean).join(' · '))
+      })
       action(bar,t('Open chat','打开对话'),async()=>{
         const r=await call('open',{chat})
         feedback.textContent=r.floating?t('Requested floating chat','已请求打开浮窗'):t('Chat opened','已打开对话')
@@ -2791,18 +2883,18 @@ const componentQuestions={
   'task-tracker':['Show tasks, blockers and next steps for this workspace. Which tasks need me?', '跟踪当前工作区的任务进度、阻塞点和下一步。哪些需要我处理？'],
   'team-tracker':['Group tasks by member and show ownership, workload and pending decisions.', '按成员汇总当前工作区的团队任务，列出各自的进度、负载和待决策事项。'],
   'workspace-checkup':['Review workflows and resource use. Separate confirmed issues from items to verify and recommend priorities.', '体检当前工作区的工作流程与资源使用情况，区分已确认问题和待核实项，给出优化顺序。'],
-  'workspace-workflow-hierarchy':['Map verified workflow steps, owners and approval points.', '梳理当前工作区的流程层级，标出已核实的步骤、负责人和审批节点。'],
+  'workspace-workflow-hierarchy':['Map verified workflow steps, owners and approval points with evidence and timestamps.', '梳理当前工作区的流程层级，标出已核实的步骤、负责人、审批节点及依据和时间。'],
   'workspace-context-audit':['Which instructions reached the agent? Identify gaps and conflicts.', '检查当前工作区中实际传给 Agent 的指令，指出遗漏和冲突。'],
-  'workspace-dependency-map':['Map dependencies among tools, tasks and services. Which failures would block other steps?', '梳理当前工作区中工具、任务和服务的依赖关系。哪些环节失效会影响后续工作？'],
+  'workspace-dependency-map':['Map dependencies among tools, tasks and services. Use stable IDs and cite evidence. Which failures would block other steps?', '梳理当前工作区中工具、任务和服务的依赖关系。按稳定 ID 关联并注明证据。哪些环节失效会影响后续工作？'],
   'workspace-permission-map':['Show who can read, write, publish or spend, and where approval is required. Do not change permissions.', '只读核对当前工作区的读写、发布和付费权限，标出需要审批的操作。'],
   'workspace-completion-evidence':['Check completed tasks against their acceptance criteria. Which lack evidence?', '按验收条件核对当前工作区已完成任务的证据，指出还缺哪些验证。'],
   'workspace-run-diff':['Compare the latest run with the last successful run. What changed and which changes might explain the outcome?', '对比当前工作区最近一次运行与上次成功运行，列出关键差异和可能影响。'],
   'workspace-resource-monitor':['Summarize observed CPU, memory and disk use. Which processes account for it?', '查看当前工作区可核实的 CPU、内存和磁盘占用，指出主要资源消耗来自哪些进程。'],
-  'workspace-automation-timeline':['Plot recent and scheduled automations on a timeline. Flag overlaps and gaps.', '按时间轴展示当前工作区近期及计划中的自动化任务，标出重叠时段和空档。'],
+  'workspace-automation-timeline':['Plot recent and scheduled automations on a timeline. Show start, end, duration, midnight crossings and overlap.', '按时间轴展示当前工作区近期及计划中的自动化任务，标出起止、时长、跨日、重叠时段和空档。'],
   'workspace-work-history':['Use activity records to show time spent working, waiting and reworking. Identify coverage gaps.', '根据当前工作区的活动记录，分析执行、等待和返工耗时，标出记录空白。'],
   'workspace-handoff-delays':['Compare waiting and processing time at each handoff. Where was the longest delay?', '分析当前工作区各次任务交接的等待时间和处理时间。哪个环节延误最久？'],
   'workspace-cost-usage':['Break down usage and costs by model. Separate billed, estimated and unpriced usage.', '按模型汇总当前工作区的用量和费用，分开列出实际账单、估算费用和未定价用量。'],
-  'workspace-decision-backlog':['List pending decisions, the tasks each blocks and which decision to make first.', '列出当前工作区等待我决定的事项、各自阻塞的任务和处理优先级。'],
+  'workspace-decision-backlog':['Deduplicate blocked task IDs. For each decision, distinguish immediate unlocks from remaining blockers.', '列出当前工作区待决事项，按任务 ID 去重，区分可立即解锁和仍受阻的任务，建议处理顺序。'],
   'workspace-cleanup':['List cleanup candidates, potential savings and risks. Do not modify or delete anything.', '只读列出当前工作区可清理的内容、预计节省的空间和风险，不修改或删除任何文件。']
 }
 let basicChoice='interval-relation'
@@ -2906,7 +2998,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   first=await orca.settings.get('sample')
   if(n!==serial)return
   const {version,node}=catalog
-  const ready=version==='4.14.0-rc.2'
+  const ready=version==='4.14.0-rc.4'
   const nodeOK=Number(node?.match(/^v(\d+)/)?.[1])>=22
   $('readiness').textContent=(nodeOK?'✓ ':'⚠ ')+(node?'Node '+node:t('Node 22+ not found','未检测到 Node 22+'))+
     (!nodeOK && node?t(' (22+ required)','（需 22+）'):'')+(ready?' · ✓ Skill':' · ⚠ Skill')+t(' · Check inline visuals',' · 检查内联显示')
@@ -2914,7 +3006,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   $('warning').textContent=ready&&nodeOK?'':t('Check chat setup →','检查聊天接入 →')
   $('skill').textContent=version?'Skill '+version:t('Skill not installed','技能未安装')
   if(!version)$('help').open=true
-  $('setup').open=version!=='4.14.0-rc.2'
+  $('setup').open=version!=='4.14.0-rc.4'
   const guideOpen=!$('guide').hidden
   await show(next,target || (next==='basic'?'interval-relation':''),previous,screen==='gear'||(screen==='learn'&&next!=='draft'))
   if(guideOpen&&next!=='draft')$('learn').click()
