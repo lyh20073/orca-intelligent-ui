@@ -185,7 +185,7 @@ test('offline basic pack, legacy aliases and shared personal templates stay sepa
   assert.equal(run(orca,['--list','--category','tracking']).length,2)
   assert.equal(run(orca,['--list','--category','workspace']).length,14)
   assert.deepEqual(run(orca,['--list','checklist']),basic.filter(x=>x.example.use==='checklist'))
-  assert.equal(basic.length,34)
+  assert.equal(basic.length,38)
   for(const id of ['checklist','tabs','comparison','task-tracker','team-tracker'])assert(basic.some(item=>item.example.use===id))
   assert(basic.every(x=>x.tier==='basic'&&Object.keys(x.example.params).length))
   assert(basic.some(x=>x.example.use==='interval-relation'))

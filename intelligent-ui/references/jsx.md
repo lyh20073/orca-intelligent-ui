@@ -126,7 +126,7 @@ Label 按文字实际范围移回图内，超大文字会缩放。仍需给行�
 - Label 的 text、Text、Metric 的 value 和公式正文中，`+` 可拼接字符串和有限数值。数字相加仍做加法。先用括号计算编号，如 `text={"t+"+(i+1)}`。单次拼接超过 512 字符或数值无效时显示破折号。Let、坐标和控件等计算表达式不做字符串拼接。
 - Grid 等宽自适应，Box 强调面板，Fold 用 label 作折叠标题，Show 用 when 控制显隐。Text 容纳普通文字和表达式，Metric 用 label、value 和可选 unit、color。Math 中可放文字、表达式、Sup 或 Frac，后二者各有两个 Term 子节点，分别表示底数与指数或分子与分母。使用 Unicode 数学符号，不解析 LaTeX。
 - 每个 bind 指向已声明 State，配一个 Slider 或 Choice。Slider 必须有 label、min、max，step 默认 1，初值和终点须落在网格上。unit 可选，加裸属性 play 显示播放键。Choice 用 `label="视图" options="甲|乙"`，索引从零开始。Button 用 label、bind、value，点击更新并限制在控件范围内。Reset 还原所有初值。播放需用户点击启动。
-- Plot 需要固定数值边界 xMin、xMax、yMin、yMax，xLabel、yLabel 可选。用裸属性 logY 时纵轴下界与数据必须为正。放 1 至 5 条 Curve、Series、Bar 或 Area，各有 label。Curve 在 x 轴均匀取 241 点，避免跨越极点，复杂区间需拆开。Series 示例为 `<Series label="A" points={[[0,1],[1,0.8],[5,0.3]]}/>`，横坐标严格递增。缺测不要虚构，图中的连线仅作阅读辅助。绑定 Plot 时滑块值作横坐标，Series 吸附最近采样点，等距取左点。不同采样网格分别显示真实横坐标，不对离散值插值。超出坐标范围的部分会裁切。
+- Plot 需要固定数值边界 xMin、xMax、yMin、yMax，xLabel、yLabel 可选。用裸属性 logY 时纵轴下界与数据必须为正。放 1 至 5 条 Curve、Series、Scatter、ErrorBand、Bar 或 Area，各有 label。Curve 在 x 轴均匀取 241 点，避免跨越极点，复杂区间需拆开。Series 示例为 `<Series label="A" points={[[0,1],[1,0.8],[5,0.3]]}/>`，横坐标严格递增。缺测不要虚构，图中的连线仅作阅读辅助。绑定 Plot 时滑块值作横坐标，Series 吸附最近采样点，等距取左点。不同采样网格分别显示真实横坐标，不对离散值插值。超出坐标范围的部分会裁切。
 - Diagram 需要 label、width、height，使用 SVG 左上原点，纵轴向下。只放 Line(x1,y1,x2,y2)、Arc(from,to,rise)、Rect(x,y,width,height)、Dot(x,y,r)、Label(x,y,text,size) 和 Trace(x,y)。Trace 的局部变量 x 从 0 到 1，等距取 181 个点。Line、Arc、Trace 的 stroke 为线宽。图形可用 opacity 和 color，颜色 1 至 5 跟随 Orca 主题。控制图形尺寸和文字密度，窄屏上确保标签可读。
 - 页面源码上限 128 KiB，嵌套深度 16，表达式节点总预算 4096，最终页面小于 512000 字节。报错先根据行号修正，超限应精简，不能伪造展示指令。
 
@@ -208,3 +208,9 @@ Plot 中 Bar 使用严格递增的采样点，多组横坐标需对齐，默认�
   />
 </UI>
 ```
+
+## 科学绘图
+
+- Heatmap 数值热力图用 rows、columns 指定行列名，用竖线分隔。values 是行优先的矩形数值数组，最多 80 行、48 列，共 2500 格。可设相同 min 和 max 范围对照多图。示例 `<Heatmap label="延迟" rows="A|B" columns="1|2" values={[[1,3],[0,4]]} unit="ms"/>`。
+- Plot 内用 Scatter 展示无连线的 [x,y]，允许重复、乱序横坐标。ErrorBand 用至少两组 [x,中心值,下界,上界]，横坐标严格递增，上下界包含中心值，对数纵轴所有值须为正。标明区间来源和含义，不推测缺失数据。示例 `<ErrorBand label="范围" points={[[0,3,1,4],[1,4,3,6]]}/>`。points 和 values 可用 JSON 数组字符串作为模板参数。
+- Timeline 支持最多 80 条事件，共用数值时间轴。起止相同代表里程碑。说明时间原点和单位。示例 `<Timeline label="计划" items="准备|0|2;试用|1|3;交付|3|3" unit="h"/>`。

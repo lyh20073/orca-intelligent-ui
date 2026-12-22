@@ -27,7 +27,7 @@ const versions=['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 const tools=[
   {name:'visual_list', description:'List templates by category. Use an exact ID for parameters or full=true for all examples.',
    inputSchema:{type:'object',properties:{query:{type:'string'},full:{type:'boolean'},category:{type:'string',enum:['general','tracking','workspace']}},additionalProperties:false}},
-  {name:'visual_render',description:'Render one inline figure per call. Repeat for distinct topics in the same reply. Copy the returned ::orca-visual directive exactly once on its own line beside the explanation. This is not a native card.',
+  {name:'visual_render',description:'Render one inline figure per call. Repeat for distinct topics in the same reply. Copy the returned ::orca-visual directive exactly once on its own line beside the explanation. To revise a prior chat figure, pass JSON with edit set to the returned HTML filename and params containing only changed fields.',
    inputSchema:{type:'object',properties:{source:{type:'string',description:'Restricted <UI title="...">...</UI> or {"use":"id","params":{}}. Include visible legends.'}},required:['source'],additionalProperties:false}}
 ]
 const appTool={...tools[1],title:'Intelligent UI',

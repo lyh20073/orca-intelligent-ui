@@ -67,3 +67,11 @@ Use one UI root with a title. JSX here is data. Never include JS statements, pro
   />
 </UI>
 ```
+
+## Scientific plots
+
+Use `heatmap`, `scatter`, `error-band` or `timeline` as templates or combine the following elements. Numeric rows can be JSX arrays or JSON array strings via Param. Use up to 2,500 points or cells in a figure.
+
+- `<Heatmap label="Latency" rows="A|B" columns="1|2" values={[[0,4],[3,5]]} unit="ms"/>` uses a rectangular matrix, up to 80 rows and 48 columns. Optional min and max must include every value. Use common bounds for comparison.
+- Inside Plot, `<Scatter label="Data" points={[[2,4],[1,2],[1,3]]}/>` allows repeated x values and draws unconnected points. `<ErrorBand label="Range" points={[[1,3,2,4],[2,5,3,6]]}/>` requires at least two [x, center, lower, upper] rows, increasing x and ordered bounds. All y values must be positive for logY. Use supplied intervals and specify their meaning.
+- `<Timeline label="Schedule" items="A|0|3;B|1|4;Review|4|4" unit="h"/>` uses up to 80 numeric start/end intervals on one time axis. Equal endpoints mark a milestone. Give the time origin and units.

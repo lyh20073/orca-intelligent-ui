@@ -26,7 +26,7 @@
 | --- | --- | --- |
 | [![Card](docs/example-0.png)](examples/summary-card.jsx) | [![Matrix](docs/example-2.png)](examples/matrix-sum.jsx) | [![Controls](docs/example-5.png)](examples/linked-controls.jsx) |
 
-Orca 提供 [34 个基础组件](intelligent-ui/basic)。已发布的 DeepSeek Harness 4.5.0 和 Antigravity 0.1.1 包含 18 个。Orca 和 DeepSeek Harness 还提供 [10 个演示](examples) 和个人组件库。
+本候选版提供 [38 个基础组件](intelligent-ui/basic)。已发布的 DeepSeek Harness 4.5.0 和 Antigravity 0.1.1 包含 18 个。Orca 和 DeepSeek Harness 还提供 [10 个演示](examples) 和个人组件库。
 
 | 宿主 | 当前版本 | 下载 / 索引 | 宿主范围 |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Orca 提供 [34 个基础组件](intelligent-ui/basic)。已发布的 DeepSeek H
 
 点击 Orca 侧边栏底部的「设置」，选择 **自动 / 中文 / English**。「自动」跟随 Orca，语言设置用于面板界面、使用帮助、控件、当前可用的基础预览和 **10 个内置示例**。
 
-Orca在同一设置页里提供 **单范围任务追踪** 和 **团队任务追踪** 两项独立设置，默认都开启。两项都开时有 34 个基础组件，关闭一项时有 33 个，两项都关闭时有 32 个。同机同用户的新版共享 Skill、CLI、MCP 及侧栏在新建和重编译时读取该设置。历史自包含图解可继续交互，导出仍使用原下载规则。选用模板前先查当前目录，所需模式关闭时可用普通列表。
+Orca在同一设置页里提供 **单范围任务追踪** 和 **团队任务追踪** 两项独立设置，默认都开启。两项都开时有 38 个基础组件，关闭一项时有 37 个，两项都关闭时有 36 个。同机同用户的新版共享 Skill、CLI、MCP 及侧栏在新建和重编译时读取该设置。历史自包含图解可继续交互，导出仍使用原下载规则。选用模板前先查当前目录，所需模式关闭时可用普通列表。
 
 三个插件均提供英文指引和[英文语法速查](intelligent-ui/references/jsx.en.md)。中文详细参考、回复范例、DSH 开发说明和内置模板源文件仍保留中文。英文聊天可要求模型用英文标签现场绘制。
 

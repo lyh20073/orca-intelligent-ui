@@ -66,7 +66,7 @@ export function drawPlot(parent,p,children,{element,updates,read,state,set,forma
       const stroke=color(read(line.color??index+1))
       sample.style.background=stroke
       const y=x=>evaluate(line.y,{...state,x})
-      const points=line.points??Array.from({length:241},(_,i)=>{
+      const points=item.tag==='Scatter'?[...line.points].sort((a,b)=>a[0]-b[0]):line.points??Array.from({length:241},(_,i)=>{
         const x=p.xMin+(p.xMax-p.xMin)*(i/240)
         return [x,y(x)]
       })
@@ -97,6 +97,19 @@ export function drawPlot(parent,p,children,{element,updates,read,state,set,forma
     const sums=new Map()
     for(const graph of graphs){
       const {tag,line,points,stroke,index}=graph
+      if(tag==='Scatter'){
+        for(const [x,y] of points)if(inside(x,y)){
+          const dot=add('circle',{cx:xpx(x),cy:ypx(y),r:4,fill:stroke,opacity:.78})
+          add('title',{},line.label+' · '+x+', '+y,dot)
+        }
+        continue
+      }
+      if(tag==='ErrorBand'){
+        const edge=i=>points.map(row=>[xpx(row[0]),ypx(row[i])])
+        const polygon=[...edge(3),...edge(2).reverse()]
+        if(polygon.every(pair=>pair.every(Number.isFinite)))
+          add('polygon',{points:polygon.join(' '),fill:stroke,opacity:.22},null,layer)
+      }
       if(tag==='Bar'){
         const slots=line.stack?1:bars.length
         const gap=Math.min(96,...points.slice(1).map(([x],i)=>xpx(x)-xpx(points[i][0])))
@@ -131,7 +144,10 @@ export function drawPlot(parent,p,children,{element,updates,read,state,set,forma
       close()
       add('path',{d,fill:'none',stroke,'stroke-width':2.5,'stroke-dasharray':index%2?'6 4':'none'},null,layer)
       if(line.points && points.length<=100)
-        for(const [x,y] of points)if(inside(x,y))add('circle',{cx:xpx(x),cy:ypx(y),r:3,fill:stroke})
+        for(const [x,y,low,high] of points)if(inside(x,y)){
+          const dot=add('circle',{cx:xpx(x),cy:ypx(y),r:3,fill:stroke})
+          if(tag==='ErrorBand')add('title',{},line.label+' · '+x+', '+y+' ['+low+', '+high+']',dot)
+        }
     }
     if(!p.bind){markers=()=>{};return}
     const guide=add('line',{y1:y0,y2:baseline,stroke:'currentColor','stroke-dasharray':'3 3'},null,layer)
@@ -145,7 +161,8 @@ export function drawPlot(parent,p,children,{element,updates,read,state,set,forma
         const i=xs?nearest(xs,selected):0
         const x=xs?xs[i]:selected,value=xs?points[i][1]:y(x)
         const end=ends?ends[i]:value
-        output.textContent=(xs && x!==selected?'x='+format(x)+' · ':'')+format(value)
+        output.textContent=(xs && x!==selected?'x='+format(x)+' · ':'')+format(value)+
+          (xs&&points[i].length===4?' ['+format(points[i][2])+', '+format(points[i][3])+']':'')
         const visible=inside(x,end)
         dot.style.display=visible?'':'none'
         if(visible){

@@ -38,7 +38,7 @@ export function exportTools(main,en){
         el.setAttribute('width',src.clientWidth)
         el.setAttribute('height',src.clientHeight)
       }
-      if(src.matches('button') && !src.closest('.categories,.t-list'))el.style.whiteSpace='nowrap'
+      if(src.matches('button') && !src.closest('.categories,.t-list,.science'))el.style.whiteSpace='nowrap'
       // Let tracker text size to the export renderer's font metrics.
       if(src.matches('.tracker :is(.t-meta,.t-info,.t-foot)'))el.style.height='auto'
       if(src.matches('.tracker :is(.t-meta,.t-info,.t-foot)>*')){

@@ -21,17 +21,19 @@ For **"Show me my workspace"** or questions about agent hierarchy, instruction c
 
 ## 插图
 
+科学数据可用 heatmap、scatter、error-band、timeline。置信区间须有依据。追问修改、状态复制和部分重试先读[局部修改](references/edits.md)。只用当前会话的图解 ID，按需改一图，状态须由用户主动提供。
+
 关系、流程、数量变化或比较有助理解时就地配图。不同问题分图，联动控件同图。标清图例、单位、数据依据和示意局限。图内交互不提交操作或授权。纯文字要求或无聊天目录时用文字。
 
 默认用下方命令一次生成本轮的独立图解。只在可写的 ORCA_CHAT_SCRATCH_DIR 中写 UTF-8 临时草稿，或直接使用 UTF-8 标准输入。不搜索、猜测或复用其它会话的路径。
 
-    node "$HOME/.agents/skills/intelligent-ui/scripts/render.mjs" --reply --compact --json-errors $draft
+    node "$HOME/.agents/skills/intelligent-ui/scripts/render.mjs" --reply --compact --partial --json-errors $draft
 
 精简模式只按顺序返回指令。需要保留整篇草稿并检查图文分布时去掉 `--compact`。草稿是正常 Markdown，每幅图用顶格的三个反引号加 ui 开始，另起一行写完整 JSX 或 JSON，再用三个反引号结束。每幅图要有上下文，图题可供无障碍阅读，正文已点明时无需重复可见标题。把输出中的每条 `::orca-visual{file="…" title="…"}` 单独放回对应的段落之间，上下留空行，不能包进代码围栏。可以只写提纲定位，最终回复自然补全文字。勿把图合并列在文首文末，勿编造文件名。
 
 - 把每条 ::orca-visual 原样放在对应段落旁，核对顺序、标题、分析和来源。若改用 visual_render，每次传一张图，可连续调用。仅在显式开启原生模式且已返回卡片数据时跳过该图的正文插入。
 
-失败时按 stderr 的 figure（从 1 开始）、line、component、message、hint 定位。批量编译失败未写图，只改出错块后整批重试一次，仍失败用文字补足。不要发送草稿、裸 JSX 或错误日志。
+失败时按 stderr 的 figure（从 1 开始）、line、component、message、hint 定位。--partial 会保留成功指令，仅用 --only 2,4 等重试失败图一次，按原位置合并，仍失败用文字补足。不要发送草稿、裸 JSX 或错误日志。
 
 ## 按需检索
 

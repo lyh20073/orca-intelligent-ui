@@ -1,5 +1,5 @@
 import {exportTools} from './export.mjs'
-export function mount({ui,initial,derived,controls},evaluate,drawPlot,drawRelation,container,embedded=false,previous,en=false) {
+export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,drawPlot,drawRelation,container,embedded=false,previous,en=false) {
   const main = container ?? document.querySelector('main')
   const state = {...initial,...previous?.state}
   const read = tree=>evaluate(tree,state)
@@ -701,6 +701,77 @@ export function mount({ui,initial,derived,controls},evaluate,drawPlot,drawRelati
       })
       return
     }
+    if(tag==='Heatmap'||tag==='Timeline'){
+      const box=element(parent,'div')
+      box.className='science'
+      box.setAttribute('role','group')
+      box.setAttribute('aria-label',p.label)
+      element(box,'b',p.label)
+      const unit=p.unit?' '+p.unit:''
+      const buttons=[]
+      function pick(host,name){
+        const i=buttons.length
+        const btn=button(host,'',()=>{state[p.key]=i;refresh()})
+        btn.setAttribute('aria-label',name)
+        btn.title=name
+        btn.setAttribute('aria-pressed','false')
+        buttons.push(btn)
+        return btn
+      }
+      if(tag==='Heatmap'){
+        const scroll=element(box,'div')
+        scroll.className='scroll'
+        const grid=element(scroll,'div')
+        grid.className='heatmap'
+        grid.style.gridTemplateColumns='minmax(42px,1fr) repeat('+p.columns.length+',minmax(54px,1fr))'
+        element(grid,'span')
+        for(const c of p.columns)element(grid,'span',c)
+        p.rows.forEach((r,i)=>{
+          element(grid,'span',r)
+          p.values[i].forEach((v,j)=>{
+            const cell=pick(grid,r+' · '+p.columns[j]+' = '+v+unit)
+            const f=p.min===p.max ? .5 : (v-p.min)/(p.max-p.min)
+            cell.textContent=format(v)
+            cell.style.background='color-mix(in srgb,var(--heat) '+(8+55*f)+'%,var(--bg))'
+          })
+        })
+        updates.push(()=>box.style.setProperty('--heat',color(read(p.color??1))))
+        const scale=element(box,'div')
+        scale.className='heat-scale'
+        element(scale,'span',p.min+unit)
+        if(p.min!==p.max){
+          element(scale,'i')
+          element(scale,'span',p.max+unit)
+        }
+      }else{
+        const lo=Math.min(...p.items.map(v=>v[1])),hi=Math.max(...p.items.map(v=>v[2]))
+        const axis=element(box,'div')
+        axis.className='time-axis'
+        element(axis,'span',lo+unit)
+        if(hi!==lo)element(axis,'span',hi+unit)
+        for(const [name,a,b] of p.items){
+          const row=pick(box,name+' · '+a+(a===b?'':' – '+b)+unit)
+          row.className='time-event'
+          element(row,'span',name)
+          const track=element(row,'span')
+          const mark=element(track,'i')
+          mark.style.left=(hi===lo?50:100*((a-lo)/(hi-lo)))+'%'
+          mark.style.width=(hi===lo?0:100*((b-a)/(hi-lo)))+'%'
+          if(a===b)mark.className='instant'
+        }
+      }
+      const detail=element(box,'output')
+      let last
+      updates.push(()=>{
+        const selected=buttons[state[p.key]]
+        if(last===selected)return
+        last?.setAttribute('aria-pressed','false')
+        selected.setAttribute('aria-pressed','true')
+        detail.textContent=selected.title
+        last=selected
+      })
+      return
+    }
     if(tag==='Checklist'){
       const box=element(parent,'div')
       box.className='stack checklist'
@@ -932,11 +1003,40 @@ export function mount({ui,initial,derived,controls},evaluate,drawPlot,drawRelati
   window.addEventListener('pagehide',stop)
   refresh()
   if(!embedded && main.querySelectorAll)exportTools(main,en)
+  const snapshot=(values={},prefix='')=>{
+    for(const key of copyKeys??[])values[prefix+key]=state[key]
+    nested.forEach((child,i)=>child.snapshot(values,prefix+i+':'))
+    return values
+  }
+  if(figure&&Object.keys(snapshot()).length){
+    const row=element(main,'div')
+    row.className='iui-state'
+    row.setAttribute('data-no-export','')
+    const label=en?'Copy state':'复制状态'
+    const status=element(row,'small')
+    status.setAttribute('role','status')
+    const btn=button(row,label,async()=>{
+      const value=JSON.stringify({edit:figure,state:snapshot()})
+      row.querySelector('textarea')?.remove()
+      try{
+        await navigator.clipboard.writeText(value)
+        status.textContent=en?'Copied · paste into chat':'已复制，可粘贴到聊天'
+      }catch{
+        const field=element(row,'textarea')
+        field.readOnly=true
+        field.setAttribute('aria-label',label)
+        field.value=value
+        field.select()
+        status.textContent=en?'Select and copy (Ctrl+C)':'已选中，请按 Ctrl+C 复制'
+      }
+    })
+    btn.title=en?'Copy the figure ID and control values':'仅复制图解编号和控件值'
+  }
   const dispose=()=>{
     stop()
     cleanup.forEach(fn=>fn())
     document.removeEventListener('visibilitychange',hide)
     window.removeEventListener('pagehide',stop)
   }
-  return Object.assign(dispose,{state,nested,refresh})
+  return Object.assign(dispose,{state,nested,refresh,snapshot})
 }

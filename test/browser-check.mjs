@@ -47,7 +47,26 @@ async function runChecks(name) {
     el.value=value
     el.dispatchEvent(new Event('input'))
   }
-  if(name==='components'){
+  if(['scatter','error-band','heatmap','timeline'].includes(name)){
+    if(name==='scatter'&&(all('.plot circle').length!==10||all('.plot path').length))throw Error('Connected scatter points')
+    if(name==='error-band'&&(all('polygon')[0]?.points.length!==10||!all('circle title')[0]?.textContent.includes('[1, 3]')))throw Error('Missing error interval')
+    if(name==='heatmap'||name==='timeline'){
+      const cells=all('.science button')
+      if(cells.length!==(name==='heatmap'?12:5))throw Error('Incomplete data')
+      if(name==='heatmap'&&cells[0].offsetWidth<52)throw Error('Tiny heatmap cells')
+      if(name==='timeline'&&all('.instant').length!==1)throw Error('Missing milestone')
+      cells[2].click()
+      if(all('.science output')[0].textContent!==cells[2].title)throw Error('Wrong selection')
+      let copied
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{copied=JSON.parse(t)}}})
+      await all('.iui-state button')[0].onclick()
+      if(!copied.edit.startsWith('ui-')||Object.values(copied.state)[0]!==2)throw Error('Lost state')
+      navigator.clipboard.writeText=async()=>{throw Error('blocked')}
+      await all('.iui-state button')[0].onclick()
+      if(all('.iui-state textarea')[0].value!==JSON.stringify(copied))throw Error('Missing clipboard fallback')
+    }
+    await checkExport(document)
+  } else if(name==='components'){
     const bar=document.querySelector('main>.iui-export')
     if(bar.getBoundingClientRect().top<bar.previousElementSibling.getBoundingClientRect().bottom)
       throw Error('Chat downloads cover figure content')
@@ -282,7 +301,7 @@ async function checkExport(root){
       if(blob.size<500)throw Error('Empty export')
       if(btn.textContent==='SVG'){
         const xml=await blob.text()
-        if(!xml.includes('foreignObject') || xml.includes('iui-export') || xml.includes('<script'))throw Error('Invalid SVG')
+        if(!xml.includes('foreignObject') || xml.includes('iui-export')||xml.includes('iui-state') || xml.includes('<script'))throw Error('Invalid SVG')
         if(root.querySelector('.pair.changed')){
           const svg=new DOMParser().parseFromString(xml,'image/svg+xml')
           const pair=svg.querySelector('.pair.changed')
@@ -381,10 +400,10 @@ async function checkTrackerSettings(page,dir){
     if(${expression})return 'passed';await new Promise(r=>setTimeout(r,25))
   }throw Error('Tracker settings did not update')})()`)
   orca('goto','--page',page,'--url',pathToFileURL(fixture).href)
-  assert.equal(evalWait("document.querySelector('#basic').textContent.endsWith('34')"),'passed')
+  assert.equal(evalWait("document.querySelector('#basic').textContent.endsWith('38')"),'passed')
   assert.equal(evalWait("document.querySelector('#boardInfo').textContent.includes('No snapshot')"),'passed')
   evalPage("document.getElementById('caption').click()")
-  assert.equal(evalWait("Array.from(document.querySelectorAll('#basicPickers select'),p=>p.length-1).join(',')==='18,2,14'"),'passed')
+  assert.equal(evalWait("Array.from(document.querySelectorAll('#basicPickers select'),p=>p.length-1).join(',')==='22,2,14'"),'passed')
   assert.equal(evalPage("String(document.getElementById('componentQuestion').hidden)"),'true')
   evalPage("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.lastCopy=text}}})")
   const checkPrompts=async()=>{
@@ -414,7 +433,7 @@ async function checkTrackerSettings(page,dir){
     evalPage("document.getElementById('"+mode+"').click()")
     assert.equal(evalWait("document.body.dataset.theme==='"+mode+"'"),'passed')
   }
-  for(const [key,count] of [['singleTaskTracker',33],['teamTaskTracker',32],['singleTaskTracker',33],['teamTaskTracker',34]]){
+  for(const [key,count] of [['singleTaskTracker',37],['teamTaskTracker',36],['singleTaskTracker',37],['teamTaskTracker',38]]){
     evalPage(`document.getElementById('${key}').focus()`)
     orca('keypress','--page',page,'--key','Space')
     assert.equal(evalWait(`document.querySelector('#basic').textContent.endsWith('${count}')`),'passed')
@@ -481,7 +500,7 @@ async function checkTrackerSettings(page,dir){
   assert.equal(evalWait("document.querySelector('#componentPrompt').textContent.includes('体检当前工作区') && document.querySelector('#basicPickers select[data-active]').value==='workspace-checkup'"),'passed')
   evalPage("navigator.clipboard.writeText=async()=>{throw Error('blocked')};document.getElementById('componentCopy').click()")
   assert.equal(evalWait("getSelection().toString()===document.getElementById('componentPrompt').textContent && document.getElementById('componentResult').textContent.includes('Ctrl+C')"),'passed')
-  console.log('Orca panel fixture tracker settings 34/33/32/33/34 and bilingual labels passed')
+  console.log('Orca panel fixture tracker settings 38/37/36/37/38 and bilingual labels passed')
 }
 
 async function trackerExport(kind,download){
@@ -647,6 +666,9 @@ try {
     encoding:'utf8',env:{...process.env,ORCA_CHAT_SCRATCH_DIR:dir}
   })
   const pages={}
+  for(const name of ['heatmap','timeline','scatter','error-band']){
+    pages[name]=generate('intelligent-ui/basic/'+name+'.jsx').match(/file="(ui-[\w-]+\.html)"/)[1]
+  }
   const area=readFileSync('intelligent-ui/references/jsx.md','utf8').match(/```jsx\r?\n(<UI title="比例乘积[\s\S]*?<\/UI>)/)[1]
   const edges=`<UI title="图例与边界"><State name="n" initial={0}/>
     <Band label="甲" value={5} max={44} cells={44} unit=" 列" percent/>

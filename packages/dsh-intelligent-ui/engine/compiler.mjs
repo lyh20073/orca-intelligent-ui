@@ -13,6 +13,8 @@ const parser = acorn.Parser.extend(jsx())
 const textTags=['Text','Heading','Note','Badge']
 const icons=['desktop','terminal','server','cloud','phone','message','memory','check','clock','layers']
 const tags = {
+  Heatmap:'label rows columns values unit min max color',Timeline:'label items unit',
+  Scatter:'label points color when',ErrorBand:'label points color when',
   TaskTracker:'scope updated items bots mode pageSize total search labels footnote',
   Checklist:'label items checked',Tabs:'label options panels initial',Comparison:'label columns rows delta',
   Graph:'label nodes edges active',Sequence:'label nodes edges active',Table:'label columns rows active filter',
@@ -31,10 +33,11 @@ const tags = {
   Arc:'from to rise color opacity stroke'
 }
 const shapes = ['Line','Dot','Rect','Label','Trace','Arc']
-const leaves = ['TaskTracker','Checklist','Comparison','Graph','Sequence','Table','Toggle','Area','Bar','Plane','Divider','Icon','Image','Stars','Node','Matrix','Slider','Choice','Button','Reset','Metric','Band','Flow','Key',...shapes,'Curve','Series','State','Let']
-const special = {Area:['Plot'],Bar:['Plot'],Layer:['Network'],Node:['Network','Layer'],State:['UI'],Let:['UI'],Curve:['Plot'],Series:['Plot'],Term:['Frac','Sup'],Key:['Legend']}
+const leaves = ['Heatmap','Timeline','Scatter','ErrorBand','TaskTracker','Checklist','Comparison','Graph','Sequence','Table','Toggle','Area','Bar','Plane','Divider','Icon','Image','Stars','Node','Matrix','Slider','Choice','Button','Reset','Metric','Band','Flow','Key',...shapes,'Curve','Series','State','Let']
+const special = {Scatter:['Plot'],ErrorBand:['Plot'],Area:['Plot'],Bar:['Plot'],Layer:['Network'],Node:['Network','Layer'],State:['UI'],Let:['UI'],Curve:['Plot'],Series:['Plot'],Term:['Frac','Sup'],Key:['Legend']}
 const mathTags = ['Math','Term','Sup','Frac']
 const required = {
+  Heatmap:'label rows columns values',Timeline:'label items',Scatter:'label points',ErrorBand:'label points',
   TaskTracker:'scope updated items',
   Checklist:'label items',Tabs:'label options',Comparison:'label columns rows',
   Graph:'nodes edges label',Sequence:'nodes edges label',Table:'label columns rows',Toggle:'bind label',Bar:'label points',Area:'label',
@@ -85,7 +88,9 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     for(const attr of el.openingElement?.attributes??[]){
       const key=attr.name?.name
       const exprAst=attr.value?.expression
-      if(tag==='TaskTracker' && (key==='items'||key==='bots') && exprAst?.type==='Identifier'){
+      if((key==='points'||(tag==='Heatmap'&&key==='values')||(tag==='Timeline'&&key==='items'))&&exprAst?.type==='Identifier'){
+        markUse(exprAst.name,'dataset')
+      }else if(tag==='TaskTracker' && (key==='items'||key==='bots') && exprAst?.type==='Identifier'){
         markUse(exprAst.name,'TaskTracker.'+key)
       }else if(exprAst){
         walkExpr(exprAst)
@@ -101,6 +106,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     const set=paramUses.get(key)
     if(set?.size===1 && set.has('TaskTracker.items'))return 36864
     if(set?.size===1 && set.has('TaskTracker.bots'))return 4096
+    if(set?.size===1 && set.has('dataset'))return 65536
     return 512
   }
   // Resolve template inputs as literal data, never by rewriting source text.
@@ -135,7 +141,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     if (!Object.hasOwn(tags,tag) || (tag==='UI' && parent)) fail('Unsupported component. Allowed: '+Object.keys(tags).join(', '))
     if (Object.hasOwn(special,tag) && !special[tag].includes(parent)) fail('Invalid parent. Allowed parents: '+special[tag].join(', '))
     if (shapes.includes(tag) !== (parent==='Diagram')) fail('Use drawing elements inside Diagram. Allowed children: '+shapes.join(', '))
-    if (parent==='Plot' && !['Curve','Series','Bar','Area'].includes(tag)) fail('Expected Curve, Series, Bar or Area')
+    if (parent==='Plot' && !['Curve','Series','Bar','Area','Scatter','ErrorBand'].includes(tag)) fail('Expected Curve, Series, Bar, Area, Scatter or ErrorBand')
     if (parent==='Legend' && tag!=='Key') fail('Expected Key')
     if (parent==='Layer' && tag!=='Node') fail('Expected Node')
     if (parent==='Network' && !['Layer','Node'].includes(tag)) fail('Expected Layer or Node')
@@ -175,17 +181,23 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
         const id=evaluate(expression(ast,new Set(),budget),{})
         if (!(Number.isSafeInteger(id) || (typeof id==='string' && id.trim() && id.length<=64))) fail('Invalid anchor')
         p[key]=String(id)
-      } else if (key==='points') {
-        if (ast?.type!=='ArrayExpression' || ast.elements.length<2 || (points+=ast.elements.length)>2500) fail('Expected 2–2500 data pairs')
-        p.points = ast.elements.map(pair=>{
-          if (pair?.type!=='ArrayExpression' || pair.elements.length!==2) fail('Expected [x,y]')
-          return pair.elements.map(n=>{
-            if(!n) fail('Missing value')
-            const value = evaluate(expression(n,new Set(),budget),{})
-            if (!Number.isFinite(value)) fail('Non-finite point')
-            return value
-          })
-        })
+      } else if (key==='points'||key==='values') {
+        const heat=tag==='Heatmap',size=tag==='ErrorBand'?4:2
+        const raw=ast?.type==='Identifier'?values[ast.name]:ast?.value
+        let rows
+        if(typeof raw==='string'){
+          try{rows=JSON.parse(raw)}catch{fail('Use JSON numeric rows')}
+        }else if(ast?.type==='ArrayExpression'){
+          rows=ast.elements.map(row=>row?.type==='ArrayExpression'?row.elements.map(n=>n?evaluate(expression(n,new Set(),budget),{}):null):null)
+        }
+        if(!Array.isArray(rows)||rows.length<(heat||tag==='Scatter'?1:2))fail('Expected data rows')
+        for(const row of rows){
+          if(!Array.isArray(row)||(!heat&&row.length!==size)||!row.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e100))
+            fail(size===4?'Expected [x,center,lower,upper]':'Expected finite numeric rows')
+          if(size===4&&!(row[2]<=row[1]&&row[1]<=row[3]))fail('Expected lower ≤ center ≤ upper')
+          if((points+=heat?row.length:1)>2500)fail('Too many data points')
+        }
+        p[key]=rows
       } else if (['scope','updated','bots','mode','labels','footnote','items','checked','panels','nodes','edges','columns','rows','pattern','src','layout','note','detail','rating','title','source','name','bind','bindX','bindY','label','unit','options','xLabel','yLabel','from','to','via','steps','mark'].includes(key)) {
         const text=ast?.type==='Literal'?ast.value:ast?.type==='Identifier' && values[ast.name]
         if (typeof text!=='string' || !text.trim()) fail('Expected text for '+key)
@@ -319,14 +331,32 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
       points+=p.tasks.length*4+p.roster.length
       if(points>2500)fail('Too many tasks or cells')
     }
-    if(['Graph','Sequence','Table','Comparison','Tabs','Checklist'].includes(tag)){
+    if(['Heatmap','Timeline','Graph','Sequence','Table','Comparison','Tabs','Checklist'].includes(tag)){
       const split=(text,sep,min,max)=>{
         const items=text.split(sep).map(v=>v.trim())
         if(items.length<min || items.length>max || items.some(v=>!v))fail('Expected '+min+'–'+max+' nonempty items separated by '+sep)
         return items
       }
-      if(['Checklist','Tabs','Comparison'].includes(tag)) p.key='$'+count
-      if(tag==='Checklist'){
+      if(['Heatmap','Timeline','Checklist','Tabs','Comparison'].includes(tag)) p.key='$'+count
+      if(tag==='Heatmap'){
+        p.rows=split(p.rows,'|',1,80)
+        p.columns=split(p.columns,'|',1,48)
+        if(p.rows.length!==p.values.length||p.values.some(row=>row.length!==p.columns.length))fail('Match labels to matrix dimensions')
+        const values=p.values.flat()
+        p.min??=Math.min(...values)
+        p.max??=Math.max(...values)
+        if(values.some(v=>v<p.min||v>p.max))fail('Heatmap bounds must cover all values')
+        initial[p.key]=0
+      }else if(tag==='Timeline'){
+        p.items=split(p.items,';',1,80).map(text=>{
+          const [name,a,b]=split(text,'|',3,3)
+          if(![a,b].every(x=>/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(x)&&Math.abs(+x)<=1e100)||+a>+b)
+            fail('Use label|start|end with finite ordered times')
+          return [name,+a,+b]
+        })
+        points+=p.items.length
+        initial[p.key]=0
+      }else if(tag==='Checklist'){
         p.items=split(p.items,'|',1,80)
         const bits=p.checked && p.checked!=='none'?p.checked:'0'.repeat(p.items.length)
         if(bits.length!==p.items.length || /[^01]/.test(bits))fail('Use one 0 or 1 per item')
@@ -500,7 +530,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
       }
       for (const series of children) {
         const data=series.p.points
-        if (data?.some(([x,y],i)=>(i && x<=data[i-1][0]) || (p.logY && y<=0)))
+        if (data?.some(([x,y,low],i)=>(series.tag!=='Scatter' && i && x<=data[i-1][0]) || (p.logY && (low??y)<=0)))
           fail('Series requires strictly increasing x and positive y on log axes')
       }
     }

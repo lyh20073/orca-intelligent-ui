@@ -14,6 +14,10 @@ const normalize=s=>s.trim().replaceAll('\r\n','\n')
 export const aliases={'window-overlap':'interval-relation','area-ratio':'ratio-product'}
 const originals={'area-ratio':'7ef547cd8df1968623a4fd6f7153d3d6a13832101672664ee540d87d58fb23db','window-overlap':'20560679866125851b267d77e454e49b325cfcd095ea2041c5f48e19e858f87f'}
 export const keywords={
+  heatmap:'热力图 矩阵 扫描 matrix heat map grid',
+  scatter:'散点 分布 观测 scatter points observations',
+  'error-band':'置信区间 误差带 不确定性 errorband confidence interval uncertainty',
+  timeline:'时间轴 并行 事件 区间 milestone schedule timeline',
   'task-tracker':'任务 追踪 进度 机器人 代理 状态 待办 task tracker agent bot status update',
   'team-tracker':'团队 多机器人 协作 任务 汇总 成员 team tracker fleet bots status summary',
   checklist:'清单 勾选 待办 核对 进度 tasks',tabs:'分类 标签页 切换 browse categories',comparison:'对照 对比 比较 差异 变化 差值 compare diff',

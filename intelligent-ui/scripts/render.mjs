@@ -116,10 +116,17 @@ const {values:trackerPreferences,error:trackerPreferencesError}=(await import('.
 const jsonErrors=process.argv.includes('--json-errors')
 if (trackerPreferencesError&&!jsonErrors)console.error(trackerPreferencesError)
 const cliArgs=[]
-let langOverride=null
+let langOverride=null,partial=false,only
 try{
   for(let i=2;i<process.argv.length;i++){
     if(process.argv[i]==='--json-errors')continue
+    if(process.argv[i]==='--partial'){partial=true;continue}
+    if(process.argv[i]==='--only'){
+      const arg=process.argv[++i]
+      assert(typeof arg==='string'&&/^[1-8](,[1-8])*$/.test(arg),'Expected --only 2 or --only 1,3')
+      only=new Set(arg.split(',').map(Number))
+      continue
+    }
     if(process.argv[i]==='--lang'){
       const next=process.argv[++i]
       assert(next==='en'||next==='zh','Expected --lang en or zh')
@@ -155,6 +162,13 @@ async function generate() {
   const compact = reply && cliArgs[1] === '--compact'
   const scratch = process.env.ORCA_CHAT_SCRATCH_DIR
   if (!standalone) assert(scratch && isAbsolute(scratch), 'No Orca chat scratch directory. Reply in plain text.')
+  if(cliArgs[0]==='--inspect'){
+    assert(cliArgs.length===2)
+    const {inspect}=await import('./figure.mjs')
+    console.log(JSON.stringify(inspect(scratch,cliArgs[1])))
+    return
+  }
+  assert(compact||(!only&&!partial),'Use --reply --compact for partial rendering')
   const raw = readFileSync(cliArgs[compact ? 2 : standalone || reply ? 1 : 0] ?? 0,'utf8')
   assert(Buffer.byteLength(raw) < 512*1024, 'Input too large')
   function legacy(spec) {
@@ -164,17 +178,27 @@ async function generate() {
     const template = readFileSync(new URL('./page.html',import.meta.url),'utf8')
     return template.replace('<script>',()=>'<script>\n'+exportTools+'\nexportTools(document.querySelector("main"),false)\n').replace(/@@(title|body)@@/g,(_,key)=>key==='title'?title:body)
   }
-  async function compilePage(input) {
+  async function compilePage(input,file) {
     const spec=input.startsWith('<')?null:JSON.parse(input)
     let html,title
-    if(spec && !Object.hasOwn(spec,'use')){
+    if(spec && !Object.hasOwn(spec,'use')&&!Object.hasOwn(spec,'edit')){
       html=legacy(spec)
       title=spec.title
     }else{
-      if(spec)fields(spec,['use','params'])
-      const source=spec?(await import('../engine/library.mjs')).load(spec.use):input
+      const editing=spec&&Object.hasOwn(spec,'edit')
+      if(spec)fields(spec,editing?['edit','params','changes','state']:['use','params'])
+      assert(!standalone||!editing,'Editing requires the current chat')
+      const {patch,recipe,applyState}=await import('./figure.mjs')
+      const data=editing?patch(scratch,spec):{
+        source:spec?(await import('../engine/library.mjs')).load(spec.use):input,
+        params:spec?.params===undefined?{}:spec.params,state:{}
+      }
       const {compile,renderCompiled}=await import('../engine/compiler.mjs')
-      const page=compile(source,spec?.params,false,undefined,undefined,trackerPreferences)
+      const page=compile(data.source,data.params,false,undefined,undefined,trackerPreferences)
+      if(!standalone){
+        applyState(page,data.state)
+        page.figure=file
+      }
       title=page.ui.p.title
       html=renderCompiled(page)
       if(langOverride!==null){
@@ -182,6 +206,7 @@ async function generate() {
           .replace(/^<!doctype html><html lang="(?:en|zh-CN)">/,`<!doctype html><html lang="${langOverride?'en':'zh-CN'}">`)
           .replace(/,undefined,false,undefined,(?:true|false)\)\n<\/script><\/html>$/,`,undefined,false,undefined,${langOverride})\n</script></html>`)
       }
+      if(!standalone)html=html.replace('<main></main>',()=>'<main></main>'+recipe(scratch,file,data))
     }
     const inline=!standalone ? `
       main:not(.download)>.iui-export{position:static;justify-self:end;opacity:.65}
@@ -202,24 +227,32 @@ async function generate() {
     if (diagrams || tables?.length>=2)
       console.error('Review visual coverage: replace text diagrams with Flow. Keep lookup tables, use Band for comparisons. Preserve requested code.')
   }
+  if(only)assert([...only].every(n=>2*n<parts.length),'Unknown figure index')
   const pages=[]
   for (let i=1;i<parts.length;i+=2) {
+    const figure=(i+1)/2
+    if(only&&!only.has(figure))continue
+    const file='ui-'+randomUUID()+'.html'
     let page
     try{
-      page=await compilePage(parts[i])
+      page=await compilePage(parts[i],file)
       assert(Buffer.byteLength(page.html) < 512000, 'Visual too large. Use fewer points.')
     }
     catch(error){
-      if(reply)error.figure=(i+1)/2
+      if(partial){
+        console.error(JSON.stringify(diagnostic(error,figure)))
+        process.exitCode=1
+        continue
+      }
+      if(reply)error.figure=figure
       throw error
     }
     const {html,title}=page
-    const file='ui-'+randomUUID()+'.html'
-    pages.push({file,html})
+    pages.push({file,html,figure})
     parts[i]=standalone ? file : `::orca-visual{file="${file}" title="${visualTitle(title)}"}`
   }
   const dir = standalone ? mkdtempSync(join(tmpdir(),'intelligent-ui-')) : scratch
-  if(!standalone && process.env.ORCA_USER_DATA_PATH && dirname(dir)===join(process.env.ORCA_USER_DATA_PATH,'chat-scratch')){
+  if(pages.length && !standalone && process.env.ORCA_USER_DATA_PATH && dirname(dir)===join(process.env.ORCA_USER_DATA_PATH,'chat-scratch')){
     const {endpoint,withDownloads}=await import('./chat-download.mjs')
     const target=await endpoint(dir).catch(err=>console.error('Chat downloads unavailable:',err.message))
     for(const page of pages){
@@ -229,5 +262,5 @@ async function generate() {
     }
   }
   for (const {file,html} of pages) writeFileSync(join(dir,file),html,{flag:'wx'})
-  console.log(standalone ? join(dir,parts[1]) : compact ? parts.filter((_,i)=>i%2).join('\n') : parts.join(''))
+  console.log(standalone ? join(dir,parts[1]) : compact ? pages.map(p=>parts[2*p.figure-1]).join('\n') : parts.join(''))
 }

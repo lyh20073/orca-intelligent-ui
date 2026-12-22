@@ -135,7 +135,7 @@ function chatDownload(base){
       const changes=[]
       controls.forEach((el,i)=>{
         const current=value(el)
-        if(initial[i]!==current && !(el.type==='button' && el.parentElement.matches('.options,.categories,nav') && !current))
+        if(initial[i]!==current && !(el.type==='button' && el.parentElement.matches('.options,.categories,nav,.heatmap,.science') && !current))
           changes.push([i,current])
       })
       const trackers=[]
