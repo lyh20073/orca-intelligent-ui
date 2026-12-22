@@ -444,7 +444,7 @@ async function checkTrackerSettings(page,dir){
   const ordinary=compile(load('interval-relation'))
   const items=list('',Infinity,'basic')
   const host=`<script>
-    const answers={values:{organizeAnswers:true,answerOutline:true},revision:'a'}
+    const answers={values:{organizeAnswers:true,answerOutline:true,designFirst:true},revision:'a'}
     const values={singleTaskTracker:true,teamTaskTracker:true}
     const items=${JSON.stringify(items)}
     const snapshot=()=>({values:{...values},revision:'test',error:null})
@@ -501,7 +501,7 @@ async function checkTrackerSettings(page,dir){
     evalPage("document.getElementById('"+mode+"').click()")
     assert.equal(evalWait("document.body.dataset.theme==='"+mode+"'"),'passed')
   }
-  for(const key of ['organizeAnswers','answerOutline']){
+  for(const key of ['organizeAnswers','answerOutline','designFirst']){
     for(const enabled of [false,true]){
       evalPage("document.getElementById('"+key+"').click()")
       assert.equal(evalWait("!document.getElementById('"+key+"').disabled && document.getElementById('"+key+"').checked==="+enabled),'passed')

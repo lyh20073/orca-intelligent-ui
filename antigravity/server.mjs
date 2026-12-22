@@ -1,11 +1,11 @@
 import {answerPolicy} from './scripts/orca-preferences.mjs'
-import {readFileSync,readdirSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {createInterface} from 'node:readline'
+import {list} from './engine/library.mjs'
 import {compile} from './engine/compiler.mjs'
 
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8')
 const {name,version}=JSON.parse(read('plugin.json'))
-const keywords=JSON.parse(read('keywords.json'))
 const versions=['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 // Orca can discover the same plugin via shared skills. Never compete with its renderer.
 const orca=!!(process.env.ORCA_CHAT_SCRATCH_DIR || process.env.ORCA_AGENT_SESSION_ID || process.env.ORCA_STRUCTURED_SESSION==='1')
@@ -26,12 +26,7 @@ const text=value=>({content:[{type:'text',text:value}]})
 function call(tool,args={}){
   if(tool==='visual_list' && Object.keys(args).every(k=>k==='query') && typeof (args.query??'')==='string'){
     const query=args.query?.trim().toLowerCase()
-    const catalog=readdirSync(new URL('./basic/',import.meta.url)).filter(f=>f.endsWith('.jsx')).sort().map(file=>{
-      const {ui,defaults}=compile(read('./basic/'+file))
-      return {id:file.slice(0,-4),title:ui.p.title,params:defaults}
-    })
-    const items=query?catalog.filter(({id,title,params})=>[id,title,...Object.keys(params),keywords[id]??''].some(s=>s.toLowerCase().includes(query)))
-      :catalog.map(({id,title})=>({id,title}))
+    const items=list(query,Infinity).map(({title,example})=>({id:example.use,title,...(query&&{params:example.params})}))
     return text(JSON.stringify(items))
   }
   const {source,summary}=args

@@ -56,7 +56,7 @@ node $r --save my-component $genericJsxFile
 
 一个 UI 里按顺序放多个元素，Box 包卡片，Grid 并列等宽分栏，Row 横排并允许换行，Stack 纵排紧凑内容。用 Heading、Note、Badge、Divider 组合标题、附注、状态标记和分隔线。前三种和 Text 一样可写文字与表达式。Badge 的 color 可选 1–5。图标旁必须有可见文字。Icon 的 name 可选 desktop、terminal、server、cloud、phone、message、memory、check、clock、layers。Image 的 label 为替代文本，src 仅接受已提供的 PNG/JPEG 内嵌 data URL，base64 最多 65536 个字符。不编造图片，不加载网址或文件路径，不把图片存入个人组件。
 
-用自闭合 Use 直接引用基础区的 id，将参数写成同名属性。参数可用常量或外层 Param。数值显示参数还能读取先前的 State / Let 表达式，例如 `<Use id="metric" caption="合计" amount={n*2}/>`。组件不能反写父级。初值、边界、文本参数仍需静态值，内部状态独立。最多 16 个引用，禁止递归引用、引用进阶区或示例。需要共用交互状态时在同一 UI 内直接写原生元素并绑定同一个 State，可用 Let 派生数值。不要把多张完整的 UI 嵌套。组件标题只用于独立预览，组合时用 Heading 自行安排标题。
+用自闭合 Use 直接引用两库中的 id，将参数写成同名属性。参数可用常量或外层 Param。数值显示参数还能读取先前的 State / Let 表达式，例如 `<Use id="metric" caption="合计" amount={n*2}/>`。组件不能反写父级。初值、边界、文本参数仍需静态值，内部状态独立。最多 16 个引用，最多嵌套 4 层。可引用个人库，禁止循环引用或引用演示。重名时用 personal:名称 或 basic:名称 明确指定来源。需要共用交互状态时在同一 UI 内直接写原生元素并绑定同一个 State，可用 Let 派生数值。不要把多张完整的 UI 嵌套。组件标题只用于独立预览，组合时用 Heading 自行安排标题。
 
 ```jsx
 <UI title="资料审核">

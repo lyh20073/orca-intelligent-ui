@@ -95,7 +95,7 @@ test('settings, independent saves, stale writes, preview, archive and tombstones
   deploy(home,'--upgrade',{preserveBoards:true})
   assert(!config().save&&!config().orca&&!config().kanso)
   deploy(home,'--upgrade')
-  assert(config().save&&config().orca&&config().kanso,'Manual upgrade enables all three settings')
+  assert(!config().save&&!config().orca&&!config().kanso,'Manual upgrade preserves all three opt-outs')
   assert.equal(configure('all','on'),'all=true')
   assert(config().save&&config().orca&&config().kanso)
   const run=flags=>execFileSync(process.execPath,[script,'scope','--module','demo','--stdin',...flags],
@@ -963,7 +963,7 @@ test('malformed ok:true null/missing/falsy responses never erase populated mixed
   `)
 })
 
-test('manual installs enable all settings, automatic upgrades preserve opt-outs and reads fail closed',async t=>{
+test('fresh installs enable all settings, manual and automatic upgrades preserve opt-outs and reads fail closed',async t=>{
   // 1. Fresh install keeps approved defaults {save:true, kanso:true, orca:true}
   const home=mkdtempSync(join(tmpdir(),'boards-optout-upgrade-'))
   t.after(()=>rmSync(home,{recursive:true,force:true}))
@@ -981,8 +981,8 @@ test('manual installs enable all settings, automatic upgrades preserve opt-outs 
   assert.equal(deploy(home,'--upgrade'),'Kept')
   assert.equal(deploy(home),'Kept')
   let cfg=JSON.parse(readFileSync(settingsPath,'utf8'))
-  assert.equal(cfg.orca,true)
-  assert.equal(cfg.save,true)
+  assert.equal(cfg.orca,false)
+  assert.equal(cfg.save,false)
   assert.equal(cfg.kanso,true,'Unchanged kanso preference preserved')
 
   // 3. Automatic upgrade via plugin/worker.mjs catalog handler from 4.8.0 preserves opt-outs
@@ -1043,7 +1043,7 @@ test('manual installs enable all settings, automatic upgrades preserve opt-outs 
     execFileSync(process.execPath,[mod,'configure','orca','off'],{env:instEnv,stdio:'pipe'})
     const upOut=execFileSync(process.execPath,[installScript,'--upgrade'],{cwd:instHome,env:instEnv,encoding:'utf8',stdio:'pipe'})
     assert.match(upOut,/Installed V4/)
-    assert.equal(JSON.parse(readFileSync(join(instHome,'.agents','intelligent-ui','boards','settings.json'),'utf8')).orca,true,'install.mjs --upgrade enables Orca')
+    assert.equal(JSON.parse(readFileSync(join(instHome,'.agents','intelligent-ui','boards','settings.json'),'utf8')).orca,false,'install.mjs --upgrade preserves Orca opt-out')
     const restOut=execFileSync(process.execPath,[installScript,'--restore-4.8.0'],{cwd:instHome,env:instEnv,encoding:'utf8',stdio:'pipe'})
     assert.match(restOut,/Restored V4\.8\.0/)
     assert.throws(()=>execFileSync(process.execPath,[installScript,'--restore-9.9.9'],{cwd:instHome,env:instEnv,stdio:'pipe'}))
@@ -1067,8 +1067,8 @@ test('manual installs enable all settings, automatic upgrades preserve opt-outs 
   assert.equal(deploy(incHome),'Installed V4')
   const incAfter=JSON.parse(readFileSync(join(incDir,'settings.json'),'utf8'))
   assert.equal(incAfter.kanso,true)
-  assert.equal(incAfter.orca,true)
-  assert.equal(incAfter.save,true)
+  assert.equal(incAfter.orca,undefined)
+  assert.equal(incAfter.save,undefined)
 })
 
 test('attention filter uses one filtered projection across figure, summary, counts, priority, links and batches without overwriting full saved board',t=>{
@@ -2156,7 +2156,7 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     assert(deploySrc.includes("'4.8.0':'599cfc4291efc8d65ebc0637fc666c47e6f35642cb9fb7d454f27de45ca29823'"),'Published 4.8.0 fingerprint preserved')
   })
 
-  for(const [ref,ver] of [['f22035b','4.14.0'],['34332d3','4.14.0-rc.7'],['4268814','4.14.0-rc.4'],['b3f22f6','4.14.0-rc.2'],['e6f21a4','4.14.0-rc.1'],['9e20b41','4.12.0-rc.1'],['2e94ca7','4.10.0'],['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
+  for(const [ref,ver] of [['c0f9e9a','4.15.0-rc.1'],['f22035b','4.14.0'],['34332d3','4.14.0-rc.7'],['4268814','4.14.0-rc.4'],['b3f22f6','4.14.0-rc.2'],['e6f21a4','4.14.0-rc.1'],['9e20b41','4.12.0-rc.1'],['2e94ca7','4.10.0'],['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
     await t.test('legacy upgrade and restore from '+ver+' ('+ref+')',st=>{
       const home=mkdtempSync(join(tmpdir(),'boards-upgrade-'+ver+'-'))
       st.after(()=>rmSync(home,{recursive:true,force:true}))
@@ -2165,7 +2165,17 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
         st.skip('Git object '+ref+' ('+ver+') unavailable in shallow checkout')
         return
       }
+      const prefs=join(home,'.agents','intelligent-ui')
+      mkdirSync(prefs,{recursive:true})
+      const answers=join(prefs,'answer-preferences.json')
+      const trackers=join(prefs,'orca-preferences.json')
+      const saved=JSON.stringify({organizeAnswers:false,answerOutline:true,designFirst:false})
+      const tracking=JSON.stringify({singleTaskTracker:true,teamTaskTracker:false})
+      writeFileSync(answers,saved)
+      writeFileSync(trackers,tracking)
       assert.equal(deploy(home,'--upgrade'),'Installed V4','Upgrades cleanly from '+ver)
+      assert.equal(readFileSync(answers,'utf8'),saved)
+      assert.equal(readFileSync(trackers,'utf8'),tracking)
       assert(existsSync(join(home,'.agents','.orca-skill-backups','intelligent-ui-v'+ver,'scripts','orca-boards.mjs')))
       assert.equal(deploy(home,'--restore-'+ver),'Restored V'+ver,'Safe rollback to '+ver)
       assert.equal(deploy(home,'--upgrade'),'Installed V4','Re-upgrades cleanly from '+ver)

@@ -74,7 +74,7 @@ function normalizeSettings(raw){
 export function enableBoards(home){
   const dir=join(home,'.agents','intelligent-ui','boards')
   const old=read('settings',dir)
-  if(!old||Object.keys(defaults).some(k=>old[k]!==true))
+  if(!old)
     commit('settings',{...defaults},old?.rev??null,dir)
 }
 export function settings(change){

@@ -57,7 +57,7 @@ modules['./xhtml.cjs']=${vendor('xhtml')}
 const jsx=${vendor('jsx')}
 const arity=${JSON.stringify(arity)}
 const templates=${JSON.stringify(templates)}
-const basicSource=id=>Object.hasOwn(templates,id)?templates[id]:undefined
+const componentSource=id=>{const key=id.replace(/^basic:/,'');return Object.hasOwn(templates,key)?templates[key]:undefined}
 ${declarations}
 ${expression}
 ${evaluate}

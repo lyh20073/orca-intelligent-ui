@@ -28,7 +28,7 @@ Use one UI root with a title. JSX here is data. Never include JS statements, pro
 - Graph and Sequence take 2–12 short names separated by | and up to 32 directed edges separated by semicolons. Number nodes from 1. Labels after a colon are optional. Graph handles splits, joins and cycles. Sequence orders messages from top to bottom. active highlights a node or message by its one-based index.
 - Table uses | for cells and ; for rows (up to 80 by 10). The filter flag enables local search. active selects an original row starting at 1. Provide a label. Use Band for a part of a fixed whole, Flow steps="A|B|C" for a chain, and Grid, Box, Row or Stack to group content.
 - For custom geometry use Diagram with width, height and label. Children may be Dot, Line, Label, Rect, Trace or Arc. Color numbers 1–5 match Legend / Key swatches. Use consistent units and define the arrows.
-- Use references bundled components only, up to 16 per figure, without recursion. A numeric display input can read outer state or a derived expression. Text, ranges and initial values stay static. Child state is isolated. Keep personal template references out of shared messages.
+- Use can reference either library. Allow up to 16 references across four levels with no cycles. Disambiguate with basic: or personal:. A numeric display input can read outer state or a derived expression. Text, ranges and initial values stay static. Child state is isolated. Keep personal template references out of shared messages.
 - Use PNG for slides or SVG for browser viewing. Both export the current view. SVG uses foreignObject and requires a compatible viewer.
 
 ## Local checks, browsing and differences

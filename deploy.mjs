@@ -21,12 +21,13 @@ export const files=[...Object.keys(legacy),
   guide+"/README.md",...intents.map(f=>guide+"/intents/"+f),
   ...checkupDocs.map(f=>checkup+"/"+f),
   ...readdirSync(join(source,'basic')).filter(f=>/^[a-z][a-z0-9-]{0,47}\.jsx$/.test(f)).sort().map(f=>'basic/'+f),
-  'package.json','package-lock.json','references/jsx.md','references/jsx.en.md','references/reply.md','references/edits.md','references/boards.md','references/workspace-audit.md','references/legacy.md','engine/catalog.json',
+  'package.json','package-lock.json','references/jsx.md','references/jsx.en.md','references/reply.md','references/edits.md','references/boards.md','references/workspace-audit.md','references/legacy.md','engine/catalog.json','engine/component-files.mjs',
   ...['compiler.mjs','export.mjs','runtime.mjs','expressions.mjs','plot.mjs','relations.mjs','library.mjs','theme.css'].map(f=>'engine/'+f),
   'scripts/figure.mjs','scripts/mcp.mjs','scripts/mcp-app.mjs','scripts/chat-download.mjs','scripts/orca-boards.mjs','scripts/orca-preferences.mjs','engine/reply.mjs',...['acorn.cjs','jsx.cjs','xhtml.cjs','LICENSE-acorn','LICENSE-jsx'].map(f=>'vendor/'+f)]
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex')
 // Fingerprints include the bundled parsers. Do not trust a version number alone.
 export const releases={
+  '4.15.0-rc.2':'76d73bc3bd10a6fb915a223ff2e0d8b0b5564685f22358ba12d34068b4f82677',
   '4.15.0-rc.1':'0f40e5f4d3d38f963998f511af1c0268affe562f904d0a07bb8627a54d710a75',
   '4.14.0':'145c42f71f00f39c3bfad3c1e89c9d30f8aa632b35d37c4e2d0c61fa9edb8ecd',
   '4.14.0-rc.7':'97ca03a961c3473ba671fab287ca1628bed57f9b4c7598cefb86506113ccae2a',

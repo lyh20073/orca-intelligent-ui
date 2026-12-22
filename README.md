@@ -19,7 +19,7 @@ Put interactive diagrams next to the explanation in chat. Drag a slider to compa
 
 **Library** holds built-in and personal components. **Help** contains demos and preview recovery. **Settings** controls theme, language, downloads, setup and updates. Thanks to [@Wabull for PR #3](https://github.com/lyh20073/orca-intelligent-ui/pull/3), which contributed the single-agent and team trackers.
 
-**Local data**　Each manual shared skill installation or upgrade enables snapshot saving, read-only Todo Kanso queries and Orca activity and native Item queries. [Disable them from the installation guide](#turn-off-task-board-features). Opening the sidebar reads saved snapshots. A task query checks available local sources and returns a summary to the current chat. Kanso requires access to `todos.list`. If a source is unavailable, you can supply verified tasks. Snapshots under `~/.agents/intelligent-ui/boards` include titles, status, next steps and brief evidence. You can archive or delete snapshots. Completion marks are stored separately and never written back to the source. Ask for a preview without saving to skip a single snapshot.
+**Local data**　Upgrades and reinstalls preserve existing preferences. A new installation without saved preferences enables snapshot saving, read-only Todo Kanso queries and Orca activity and native Item queries. [Disable them from the installation guide](#turn-off-task-board-features). Opening the sidebar reads saved snapshots. A task query checks available local sources and returns a summary to the current chat. Kanso requires access to `todos.list`. If a source is unavailable, you can supply verified tasks. Snapshots under `~/.agents/intelligent-ui/boards` include titles, status, next steps and brief evidence. You can archive or delete snapshots. Completion marks are stored separately and never written back to the source. Ask for a preview without saving to skip a single snapshot.
 
 **Orca 4.14.0** puts diagrams in the final reply by default. Codex and Claude can generate 1–8 independent figures in one batch and place each beside the paragraph it explains.
 
@@ -137,7 +137,7 @@ Users whose earlier version cannot check for updates can install `lyh20073/orca-
 
 ### Turn off task board features
 
-Every manual install, upgrade or reinstall of the shared skill enables local snapshot saving, Todo Kanso queries and Orca activity queries. To turn all three off after installation, run this in PowerShell or bash.
+Upgrades and reinstalls preserve existing preferences. A new installation without saved preferences enables local snapshot saving, Todo Kanso queries and Orca activity queries. To turn all three off after installation, run this in PowerShell or bash.
 
 ```sh
 node "$HOME/.agents/skills/intelligent-ui/scripts/orca-boards.mjs" configure all off

@@ -8,7 +8,7 @@ import { mount } from './runtime.mjs'
 import { drawPlot } from './plot.mjs'
 import { drawRelation } from './relations.mjs'
 
-const basicSource=id=>readFileSync(new URL('../basic/'+id+'.jsx',import.meta.url),'utf8')
+import {componentSource} from './component-files.mjs'
 const parser = acorn.Parser.extend(jsx())
 const textTags=['Text','Heading','Note','Badge']
 const icons=['desktop','terminal','server','cloud','phone','message','memory','check','clock','layers']
@@ -50,7 +50,7 @@ const required = {
   Line:'x1 y1 x2 y2', Dot:'x y r', Rect:'x y width height',Label:'x y text', Trace:'x y', Arc:'from to rise'
 }
 
-export function compile(source,params={},embedded=false,localize,inputs={},trackerPreferences) {
+export function compile(source,params={},embedded=false,localize,inputs={},trackerPreferences,context={remaining:16,path:[],resolve:componentSource}) {
   if (Buffer.byteLength(source)>128*1024) throw Error('JSX exceeds 128 KiB')
   const program = parser.parse(source,{ecmaVersion:2022,locations:true})
   const root = program.body[0]?.expression
@@ -64,7 +64,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
   if (!params || typeof params!=='object' || Array.isArray(params)) throw Error('Expected a parameter object')
   const defaults=Object.create(null), values=Object.create(null)
   const budget = {left:4096,values}
-  let count = 0, points = 0, uses=0
+  let count = 0, points = 0
   // Larger data parameters must feed their designated slot exclusively.
   const paramUses=new Map()
   const markUse=(id,slot)=>{
@@ -199,7 +199,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     if (['Sup','Frac'].includes(tag) && !mathTags.includes(parent)) fail('Expected Math parent')
     const p = Object.create(null)
     if (tag==='Use') {
-      if(embedded || !el.openingElement.selfClosing || ++uses>16) fail('Use up to 16 direct basic references')
+      if(!el.openingElement.selfClosing || --context.remaining<0 || context.path.length>=4) fail('Use up to 16 component references and 4 levels')
       const links=Object.create(null)
       const dynamic=t=>Array.isArray(t) && (t[0]==='get' || t.some(dynamic))
       for(const attr of el.openingElement.attributes) {
@@ -210,11 +210,14 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
         else p[key]=evaluate(tree,{})
       }
       const {id,...args}=p
-      if(typeof id!=='string'||/^(con|prn|aux|nul|com\d|lpt\d)$/.test(id)||!/^[a-z][a-z0-9-]{0,47}$/.test(id)) fail('Invalid basic id')
+      if(typeof id!=='string'||!/^(?:(?:basic|personal):)?[a-z][a-z0-9-]{0,47}$/.test(id)||/(?:^|:)(con|prn|aux|nul|com\d|lpt\d)$/.test(id))fail('Invalid component id')
+      if(context.path.includes(id))fail('Circular component reference')
       let template
-      try { template=basicSource(id) } catch { fail('Unknown basic component') }
-      if(typeof template!=='string') fail('Unknown basic component')
-      const page=compile(template,args,true,localize,links,trackerPreferences)
+      try { template=context.resolve(id) } catch { fail('Unknown component '+id) }
+      if(typeof template!=='string') fail('Unknown component '+id)
+      context.path.push(id)
+      const page=compile(template,args,true,localize,links,trackerPreferences,context)
+      context.path.pop()
       return {tag,page,links}
     }
     const allowed = tags[tag].split(' ')

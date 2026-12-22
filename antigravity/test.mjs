@@ -38,7 +38,7 @@ test('Antigravity discovers an inline resource with a plain-text fallback',()=>{
   assert.equal(unknown.error.code,-32602)
 })
 
-test('only bundled components and restricted JSX can be rendered',()=>{
+test('the catalog and rendered figures accept only restricted component declarations',()=>{
   const [list]=run([['tools/call',{name:'visual_list'}]])
   const catalog=JSON.parse(list.result.content[0].text)
   assert.equal(catalog.length,44)

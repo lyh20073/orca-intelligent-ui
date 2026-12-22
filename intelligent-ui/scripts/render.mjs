@@ -152,10 +152,11 @@ try{
     cliArgs.push(process.argv[i])
   }
   if(cliArgs[0]==='--policy')console.log(JSON.stringify(answerPolicy()))
-  else if (cliArgs[0]==='--list' || cliArgs[0]==='--save') {
+  else if (cliArgs[0]==='--list' || ['--save','--save-designed'].includes(cliArgs[0])) {
     const {listArgs,save}=await import('../engine/library.mjs')
     if (cliArgs[0]==='--list') console.log(JSON.stringify(listArgs(cliArgs.slice(1),trackerPreferences)))
     else {
+      if(cliArgs[0]==='--save-designed')assert(answerPolicy().designFirst,'Automatic personal library saves are disabled')
       assert(cliArgs[1] && cliArgs.length<=3,'Use --save id [generic.jsx]')
       console.log(JSON.stringify(save(cliArgs[1],readFileSync(cliArgs[2]??0,'utf8'),trackerPreferences)))
     }

@@ -206,6 +206,13 @@ test('offline basic pack, legacy aliases and shared personal templates stay sepa
   assert.throws(()=>run(dsh,['--save','interval-relation'],personal))
   assert.equal(run(dsh,['--save','mine'],personal).tier,'advanced')
   assert.equal(run(orca,['--list','自建'])[0].example.use,'mine')
+  const piece='<UI title="Label"><Param name="caption" value="Demo"/><Text>{caption}</Text></UI>'
+  assert.equal(run(dsh,['--save-designed','my-label'],piece).tier,'advanced')
+  const combined=run(dsh,['--compose'],'<UI title="Demo"><Use id="my-label"/><Use id="heading"/></UI>')
+  assert.deepEqual(Object.keys(combined.components),['my-label'])
+  const {fences,shown}=registerClient(new URL('client.js',dist))
+  fences.get('intelligent-ui')({code:JSON.stringify(combined)})
+  assert.equal(shown().textContent,undefined)
   assert.equal(run(orca,['--save','more'],source.replace('区间关系','另一个')).tier,'advanced')
   assert.equal(run(dsh,['--use','more']).params.width,4)
   writeFileSync(join(dir,'interval-relation.jsx'),personal)

@@ -18,14 +18,16 @@ function fixture(t){
   mkdirSync(dir,{recursive:true})
   const env={...process.env,HOME:home,USERPROFILE:home,ORCA_CHAT_SCRATCH_DIR:home}
   delete env.ORCA_USER_DATA_PATH
-  return {save:values=>writeFileSync(join(dir,'answer-preferences.json'),JSON.stringify(values)),
+  return {home,env,save:values=>writeFileSync(join(dir,'answer-preferences.json'),JSON.stringify(values)),
     run:(input,...flags)=>spawnSync(process.execPath,['intelligent-ui/scripts/render.mjs',...flags],{env,input,encoding:'utf8',windowsHide:true})}
 }
 test('answer settings independently gate the agent guidance and program, with manual overrides',t=>{
   const {save,run}=fixture(t)
-  for(const organizeAnswers of [true,false])for(const answerOutline of [true,false]){
-    save({organizeAnswers,answerOutline})
+  for(const organizeAnswers of [true,false])for(const answerOutline of [true,false])for(const designFirst of [true,false]){
+    save({organizeAnswers,answerOutline,designFirst})
     const policy=JSON.parse(run('','--policy').stdout)
+    assert.equal(policy.designFirst,designFirst)
+    assert.equal(policy.instructions.includes('--save-designed'),designFirst)
     assert.equal(policy.instructions.includes('group by'),organizeAnswers)
     assert.equal(policy.instructions.includes('outline'),answerOutline)
     const out=run(draft,'--reply','--compact','--guided')
@@ -71,4 +73,32 @@ test('met prerequisites do not block, invalid and incomplete state cannot imply 
   assert.throws(build,/relations.state/)
   for(const l of data.links)delete l.state
   assert(JSON.stringify(build().ui).includes('"complete":false'))
+})
+
+test('design-first saves one personal component at a time, composes both libraries and respects opt-out',t=>{
+  const {run,save,home}=fixture(t)
+  const part='<UI title="Indicator"><Param name="v" value={2}/><Metric label="Count" value={v}/></UI>'
+  save({organizeAnswers:false,answerOutline:false})
+  assert.equal(JSON.parse(run('','--policy').stdout).designFirst,true)
+  const first=run(part,'--save-designed','indicator')
+  assert.equal(first.status,0,first.stderr)
+  assert.equal(JSON.parse(first.stdout).tier,'advanced')
+  assert.equal(JSON.parse(run(part,'--save-designed','again').stdout).use,'indicator')
+  const group='<UI title="Pair"><Param name="num" value={3}/><Row><Use id="indicator" v={num}/><Use id="basic:metric"/></Row></UI>'
+  const pair=run(group,'--save-designed','pair-card')
+  assert.equal(pair.status,0,pair.stderr)
+  const both=JSON.parse(run('','--list').stdout)
+  assert(both.some(x=>x.use==='pair-card')&&both.some(x=>x.use==='metric'))
+  const draft='<UI title="Combined"><Use id="personal:pair-card" num={5}/></UI>'
+  const rendered=run(draft)
+  assert.equal(rendered.status,0,rendered.stderr)
+  save({organizeAnswers:true,answerOutline:true,designFirst:false})
+  assert.notEqual(run(part,'--save-designed','off').status,0)
+  assert.equal(run(draft).status,0)
+  assert.equal(run(part,'--save','explicit').status,0)
+  const dir=join(home,'.agents','intelligent-ui','components')
+  writeFileSync(join(dir,'loop.jsx'),'<UI title="Loop"><Use id="loop"/></UI>')
+  assert.match(run('<UI title="Test"><Use id="loop"/></UI>').stderr,/Circular/)
+  assert.notEqual(run('<UI title="Test"><Use id="personal:../file"/></UI>').status,0)
+  assert.notEqual(run('<UI title="Test">'+'<Use id="pair-card"/>'.repeat(6)+'</UI>').status,0)
 })

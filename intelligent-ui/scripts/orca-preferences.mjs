@@ -63,14 +63,16 @@ function preferences(filename,keys,label){
 }
 
 export const {readPreferences,writePreferences}=preferences('orca-preferences.json',['singleTaskTracker','teamTaskTracker'],'Task tracker')
-export const answers=preferences('answer-preferences.json',['organizeAnswers','answerOutline'],'Answer')
+export const answers=preferences('answer-preferences.json',['organizeAnswers','answerOutline','designFirst'],'Answer')
 export function answerPolicy(){
   const {error,values}=answers.readPreferences()
   const organize=!error&&values.organizeAnswers===true
   const outline=!error&&values.answerOutline===true
+  const designFirst=!error&&values.designFirst===true
   const instructions=[
+    designFirst&&'Before drawing, identify the relationship the reader needs to understand and what must stay visible together versus on demand. Design layout and interactions first. Then search both built-in and personal components together by purpose. Choose by fit, never dilute the design to fit a preset. For each gap, create one reusable parameterized JSX component with fictional defaults, validate it, deduplicate, save locally to the personal library with --save-designed when available and use the returned ID. Compose the result with Use. Never store private content or scripts. Respect no-save requests. If storage is unavailable, compose in memory.',
     organize&&'For complex answers, group by reader question. Use diagrams for dependencies, controls for changing inputs and tables for exact comparisons. When a preset obscures the mechanism, compose original restricted JSX around the question. Use pipeline for staged routes, Graph for general networks. Fold secondary evidence only. Keep results, risks, limits, sources and necessary reasoning accessible. No redundant narration.',
     outline&&'Open a multi-part explanation (3+ connected topics, branching analysis, derivation or plan) with one compact outline figure (template outline) of 2–6 informative section previews in body order. Skip simple answers, code-only requests and local follow-ups. Respect explicit formatting and text-only requests. Do not imply navigation outside a figure.'
   ].filter(Boolean).join(' ')
-  return {organize,outline,instructions}
+  return {organize,outline,designFirst,instructions}
 }

@@ -129,6 +129,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <h3 id="answersLabel"></h3>
 <label class="setting"><span><span id="organizeLabel"></span><small id="organizeHint"></small></span><input id="organizeAnswers" type="checkbox" role="switch" disabled></label>
 <label class="setting"><span><span id="outlineLabel"></span><small id="outlineHint"></small></span><input id="answerOutline" type="checkbox" role="switch" disabled></label>
+<label class="setting"><span><span id="designLabel"></span><small id="designHint"></small></span><input id="designFirst" type="checkbox" role="switch" disabled></label>
 <small id="answersHint"></small>
 <button id="resetAnswers" hidden></button>
 <h3 id="boardsLabel"></h3>
@@ -246,6 +247,8 @@ const labels={
   organizeHint:['Suggest diagrams, comparisons and expandable evidence.','引导 Agent 用图解、对照表和可展开依据组织内容。'],
   outlineLabel:['Outline long answers','长回答开头导览'],
   outlineHint:['Preview related sections before the explanation.','多主题分析先展示各部分要解决的问题。'],
+  designLabel:['Design visuals and grow my library','优化图解设计并积累个人组件'],
+  designHint:['Design first. Search both libraries, then save missing reusable pieces locally. Turn off to stop automatic saves.','先设计，再查两库。缺少的通用组件逐个保存到本机个人库。关闭后不再自动入库。'],
   answersHint:['Shared by supported local hosts. Start a new chat to reload guidance. Manual figures stay available.','同一用户的新版插件共享。新对话加载最新指引，关闭后仍可手动作图。'],
   resetAnswers:['Back up and reset answer settings','备份并重置回答设置'],
   downloadsLabel:['Show PNG / SVG buttons','显示 PNG / SVG 下载按钮'],
@@ -288,7 +291,7 @@ const labels={
   example:['Fill example','填入示例'],exportTitle:['Export template','导出组件'],
   copy:['Copy JSX','复制 JSX'],download:['Save .jsx file','另存为 .jsx'],
   save:['Save to Personal','存入个人区'],setupTitle:['Set up chat','聊天接入'],
-  note:['Install once to use visuals in native chat. Upgrade only when the skill is older. Known releases are backed up. Manual installation enables board data features.','让 Agent 在原生聊天里插图。首次使用或技能版本较旧时点击下方按钮即可，已有同版无需重装。已知旧版会备份。手动安装会开启看板数据功能。'],
+  note:['Install once to use visuals in native chat. Upgrade only when the skill is older. Known releases are backed up. Upgrades keep your board preferences.','让 Agent 在原生聊天里插图。首次使用或技能版本较旧时点击下方按钮即可，已有同版无需重装。已知旧版会备份。升级保留已有看板设置。'],
   install:['Install / upgrade skill','安装或升级共享技能'],
   next:['Use Node 22+. Enable Inline visuals and start a new chat.','需要 Node 22+。开启内联可视化后新建聊天。']
 }
@@ -352,7 +355,7 @@ $('learn').onclick=()=>showHelp()
 $('backHelp').onclick=()=>$('learn').click()
 $('back').onclick=()=>$(prior).click()
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&screen==='gear')$('back').click()})
-const answerKeys=['organizeAnswers','answerOutline']
+const answerKeys=['organizeAnswers','answerOutline','designFirst']
 let answerState
 function showAnswers(state){
   answerState=state

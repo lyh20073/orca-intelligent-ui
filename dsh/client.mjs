@@ -5,8 +5,17 @@ export function client(React,compile,templates,demos,aliases,css,mount,evaluate,
     const source=code.trim()
     if (source.startsWith('<')) return compile(source)
     const spec=JSON.parse(source)
-    if (spec && typeof spec.jsx==='string' && Object.keys(spec).every(k=>k==='jsx'||k==='params'))
-      return compile(spec.jsx,spec.params)
+    if (spec && typeof spec.jsx==='string' && Object.keys(spec).every(k=>['jsx','params','components'].includes(k))){
+      const pieces=spec.components??{}
+      if(typeof pieces!=='object'||Array.isArray(pieces)||Object.keys(pieces).length>16)throw Error('Invalid component snapshot')
+      return compile(spec.jsx,spec.params,false,undefined,{},undefined,{
+        remaining:16,path:[],resolve(id){
+          const name=id.replace(/^basic:/,'')
+          if(Object.hasOwn(templates,name))return templates[name]
+          return !id.startsWith('basic:')&&Object.hasOwn(pieces,id)?pieces[id]:undefined
+        }
+      })
+    }
     if (!spec || typeof spec.use!=='string' || Object.keys(spec).some(k=>k!=='use' && k!=='params'))
       throw Error('Unknown template')
     const id=Object.hasOwn(aliases,spec.use)?aliases[spec.use]:spec.use

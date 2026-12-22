@@ -1,18 +1,9 @@
-import {createHash} from 'node:crypto'
-import {linkSync,unlinkSync,lstatSync,mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs'
-import {homedir} from 'node:os'
-import {join} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {linkSync,unlinkSync,lstatSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {compile,render} from './compiler.mjs'
+import {dir,basic,normalize,original,checkDir,pathFor,entries,read,aliases,load} from './component-files.mjs'
+export {aliases,load}
 
-// Keep local components outside both chat scratch and the versioned installation.
-const base=join(homedir(),'.agents','intelligent-ui')
-const dir=join(base,'components')
-const basic=fileURLToPath(new URL('../basic/',import.meta.url))
-const normalize=s=>s.trim().replaceAll('\r\n','\n')
-export const aliases={'window-overlap':'interval-relation','area-ratio':'ratio-product'}
-const originals={'area-ratio':'7ef547cd8df1968623a4fd6f7153d3d6a13832101672664ee540d87d58fb23db','window-overlap':'20560679866125851b267d77e454e49b325cfcd095ea2041c5f48e19e858f87f'}
 export const keywords={
   pipeline:'架构 泳道 管线 路由 数据流 pipeline architecture stages routes',
   outline:'结构 导览 目录 章节 回答 overview agenda sections',
@@ -44,43 +35,6 @@ export const keywords={
   'workspace-cost-usage':'模型 额度 成本 费用 估算 限额 cost model usage allowance pool charges estimates',
   'workspace-decision-backlog':'决策 积压 等待 阻塞 解锁 审批 decision backlog waiting unblock downstream',
   'workspace-cleanup':'清理 候选 分支 重复 闲置 保留 workspace cleanup abandoned branches duplicate idle preserve'}
-function original(id,source) {
-  return Object.hasOwn(aliases,id) &&
-    createHash('sha256').update(normalize(source)).digest('hex')===originals[id]
-}
-function checkDir() {
-  for (const path of [base,dir]) {
-    const info=lstatSync(path,{throwIfNoEntry:false})
-    if (!info) return false
-    assert(info.isDirectory(),'Expected a real component directory')
-  }
-  return true
-}
-function pathFor(id,root=dir) {
-  assert(typeof id==='string' && /^[a-z][a-z0-9-]{0,47}$/.test(id) &&
-    !/^(con|prn|aux|nul|com\d|lpt\d)$/.test(id),'Use a short lowercase component id')
-  return join(root,id+'.jsx')
-}
-function entries(root=dir) {
-  if(root===dir && !checkDir()) return []
-  return readdirSync(root).filter(f=>f.endsWith('.jsx')).sort().map(f=>f.slice(0,-4))
-}
-function read(id,root) {
-  const file=pathFor(id,root)
-  const info=lstatSync(file,{throwIfNoEntry:false})
-  assert(info && info.isFile() && info.size<=128*1024,'Missing or invalid component: '+id)
-  return readFileSync(file,'utf8')
-}
-export function load(id) {
-  if(typeof id==='string' && id.startsWith('basic:')) return read(id.slice(6),basic)
-  // Old calls keep their local meaning when a new bundled name collides.
-  const local=checkDir() && lstatSync(pathFor(id),{throwIfNoEntry:false})
-  if(local) {
-    const source=read(id,dir)
-    if(!original(id,source)) return source
-  }
-  return read(Object.hasOwn(aliases,id)?aliases[id]:id,basic)
-}
 export function reuse(id,params,trackerPreferences) {
   return render(load(id),params,trackerPreferences)
 }
@@ -121,6 +75,7 @@ export function list(query='',limit=64,tier,trackerPreferences,category) {
       if(error.code!=='TRACKER_PREFERENCE')console.error('Skipped invalid component',JSON.stringify(id))
     }
   }
+  if(!tier&&!category&&!bundled)matches.sort((a,b)=>a.example.use.localeCompare(b.example.use,'en'))
   if(matches.length>limit)console.error('Showing '+limit+' of '+matches.length+'. Narrow the search with --list keyword.')
   return matches.slice(0,limit)
 }
