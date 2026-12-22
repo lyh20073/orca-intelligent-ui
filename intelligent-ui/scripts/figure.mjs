@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {lstatSync,readFileSync,realpathSync} from 'node:fs'
+import {lstatSync,readdirSync,readFileSync,realpathSync} from 'node:fs'
 import {join} from 'node:path'
 import {deflateRawSync,inflateRawSync} from 'node:zlib'
 
@@ -13,18 +13,73 @@ export function recipe(dir,file,data){
   assert(Buffer.byteLength(raw)<=384*1024,'Edit exceeds recipe size limit')
   return '<!--iui-1:'+deflateRawSync(raw).toString('base64')+'-->'
 }
+
+// Metadata describes evidence, never executable instructions or file access grants.
+export function tracking(value={}){
+  assert(value&&typeof value==='object'&&!Array.isArray(value)&&Buffer.byteLength(JSON.stringify(value))<=8192,'Invalid tracking metadata')
+  for(const key of Object.keys(value))assert(['name','topics','sources'].includes(key),'Unknown tracking field')
+  const text=x=>typeof x==='string'&&x.trim()&&x.length<=512&&!/[\x00-\x1f]/.test(x)
+  if(value.name!==undefined)assert(text(value.name),'Invalid figure name')
+  if(value.topics!==undefined)assert(Array.isArray(value.topics)&&value.topics.length<=64&&value.topics.every(text),'Invalid topics')
+  if(value.sources!==undefined){
+    assert(Array.isArray(value.sources)&&value.sources.length<=24,'Expected up to 24 sources')
+    for(const row of value.sources)assert(row&&text(row.ref)&&Object.values(row).every(text),'Use a source ref and short text fields')
+  }
+  return value
+}
+
+const validFile=file=>typeof file==='string'&&/^ui-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/.test(file)
+export function history(dir,query=''){
+  assert(typeof query==='string'&&query.length<=512,'Invalid history filter')
+  const rows=[],parents=new Set()
+  let skipped=0
+  for(const file of readdirSync(dir).filter(validFile)){
+    try{
+      const data=inspect(dir,file)
+      const {parent,title,revision,root,track}=data
+      if(parent)parents.add(parent)
+      rows.push({file,title,root,revision,parent,track,at:lstatSync(join(dir,file)).mtimeMs})
+    }catch{skipped++}
+  }
+  // Keep every branch tip. A late edit to an old figure never hides a newer sibling.
+  const key=query.toLowerCase()
+  const tips=rows.filter(r=>!parents.has(r.file)&&(!key||[r.file,r.title,r.root,JSON.stringify(r.track)].some(x=>x.toLowerCase().includes(key))))
+    .sort((a,b)=>b.at-a.at)
+  return {matches:tips.length,skipped,figures:tips.slice(0,32)}
+}
+
+// Only explicit CLI requests can import from a named local Orca chat. Verify the
+// host's scratch naming convention against the active session before using it.
+export function referencedChat(dir,id){
+  const env=process.env
+  const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s)
+  assert(uuid(id)&&uuid(env.ORCA_AGENT_SESSION_ID)&&env.ORCA_USER_DATA_PATH&&!env.ORCA_PAIRING_CODE&&
+    (!env.ORCA_ENVIRONMENT||env.ORCA_ENVIRONMENT==='local'),'Expected explicit local Orca session ID')
+  const root=join(env.ORCA_USER_DATA_PATH,'chat-scratch')
+  const folder=s=>join(root,createHash('sha256').update(s.toLowerCase()).digest('hex').slice(0,32))
+  const target=folder(id)
+  assert(lstatSync(root).isDirectory()&&lstatSync(dir).isDirectory()&&
+    realpathSync(dir)===realpathSync(folder(env.ORCA_AGENT_SESSION_ID))&&lstatSync(target).isDirectory(),'Cannot verify Orca scratch mapping')
+  return target
+}
+
 export function inspect(dir,file){
-  assert(typeof file==='string'&&/^ui-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/.test(file),'Expected a current chat figure ID')
+  assert(validFile(file),'Expected a current chat figure ID')
   const path=join(dir,file),stat=lstatSync(path)
   assert(stat.isFile()&&stat.nlink===1&&stat.size<512000,'Invalid figure')
-  const part=readFileSync(path,'utf8').match(/<!--iui-1:([a-zA-Z0-9+/=]+)-->/)
+  const html=readFileSync(path,'utf8')
+  const part=html.match(/<!--iui-1:([a-zA-Z0-9+/=]+)-->/)
   assert(part,'Figure has no editable recipe')
   const data=JSON.parse(inflateRawSync(Buffer.from(part[1],'base64'),{maxOutputLength:384*1024}))
   assert(data.scope===scope(dir,file)&&typeof data.source==='string','Wrong figure or chat')
-  return {source:data.source,params:data.params,state:data.state}
+  const {source,params,state,parent}=data
+  const title=data.title??JSON.parse(html.match(/"ui":\{"tag":"UI","p":\{[^}]*?"title":("(?:[^"\\]|\\.)*")/)?.[1]??'"Figure"')
+  assert(typeof title==='string'&&(!parent||validFile(parent))&&(!data.root||validFile(data.root)),'Invalid figure metadata')
+  assert(Number.isSafeInteger(data.revision??1)&&(data.revision??1)>0,'Invalid revision')
+  return {source,params,state,parent,title,track:tracking(data.track),root:data.root??file,revision:data.revision??1,lang:data.lang??null}
+
 }
-export function patch(dir,spec){
-  const base=inspect(dir,spec.edit)
+export function patch(base,spec){
   let source=base.source
   const changes=spec.changes??[]
   assert(Array.isArray(changes)&&changes.length<=24,'Expected up to 24 exact replacements')
@@ -38,7 +93,7 @@ export function patch(dir,spec){
   for(const x of [spec.state,spec.params])assert(x===undefined||x&&typeof x==='object'&&!Array.isArray(x),'Expected an object')
   const params={...base.params,...spec.params}
   const state=changes.length?(spec.state??{}):{...base.state,...spec.state}
-  return {source,params,state}
+  return {source,params,state,track:tracking(spec.track??base.track),root:base.root,revision:base.revision+1,parent:spec.edit}
 }
 
 // Only explicit controls and selection indices are portable. Exclude tracker searches and text.

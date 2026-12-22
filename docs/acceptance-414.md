@@ -1,4 +1,4 @@
-# Intelligent UI 4.14.0-rc.1 本机验收
+# Intelligent UI 4.14.0-rc.2 本机验收
 
 本候选版包含 4.13 科学绘图和 4.14 多轮交互，继承 [4.12 任务溯源与诊断](acceptance-412.md)。正式发布前只有本机安装。通用区有 22 个组件，另有 2 个任务跟踪和 14 个工作区分析组件。
 
@@ -26,3 +26,7 @@
 ## Local acceptance
 
 Open Components → Basic → General and try the four new templates. In Orca inline chat, change one figure and confirm the previous files stay intact. Copy state from an interactive figure and explicitly paste it into the same chat to restore its controls. See the [edit protocol](../intelligent-ui/references/edits.md) and [plot syntax](../intelligent-ui/references/jsx.en.md).
+
+## RC2 增量更新
+
+先生成两张图，给其中一张关联一组已授权的数据。只修改这组数据，再说“更新数据”。应仅返回受影响的图，未改变的数据不产生新文件。对同一个旧版分别修改两次，索引应保留两个分支。明确引用另一个本机会话时，可在当前对话独立修改导入的图。来源不可读时应明确说明。自定义脚本生成的旧图可能要先转换，详情见[复用指南](../intelligent-ui/references/edits.md)。

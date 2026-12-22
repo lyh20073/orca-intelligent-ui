@@ -43,6 +43,10 @@ test('Orca defaults to separate inline figures even for app-capable clients',t=>
     assert.deepEqual(run([hello,['tools/list']])[1].result.tools,[])
   }
   assert.equal(readdirSync(dir).length,8)
+  const [_,result]=run([init('ordinary'),['tools/call',{name:'visual_list',arguments:{history:true,query:'Trip'}}]],dir)
+  const history=JSON.parse(result.result.content[0].text)
+  assert.equal(history.matches,4)
+  assert(history.figures.every(f=>f.title==='Trip'&&!f.source&&!f.params))
 })
 
 test('Orca tracker preferences persist and reach CLI, an active MCP, and sidebar drafts',async t=>{

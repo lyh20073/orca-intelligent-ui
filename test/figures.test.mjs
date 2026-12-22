@@ -1,9 +1,10 @@
+import {createHash,randomUUID} from 'node:crypto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {copyFileSync,mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs'
+import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs'
 import {compile} from '../intelligent-ui/engine/compiler.mjs'
 import {load,search} from '../intelligent-ui/engine/library.mjs'
 import {applyState,inspect} from '../intelligent-ui/scripts/figure.mjs'
@@ -101,4 +102,57 @@ test('atomic batches stay atomic, partial retries write only the selected missin
   assert.equal(readdirSync(dir).length,3)
   assert(before.every(f=>readdirSync(dir).includes(f)))
   assert.notEqual(run(input,...args,'--only','4').status,0)
+})
+
+test('history groups revisions, supports custom JSX and leaves unchanged figures on disk',t=>{
+  const {render,run,dir}=fixture(t)
+  const track={name:'Latency',topics:['experiment A'],sources:[{ref:'sample.csv',fields:'x,y',filter:'group A'}]}
+  const edit=render({jsx:ui('<Text>Custom</Text>'),track})
+  const other=render({use:'timeline'})
+  const input=[{edit},{edit:other,params:{unit:'s'}}].map(x=>'~~~ui\n'+JSON.stringify(x)+'\n~~~').join('\n')
+  const r=run(input,'--reply','--compact','--updates')
+  assert.equal(r.status,0,r.stderr)
+  const results=JSON.parse(r.stdout)
+  assert.deepEqual(results[0],{figure:1,file:edit,status:'unchanged'})
+  assert.match(results[1].directive,/^::orca-visual/)
+  assert.equal(readdirSync(dir).length,3)
+  const change=word=>render({edit,changes:[{find:'Custom',replace:word}]})
+  const a=change('A'),b=change('B')
+  const index=JSON.parse(run('','--figures','sample.csv').stdout)
+  assert.equal(index.matches,2)
+  assert.deepEqual(index.figures.map(f=>f.file).sort(),[a,b].sort())
+  assert(index.figures.every(f=>f.revision===2&&f.root===edit&&f.parent===edit))
+  assert.deepEqual(inspect(dir,a).track,track)
+  assert.notEqual(render({edit:a,force:true}),a)
+  assert.notEqual(run({edit:a,track:{sources:[{ref:'x',fields:['a']}]}}).status,0)
+  assert.notEqual(run({edit:a,fromChat:'foreign'}).status,0)
+})
+
+test('explicit local chat fork validates scope, copies declarations only and starts fresh history',t=>{
+  const {dir}=fixture(t)
+  const sid=randomUUID(),other=randomUUID()
+  function chat(id){
+    const root=join(dir,'chat-scratch',createHash('sha256').update(id).digest('hex').slice(0,32))
+    mkdirSync(root,{recursive:true})
+    const env={...process.env,HOME:dir,USERPROFILE:dir,ORCA_CHAT_SCRATCH_DIR:root,ORCA_USER_DATA_PATH:dir,
+      ORCA_ENVIRONMENT:'local',ORCA_PAIRING_CODE:'',ORCA_AGENT_SESSION_ID:id}
+    const run=(data,...args)=>spawnSync(process.execPath,['intelligent-ui/scripts/render.mjs',...args],{env,input:JSON.stringify(data),encoding:'utf8',windowsHide:true})
+    return {run,root,env}
+  }
+  const src=chat(sid),dst=chat(other)
+  const id=r=>{assert.equal(r.status,0,r.stderr);return r.stdout.match(/file="([^"]+)"/)[1]}
+  const first=id(src.run({use:'timeline'}))
+  const edit=id(src.run({edit:first,state:{'$2':1}}))
+  assert.notEqual(dst.run({edit}).status,0)
+  assert.equal(JSON.parse(dst.run({},'--figures').stdout).matches,0)
+  assert.equal(JSON.parse(dst.run({},'--from-chat',sid,'--figures').stdout).figures[0].file,edit)
+  const fork=id(dst.run({edit,params:{label:'Local'}},'--from-chat',sid))
+  const data=inspect(dst.root,fork)
+  assert.equal(data.root,fork)
+  assert.deepEqual(data.state,{})
+  assert.equal(data.params.label,'Local')
+  assert.equal(readdirSync(src.root).length,2)
+  assert.notEqual(dst.run({edit},'--from-chat','../'+sid).status,0)
+  dst.env.ORCA_AGENT_SESSION_ID=sid
+  assert.notEqual(dst.run({edit},'--from-chat',sid).status,0)
 })

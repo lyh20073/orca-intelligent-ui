@@ -21,11 +21,11 @@ For **"Show me my workspace"** or questions about agent hierarchy, instruction c
 
 ## 插图
 
-科学数据可用 heatmap、scatter、error-band、timeline。置信区间须有依据。追问修改、状态复制和部分重试先读[局部修改](references/edits.md)。只用当前会话的图解 ID，按需改一图，状态须由用户主动提供。
+科学数据可用 heatmap、scatter、error-band、timeline。置信区间须有依据。追问修改、更新数据、复用旧图或部分重试先读[局部修改](references/edits.md)。更新时默认用 --figures 找本会话原图，核对数据源后 edit，仅展示变化图。可更新图用 track 记来源和字段。用户明确引用其他会话时可按授权用 --from-chat 导入或自行转换数据。保留自主拓展画法，状态须由用户主动提供。
 
 关系、流程、数量变化或比较有助理解时就地配图。不同问题分图，联动控件同图。标清图例、单位、数据依据和示意局限。图内交互不提交操作或授权。纯文字要求或无聊天目录时用文字。
 
-默认用下方命令一次生成本轮的独立图解。只在可写的 ORCA_CHAT_SCRATCH_DIR 中写 UTF-8 临时草稿，或直接使用 UTF-8 标准输入。不搜索、猜测或复用其它会话的路径。
+默认用下方命令一次生成本轮的独立图解。只在可写的 ORCA_CHAT_SCRATCH_DIR 中写 UTF-8 临时草稿，或直接使用 UTF-8 标准输入。禁止搜索或猜测其它会话路径。
 
     node "$HOME/.agents/skills/intelligent-ui/scripts/render.mjs" --reply --compact --partial --json-errors $draft
 
