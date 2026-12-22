@@ -17,7 +17,7 @@ const tags = {
   Scatter:'label points color when',ErrorBand:'label points color when',
   TaskTracker:'scope updated items bots mode pageSize total search labels footnote',
   Checklist:'label items checked',Tabs:'label options panels initial',Comparison:'label columns rows delta',
-  Graph:'label nodes edges active relations',Sequence:'label nodes edges active',Table:'label columns rows active filter linked',
+  Graph:'label nodes edges active relations matrixOnly',Sequence:'label nodes edges active',Table:'label columns rows active filter linked',
   Toggle:'bind label',Bar:'label points color stack when',Area:'label points y color when',
   Plane:'bindX bindY label color',Use:'',Row:'',Stack:'',Heading:'',Note:'',Badge:'color',Divider:'',Icon:'name color',Image:'src label',
   Stars:'label value color',Steps:'done',Network:'layout label',Layer:'',Node:'label detail note color',
@@ -156,6 +156,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
       require(!pairs.has(key),'duplicate link')
       pairs.add(key)
       require(['verified','inferred','unknown','stale','conflict'].includes(item.status),'status')
+      if('state' in item)require(['blocked','met','running','failed','unknown'].includes(item.state),'state')
       for(const key of ['source','at','evidence','ref'])if(key in item)
         require(typeof item[key]==='string'&&item[key].trim()&&item[key].length<=240,key)
       if(item.status==='verified'){
@@ -168,10 +169,10 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
       require(ids(decisions)&&decisions.length&&decisions.every(id=>nodes.includes(id)||choices.includes(id)),'decisions')
       require(choices.every(id=>decisions.includes(id))&&links.every(l=>decisions.includes(l.from)&&!decisions.includes(l.to)),'decision direction')
       relation.decisions=decisions
-      relation.complete=complete&&links.length===verified.length
-      const blocked=new Set(verified.map(l=>l.to)).size
+      relation.complete=complete&&links.length===verified.length&&links.every(l=>l.state&&l.state!=='unknown')
+      const blocked=new Set(verified.filter(l=>l.state!=='met').map(l=>l.to)).size
       if(relation.complete){
-        for(const [key,n] of [['waitingCount',decisions.length],['blockedCount',blocked]]){
+        for(const [key,n] of [['waitingCount',decisions.filter(id=>{const out=verified.filter(l=>l.from===id);return !out.length||out.some(l=>l.state!=='met')}).length],['blockedCount',blocked]]){
           require(values[key]===-1||values[key]===n,key)
           values[key]=n
         }
@@ -251,7 +252,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
         const text=ast?.type==='Literal'?ast.value:ast?.type==='Identifier' && values[ast.name]
         if (typeof text!=='string' || !text.trim()) fail('Expected text for '+key)
         p[key] = text
-      } else if (['linked','search','delta','stack','filter','inline','slim','fraction','ticks','play','logY','percent'].includes(key)) {
+      } else if (['matrixOnly','linked','search','delta','stack','filter','inline','slim','fraction','ticks','play','logY','percent'].includes(key)) {
         if (ast) fail('Use bare '+key)
         p[key] = true
       } else {
@@ -270,6 +271,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     }
     for (const key of required[tag]?.split(' ') ?? []) if (!Object.hasOwn(p,key)) fail('Missing '+key)
     if(tag==='Area' && (p.points!==undefined)===(p.y!==undefined))fail('Provide either points or y for Area')
+    if(p.matrixOnly&&!relation)fail('Dependency matrix requires structured relations')
     if(tag==='TaskTracker'){
       const parseRecords=(text,rowSep)=>{
         const rows=[]; let row=[],cur='',esc=false
@@ -634,6 +636,10 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     p.bind=key
     p.indices=ids.map(id=>id?order.indexOf(id):0)
     p.ids=ids
+    if(relation){
+      p.edgeKey='$edge:'+key
+      initial[p.edgeKey]=''
+    }
     if(table){
       const labels=table.rows.map(row=>row[0].split(' · ')[0].trim())
       const rows=relation?.rows.length?relation.rows:labels.map((_,i)=>relation?[]:[unique(labels,i)])

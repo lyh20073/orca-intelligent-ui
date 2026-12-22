@@ -6,6 +6,22 @@ export function drawPlot(parent,p,children,{element,updates,read,state,set,forma
   const svg=element(chart,'svg',undefined,'svg')
   svg.setAttribute('role','img')
   svg.setAttribute('aria-label',[p.xLabel,p.yLabel,...children.map(line=>line.p.label)].filter(Boolean).join(' · '))
+  const detail=!p.bind&&children.some(c=>['Scatter','ErrorBand'].includes(c.tag))&&element(chart,'output')
+  if(detail){
+    detail.className='point-detail'
+    detail.setAttribute('aria-live','polite')
+    svg.setAttribute('role','group')
+  }
+  function point(dot,caption){
+    add('title',{},caption,dot)
+    if(!detail)return
+    dot.setAttribute('role','button')
+    dot.setAttribute('tabindex',0)
+    dot.setAttribute('aria-label',caption)
+    dot.style.cursor='pointer'
+    dot.onclick=dot.onfocus=()=>{detail.textContent=caption}
+    dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dot.onclick()}}
+  }
   const scale=p.logY?Math.log10:v=>v
   const bottom=scale(p.yMin), top=scale(p.yMax)
   const lines=children.map(({tag,p:line},i)=>{
@@ -100,7 +116,7 @@ export function drawPlot(parent,p,children,{element,updates,read,state,set,forma
       if(tag==='Scatter'){
         for(const [x,y] of points)if(inside(x,y)){
           const dot=add('circle',{cx:xpx(x),cy:ypx(y),r:4,fill:stroke,opacity:.78})
-          add('title',{},line.label+' · '+x+', '+y,dot)
+          point(dot,line.label+' · '+x+', '+y)
         }
         continue
       }
@@ -146,7 +162,7 @@ export function drawPlot(parent,p,children,{element,updates,read,state,set,forma
       if(line.points && points.length<=100)
         for(const [x,y,low,high] of points)if(inside(x,y)){
           const dot=add('circle',{cx:xpx(x),cy:ypx(y),r:3,fill:stroke})
-          if(tag==='ErrorBand')add('title',{},line.label+' · '+x+', '+y+' ['+low+', '+high+']',dot)
+          if(tag==='ErrorBand')point(dot,line.label+' · '+x+', '+y+' ['+low+', '+high+']')
         }
     }
     if(!p.bind){markers=()=>{};return}

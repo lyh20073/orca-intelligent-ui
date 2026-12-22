@@ -18,3 +18,7 @@ Skip lookup when you know the template. Use `visual_list` with a specific `query
 ```
 
 Supply literal labels and numeric parameters only. Never pass arbitrary scripts, local paths or remote images. Respect requests for text only.
+
+## Optional answer settings / 可选回答设置
+
+Apply only the active host guidance for visual organization and opening outlines. For an outline use 2–6 real headings (sectionCount and s1…s6), with showDetails=0 or matching summaries d1…d6. Use detail-list for evidence, stepper for a sequence, annotated-diagram for callouts and dependency-matrix for prerequisites. Manual requests take priority. 仅按宿主启用的策略组织复杂回答和导览。短答、局部更新和纯文字请求无需导览。

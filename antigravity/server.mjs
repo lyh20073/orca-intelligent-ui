@@ -1,3 +1,4 @@
+import {answerPolicy} from './scripts/orca-preferences.mjs'
 import {readFileSync,readdirSync} from 'node:fs'
 import {createInterface} from 'node:readline'
 import {compile} from './engine/compiler.mjs'
@@ -53,6 +54,7 @@ function handle(req){
     interactive=!orca && !!params?.capabilities?.extensions?.['io.modelcontextprotocol/ui']
     result={
       protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
+      ...(!orca&&{instructions:answerPolicy().instructions}),
       serverInfo:{name,version},capabilities:orca?{}:interactive?{tools:{},resources:{}}:{tools:{}}
     }
   }

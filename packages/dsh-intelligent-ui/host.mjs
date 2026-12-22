@@ -1,3 +1,4 @@
+import {answerPolicy} from './scripts/orca-preferences.mjs'
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname} from 'node:path'
@@ -13,11 +14,11 @@ export function apply(ctx) {
   }
   ctx.systemPrompt.section({
     name:'intelligent-ui:fence',order:ctx.systemPrompt.getSectionOrder('STRUCTURED_OUTPUT'),
-    text:content.split('## ')[0].trim()
+    get text(){return [content.split('## ')[0].trim(),answerPolicy().instructions].filter(Boolean).join('\n')}
   })
   ctx.inject(['skills'],scope=>scope.skills.registerProvider(()=>({
     name:skill.provider,
     list:async()=>[{...skill,rank:600,locator:path}],
-    get:async()=>({...skill,content:content.replaceAll('{{library}}',()=>fileURLToPath(new URL('./library.mjs',import.meta.url)))})
+    get:async()=>({...skill,content:answerPolicy().instructions+'\n'+content.replaceAll('{{library}}',()=>fileURLToPath(new URL('./library.mjs',import.meta.url)))})
   })))
 }

@@ -803,11 +803,14 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
       const only=p.key+'pending'
       const tools=element(box,'div')
       tools.className='row'
+      const empty=element(box,'small',en?'All items completed':'全部已完成')
+      empty.setAttribute('role','status')
       const filter=button(tools,en?'Pending only':'只看未完成',()=>{state[only]=!state[only];refresh()})
       button(tools,en?'Reset list':'重置清单',()=>{state[p.key]=initial[p.key];state[only]=false;refresh()})
       updates.push(()=>{
         const bits=state[p.key],done=bits.replaceAll('0','').length
         count.textContent=(en?'Done ':'已完成 ')+done+' / '+bits.length+' · '+Math.round(100*done/bits.length)+'%'
+        empty.hidden=!state[only]||done!==bits.length
         filter.setAttribute('aria-pressed',String(!!state[only]))
         rows.forEach(({row,check},i)=>{
           check.checked=bits[i]==='1'
@@ -873,7 +876,13 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
         filter.type='search'
         filter.placeholder=en?'Filter rows':'筛选行'
         filter.setAttribute('aria-label',filter.placeholder+' · '+p.label)
-        filter.oninput=()=>rows.forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(filter.value.trim().toLowerCase()))
+        const result=element(box,'small')
+        result.setAttribute('aria-live','polite')
+        filter.oninput=()=>{
+          const query=filter.value.trim().toLowerCase()
+          for(const row of rows)row.hidden=!row.textContent.toLowerCase().includes(query)
+          result.textContent=query?rows.filter(row=>!row.hidden).length+' / '+rows.length:''
+        }
       }
       if(p.active!==undefined)updates.push(()=>{
         const active=read(p.active)

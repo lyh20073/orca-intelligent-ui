@@ -7,7 +7,7 @@ import {lstatSync} from 'node:fs'
 import {isAbsolute} from 'node:path'
 import {search,load} from '../engine/library.mjs'
 import {compile} from '../engine/compiler.mjs'
-import {readPreferences} from './orca-preferences.mjs'
+import {answerPolicy,readPreferences} from './orca-preferences.mjs'
 import {downloadsEnabled} from './chat-download.mjs'
 import {app,resource,version} from './mcp-app.mjs'
 
@@ -126,8 +126,8 @@ function handle(req) {
     result={
       protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
       capabilities:native?{tools:{},resources:{}}:chat()?{tools:{}}:{},serverInfo:{name:'intelligent-ui',version},
-      instructions:native?'Use visual_render once per finished figure. The app belongs to the tool call. Write a complete final answer with key facts and sources even if the tool is collapsed. Do not mention rendering or repeat the figure.':
-        chat()?'Keep separate explanations and their figures together. Place each successful ::orca-visual directive once in the final answer near the relevant finding. Never describe these as native cards or reuse files between chats.':undefined
+      instructions:(native||chat())?[answerPolicy().instructions,native?'Use visual_render once per finished figure. The app belongs to the tool call. Write a complete final answer with key facts and sources even if the tool is collapsed. Do not mention rendering or repeat the figure.':
+        chat()?'Keep separate explanations and their figures together. Place each successful ::orca-visual directive once in the final answer near the relevant finding. Never describe these as native cards or reuse files between chats.':undefined].filter(Boolean).join(' '):undefined
     }
   }
   else if(method==='ping') result={}

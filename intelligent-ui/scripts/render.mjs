@@ -1,6 +1,7 @@
 import {isDeepStrictEqual} from 'node:util'
 import {exportTools} from '../engine/export.mjs'
-import {splitReply,diagnostic} from '../engine/reply.mjs'
+import {answerPolicy} from './orca-preferences.mjs'
+import {splitReply,diagnostic,guidedOutline} from '../engine/reply.mjs'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
@@ -117,6 +118,7 @@ const {values:trackerPreferences,error:trackerPreferencesError}=(await import('.
 const jsonErrors=process.argv.includes('--json-errors')
 if (trackerPreferencesError&&!jsonErrors)console.error(trackerPreferencesError)
 const cliArgs=[]
+let guided=false,offset=0
 let langOverride=null,partial=false,only,fromChat,updates=false
 try{
   for(let i=2;i<process.argv.length;i++){
@@ -126,11 +128,18 @@ try{
       fromChat=process.argv[++i]
       continue
     }
+    if(process.argv[i]==='--guided'){guided=true;continue}
+    if(process.argv[i]==='--offset'){
+      const arg=process.argv[++i]
+      assert(/^(0|[1-9]\d{0,3})$/.test(arg),'Expected figure offset')
+      offset=Number(arg)
+      continue
+    }
     if(process.argv[i]==='--updates'){updates=true;continue}
     if(process.argv[i]==='--partial'){partial=true;continue}
     if(process.argv[i]==='--only'){
       const arg=process.argv[++i]
-      assert(typeof arg==='string'&&/^[1-8](,[1-8])*$/.test(arg),'Expected --only 2 or --only 1,3')
+      assert(typeof arg==='string'&&/^[1-9]\d{0,4}(,[1-9]\d{0,4})*$/.test(arg),'Expected --only 2 or --only 1,3')
       only=new Set(arg.split(',').map(Number))
       continue
     }
@@ -142,7 +151,8 @@ try{
     }
     cliArgs.push(process.argv[i])
   }
-  if (cliArgs[0]==='--list' || cliArgs[0]==='--save') {
+  if(cliArgs[0]==='--policy')console.log(JSON.stringify(answerPolicy()))
+  else if (cliArgs[0]==='--list' || cliArgs[0]==='--save') {
     const {listArgs,save}=await import('../engine/library.mjs')
     if (cliArgs[0]==='--list') console.log(JSON.stringify(listArgs(cliArgs.slice(1),trackerPreferences)))
     else {
@@ -245,18 +255,27 @@ async function generate() {
   }
 
   const input=raw.trim()
-  const parts=reply ? splitReply(input) : ['',input,'']
-  if (reply && !compact) {
+  assert(reply||!(guided||offset),'Guidance and offsets require --reply')
+  const policy=reply&&answerPolicy()
+  const headings=guided&&policy.outline&&!offset&&!fromChat&&!updates?[]:undefined
+  const parts=reply ? splitReply(input,headings) : ['',input,'']
+  if(headings){
+    const guide=guidedOutline(headings,parts)
+    if(guide)parts.unshift('',guide)
+    assert(parts.length>1,'No eligible outline or figure')
+    if(guide)parts[2]='\n\n'+parts[2]
+  }
+  if (reply && policy.organize && !compact) {
     const prose=parts.filter((_,i)=>i%2===0).join('\n')
     const diagrams=/^[ \t]*(?:[┌┬├└│─╭╰]{2,}|[↓↑][ \t]*$)|[─━]{2,}[┐┬→]|(?:→|->)[^\r\n→>]*(?:→|->)/m.test(prose)
     const tables=prose.match(/^\|[ :|-]+\|[ \t]*\r?$/gm)
     if (diagrams || tables?.length>=2)
       console.error('Review visual coverage: replace text diagrams with Flow. Keep lookup tables, use Band for comparisons. Preserve requested code.')
   }
-  if(only)assert([...only].every(n=>2*n<parts.length),'Unknown figure index')
+  if(only)assert([...only].every(n=>n>offset&&2*(n-offset)<parts.length),'Unknown figure index')
   const pages=[]
   for (let i=1;i<parts.length;i+=2) {
-    const figure=(i+1)/2
+    const figure=offset+(i+1)/2
     if(only&&!only.has(figure))continue
     const file='ui-'+randomUUID()+'.html'
     let page
@@ -291,8 +310,8 @@ async function generate() {
   for (const {file,html} of fresh) writeFileSync(join(dir,file),html,{flag:'wx'})
   if(updates){
     console.log(JSON.stringify(pages.map(({file,html,figure})=>html?
-      {figure,file,status:'created',directive:parts[2*figure-1]}:{figure,file,status:'unchanged'})))
+      {figure,file,status:'created',directive:parts[2*(figure-offset)-1]}:{figure,file,status:'unchanged'})))
     return
   }
-  console.log(standalone ? join(dir,parts[1]) : compact ? pages.map(p=>parts[2*p.figure-1]).join('\n') : parts.join(''))
+  console.log(standalone ? join(dir,parts[1]) : compact ? pages.map(p=>parts[2*(p.figure-offset)-1]).join('\n') : parts.join(''))
 }

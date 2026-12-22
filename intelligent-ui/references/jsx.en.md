@@ -75,3 +75,7 @@ Use `heatmap`, `scatter`, `error-band` or `timeline` as templates or combine the
 - `<Heatmap label="Latency" rows="A|B" columns="1|2" values={[[0,4],[3,5]]} unit="ms"/>` uses a rectangular matrix, up to 80 rows and 48 columns. Optional min and max must include every value. Use common bounds for comparison.
 - Inside Plot, `<Scatter label="Data" points={[[2,4],[1,2],[1,3]]}/>` allows repeated x values and draws unconnected points. `<ErrorBand label="Range" points={[[1,3,2,4],[2,5,3,6]]}/>` requires at least two [x, center, lower, upper] rows, increasing x and ordered bounds. All y values must be positive for logY. Use supplied intervals and specify their meaning.
 - `<Timeline label="Schedule" items="A|0|3;B|1|4;Review|4|4" unit="h"/>` uses up to 80 numeric start/end intervals on one time axis. Equal endpoints mark a milestone. Give the time origin and units.
+
+### Graph / 依赖与证据
+
+Use one set of nodes, edges and relations for the diagram, matrix and expandable sources. Keep prerequisite nodes first. link.status describes the evidence, link.state describes the prerequisite (blocked, met, running, failed, unknown). Missing state is unknown. Only met satisfies a prerequisite. Incomplete evidence cannot establish immediate unlocks. A verified dependency can already be met. For a matrix alone use dependency-matrix or Graph matrixOnly with relations. 关系已核实和前提已满足是两个独立判断。保留来源、时间和依据，按下游任务去重，切勿把未知当作受阻或已满足。

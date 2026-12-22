@@ -126,6 +126,11 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <option value="auto">Auto · 自动</option><option value="zh">中文</option><option value="en">English</option>
 </select></label>
 <label class="setting"><span><span id="downloadsLabel"></span><small id="downloadHint"></small></span><input id="downloads" type="checkbox" role="switch" disabled></label>
+<h3 id="answersLabel"></h3>
+<label class="setting"><span><span id="organizeLabel"></span><small id="organizeHint"></small></span><input id="organizeAnswers" type="checkbox" role="switch" disabled></label>
+<label class="setting"><span><span id="outlineLabel"></span><small id="outlineHint"></small></span><input id="answerOutline" type="checkbox" role="switch" disabled></label>
+<small id="answersHint"></small>
+<button id="resetAnswers" hidden></button>
 <h3 id="boardsLabel"></h3>
 <label class="setting"><span id="singleTaskTrackerLabel"></span><input id="singleTaskTracker" type="checkbox" role="switch" disabled></label>
 <label class="setting"><span id="teamTaskTrackerLabel"></span><input id="teamTaskTracker" type="checkbox" role="switch" disabled></label>
@@ -236,6 +241,13 @@ const labels={
   tasksText:['Tasks','任务'],learnText:['Help','帮助'],gearText:['Settings','设置'],guideTitle:['Help','使用帮助'],
   maintenance:['Setup & maintenance','接入与维护'],themeLabel:['Theme','主题'],auto:['Auto','跟随'],light:['Light','浅色'],dark:['Dark','深色'],
   backHelp:['‹ Help','‹ 使用帮助'],usageTitle:['Usage','调用方式'],  back:['‹ Back','‹ 返回'],prefTitle:['Settings','设置'],languageLabel:['Language','语言'],
+  answersLabel:['Agent replies','Agent 回答'],
+  organizeLabel:['Organize complex answers visually','图文组织复杂回答'],
+  organizeHint:['Suggest diagrams, comparisons and expandable evidence.','引导 Agent 用图解、对照表和可展开依据组织内容。'],
+  outlineLabel:['Outline long answers','长回答开头导览'],
+  outlineHint:['Preview related sections before the explanation.','多主题分析先展示各部分要解决的问题。'],
+  answersHint:['Shared by supported local hosts. Start a new chat to reload guidance. Manual figures stay available.','同一用户的新版插件共享。新对话加载最新指引，关闭后仍可手动作图。'],
+  resetAnswers:['Back up and reset answer settings','备份并重置回答设置'],
   downloadsLabel:['Show PNG / SVG buttons','显示 PNG / SVG 下载按钮'],
   downloadHint:['Applies to previews and new chat figures.','用于侧栏预览和新生成的聊天图解。'],
   singleTaskTrackerLabel:['Single task tracker','单范围任务追踪'],
@@ -340,6 +352,28 @@ $('learn').onclick=()=>showHelp()
 $('backHelp').onclick=()=>$('learn').click()
 $('back').onclick=()=>$(prior).click()
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&screen==='gear')$('back').click()})
+const answerKeys=['organizeAnswers','answerOutline']
+let answerState
+function showAnswers(state){
+  answerState=state
+  for(const key of answerKeys){
+    $(key).checked=state?.values[key]===true
+    $(key).disabled=!state||!!state.error
+  }
+  $('resetAnswers').hidden=!(state?.error&&state.revision)
+}
+async function changeAnswer(change){
+  for(const id of [...answerKeys,'resetAnswers'])$(id).disabled=true
+  try{
+    showAnswers(await request('answerPreferences',{...change,revision:answerState.revision}))
+    $('prefError').textContent=''
+  }catch(e){
+    $('prefError').textContent=e.message
+    showAnswers(await request('answerPreferences'))
+  }finally{$('resetAnswers').disabled=false}
+}
+for(const key of answerKeys)$(key).onchange=run(()=>changeAnswer({key,value:$(key).checked}))
+$('resetAnswers').onclick=run(()=>changeAnswer({reset:true}))
 const trackerKeys=['singleTaskTracker','teamTaskTracker']
 let trackerPreferences
 function showTrackerPreferences(state){
@@ -954,8 +988,9 @@ async function refresh(next=group,target=selectedItem(),previous){
   if(n!==serial)return
   catalog=latest
   showDownloads(catalog.downloads!==false)
+  showAnswers(catalog.answerPreferences)
   showTrackerPreferences(catalog.trackerPreferences)
-  $('prefError').textContent=[catalog.retained&&t('Skill upgrade failed. Existing files kept.','技能自动升级失败，已保留原文件。'),catalog.downloadError,trackerPreferences?.error&&t(trackerPreferences.error,'任务追踪设置需要修复。')].filter(Boolean).join(' ')
+  $('prefError').textContent=[catalog.retained&&t('Skill upgrade failed. Existing files kept.','技能自动升级失败，已保留原文件。'),catalog.downloadError,answerState?.error&&t(answerState.error,"回答设置需要修复。"),trackerPreferences?.error&&t(trackerPreferences.error,'任务追踪设置需要修复。')].filter(Boolean).join(' ')
   $('downloads').disabled=false
   $('result').textContent=temporary.length?t('Local previews · ','已恢复预览 · ')+temporary.length:''
   first=await orca.settings.get('sample')

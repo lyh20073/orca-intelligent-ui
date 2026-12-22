@@ -1,3 +1,4 @@
+import {answers} from '../intelligent-ui/scripts/orca-preferences.mjs'
 import {panel} from '../intelligent-ui/scripts/orca-boards.mjs'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
@@ -44,6 +45,7 @@ export default function activate(orca) {
     }catch{throw Error('Cannot verify the local source. Refresh the board or check the session link.')}
   })
   let downloads,downloadError
+  handle('answerPreferences',data=>data?answers.writePreferences(data):answers.readPreferences())
   handle('trackerPreferences',data=>data?writePreferences(data):readPreferences())
   const ready=orca.host && configureDownloads().then(value=>{downloads=value},e=>{downloadError=e.message})
   handle('downloads',async enabled=>{
@@ -70,7 +72,7 @@ export default function activate(orca) {
     if(lang==='en')for(const item of items)if(item.tier==='basic')item.title=english[item.title]??item.title
     const node=await promisify(execFile)('node',['--version'],{timeout:3000,windowsHide:true})
       .then(({stdout})=>stdout.trim(),()=>null)
-    return {node,downloads,retained,downloadError:downloadError??null,version:version(),samples,enumLabels,items,trackerPreferences}
+    return {node,downloads,retained,downloadError:downloadError??null,version:version(),samples,enumLabels,items,trackerPreferences,answerPreferences:answers.readPreferences()}
   })
   handle('preview',({id,sample,basic,params,lang})=>{
     if(sample && !samples.includes(id)) throw Error('Unknown example')

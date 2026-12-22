@@ -22,6 +22,29 @@ async function runChecks(name) {
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
   const all=sel=>document.querySelectorAll(sel==='button'?'button:not(.iui-export button)':sel)
   const main=document.querySelector('main')
+  if(['outline','stepper','detail-list','annotated-diagram','dependency-matrix'].includes(name)){
+    if(name==='outline'||name==='detail-list'){
+      const fold=main.querySelector('details')
+      fold.querySelector('summary').click()
+      if(!fold.open)throw Error('Missing disclosure')
+    }
+    if(name==='stepper'){
+      const next=[...main.querySelectorAll('button')].find(b=>b.textContent==='下一步')
+      next.click()
+      if(main.querySelector('input[type=range]').value!=='2')throw Error('Step failed')
+    }
+    if(name==='annotated-diagram'){
+      main.querySelectorAll('.options button')[2].click()
+      if(main.querySelectorAll('.options button')[2].getAttribute('aria-pressed')!=='true')throw Error('Annotation failed')
+    }
+    if(name==='dependency-matrix'){
+      main.querySelector('.rel-cell').click()
+      if(!main.querySelector('.rel-group[open]')||main.querySelector('figure .scroll svg').clientWidth)throw Error('Matrix mode')
+    }
+    if(document.documentElement.scrollWidth>innerWidth+1)throw Error('Body overflow '+name)
+    await checkExport(document)
+    return 'passed'
+  }
   if(name==='evidence'){
     const node=main.querySelector('g[aria-label="确认范围"]')
     node.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
@@ -31,6 +54,13 @@ async function runChecks(name) {
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=JSON.parse(text)}}})
     main.querySelector('.iui-state button').click()
     if(copied?.state?.selected!=='scope')throw Error('Copy state lost stable ID')
+    const edge=main.querySelector('.rel-cell[aria-label^="确认范围 → 发通知"]')
+    edge.click()
+    const rows=main.querySelectorAll('.rel-group[open] .rel-ev:not([hidden])')
+    const chosen=main.querySelector('.rel-ev.selected')
+    if(rows.length!==2||!chosen||getComputedStyle(chosen).color!==getComputedStyle(main).color)throw Error('Missing or unreadable prerequisite')
+    main.querySelector('.iui-state button').click()
+    if(copied?.state?.['$edge:selected']!=='scope>send'||!main.querySelector('.rel-group[open]'))throw Error('Edge selection lost')
     await checkExport(document)
     node.dispatchEvent(new MouseEvent('click',{bubbles:true}))
     if(main.querySelectorAll('tr.selected').length)throw Error('Graph reset')
@@ -63,6 +93,11 @@ async function runChecks(name) {
     el.dispatchEvent(new Event('input'))
   }
   if(['scatter','error-band','heatmap','timeline'].includes(name)){
+    if(name==='scatter'||name==='error-band'){
+      const dot=main.querySelector('circle[role=button]')
+      dot.dispatchEvent(new MouseEvent('click'))
+      if(main.querySelector('.point-detail').textContent!==dot.getAttribute('aria-label'))throw Error('Point detail')
+    }
     if(name==='scatter'&&(all('.plot circle').length!==10||all('.plot path').length))throw Error('Connected scatter points')
     if(name==='error-band'&&(all('polygon')[0]?.points.length!==10||!all('circle title')[0]?.textContent.includes('[1, 3]')))throw Error('Missing error interval')
     if(name==='heatmap'||name==='timeline'){
@@ -393,6 +428,7 @@ async function checkTrackerSettings(page,dir){
   const ordinary=compile(load('interval-relation'))
   const items=list('',Infinity,'basic')
   const host=`<script>
+    const answers={values:{organizeAnswers:true,answerOutline:true},revision:'a'}
     const values={singleTaskTracker:true,teamTaskTracker:true}
     const items=${JSON.stringify(items)}
     const snapshot=()=>({values:{...values},revision:'test',error:null})
@@ -400,11 +436,12 @@ async function checkTrackerSettings(page,dir){
     window.orca={locale:'en',settings:{get:async key=>key==='language'?language:key==='theme'?theme:false,
       set:async(key,value)=>{if(key==='language')language=value;if(key==='theme')theme=value}},plugin:{request:async(name,data)=>{
       let value
-      if(name==='catalog')value={node:'v22.0.0',version:${JSON.stringify(JSON.parse(readFileSync('orca-plugin.json','utf8')).version)},samples:[],enumLabels:[],trackerPreferences:snapshot(),
+      if(name==='catalog')value={node:'v22.0.0',version:${JSON.stringify(JSON.parse(readFileSync('orca-plugin.json','utf8')).version)},samples:[],enumLabels:[],trackerPreferences:snapshot(),answerPreferences:answers,
         items:items.filter(item=>item.example.use==='team-tracker'?values.teamTaskTracker:item.example.use==='task-tracker'?values.singleTaskTracker:true)}
       if(name==='boards'&&Object.values(data).includes(undefined))throw Error('input: Invalid input')
       if(name==='boards')value={stamp:'a',scopes:[],errors:0,enabled:true}
       if(name==='preview')value={page:${JSON.stringify(ordinary)},source:''}
+      if(name==='answerPreferences'){answers.values[data.key]=data.value;value=answers}
       if(name==='trackerPreferences'){values[data.key]=data.value;value=snapshot()}
       return {ok:true,value}
     }}}
@@ -415,10 +452,10 @@ async function checkTrackerSettings(page,dir){
     if(${expression})return 'passed';await new Promise(r=>setTimeout(r,25))
   }throw Error('Tracker settings did not update')})()`)
   orca('goto','--page',page,'--url',pathToFileURL(fixture).href)
-  assert.equal(evalWait("document.querySelector('#basic').textContent.endsWith('38')"),'passed')
+  assert.equal(evalWait("document.querySelector('#basic').textContent.endsWith('43')"),'passed')
   assert.equal(evalWait("document.querySelector('#boardInfo').textContent.includes('No snapshot')"),'passed')
   evalPage("document.getElementById('caption').click()")
-  assert.equal(evalWait("Array.from(document.querySelectorAll('#basicPickers select'),p=>p.length-1).join(',')==='22,2,14'"),'passed')
+  assert.equal(evalWait("Array.from(document.querySelectorAll('#basicPickers select'),p=>p.length-1).join(',')==='27,2,14'"),'passed')
   assert.equal(evalPage("String(document.getElementById('componentQuestion').hidden)"),'true')
   evalPage("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.lastCopy=text}}})")
   const checkPrompts=async()=>{
@@ -448,7 +485,13 @@ async function checkTrackerSettings(page,dir){
     evalPage("document.getElementById('"+mode+"').click()")
     assert.equal(evalWait("document.body.dataset.theme==='"+mode+"'"),'passed')
   }
-  for(const [key,count] of [['singleTaskTracker',37],['teamTaskTracker',36],['singleTaskTracker',37],['teamTaskTracker',38]]){
+  for(const key of ['organizeAnswers','answerOutline']){
+    for(const enabled of [false,true]){
+      evalPage("document.getElementById('"+key+"').click()")
+      assert.equal(evalWait("!document.getElementById('"+key+"').disabled && document.getElementById('"+key+"').checked==="+enabled),'passed')
+    }
+  }
+  for(const [key,count] of [['singleTaskTracker',42],['teamTaskTracker',41],['singleTaskTracker',42],['teamTaskTracker',43]]){
     evalPage(`document.getElementById('${key}').focus()`)
     orca('keypress','--page',page,'--key','Space')
     assert.equal(evalWait(`document.querySelector('#basic').textContent.endsWith('${count}')`),'passed')
@@ -516,7 +559,7 @@ async function checkTrackerSettings(page,dir){
   assert.equal(evalWait("document.querySelector('#componentPrompt').textContent.includes('体检当前工作区') && document.querySelector('#basicPickers select[data-active]').value==='workspace-checkup'"),'passed')
   evalPage("navigator.clipboard.writeText=async()=>{throw Error('blocked')};document.getElementById('componentCopy').click()")
   assert.equal(evalWait("getSelection().toString()===document.getElementById('componentPrompt').textContent && document.getElementById('componentResult').textContent.includes('Ctrl+C')"),'passed')
-  console.log('Orca panel fixture tracker settings 38/37/36/37/38 and bilingual labels passed')
+  console.log('Orca panel fixture tracker settings 43/42/41/42/43 and bilingual labels passed')
 }
 
 async function trackerExport(kind,download){
@@ -685,7 +728,7 @@ try {
   const evidence=compile(load('basic:workspace-decision-backlog'),JSON.parse(readFileSync('test/fixtures/relations.json','utf8')))
   applyState(evidence,{})
   writeFileSync(join(dir,pages.evidence),renderCompiled({...evidence,figure:'test'}))
-  for(const name of ['heatmap','timeline','scatter','error-band']){
+  for(const name of ['outline','detail-list','stepper','annotated-diagram','dependency-matrix','heatmap','timeline','scatter','error-band']){
     pages[name]=generate('intelligent-ui/basic/'+name+'.jsx').match(/file="(ui-[\w-]+\.html)"/)[1]
   }
   const area=readFileSync('intelligent-ui/references/jsx.md','utf8').match(/```jsx\r?\n(<UI title="比例乘积[\s\S]*?<\/UI>)/)[1]
@@ -719,8 +762,8 @@ try {
   }
   for(const [name,html] of Object.entries(pages)){
     const url=pathToFileURL(join(dir,html)).href
-    orca('goto','--page',page,'--url',url)
     for(const width of [360,800]) {
+      orca('goto','--page',page,'--url',url+'?width='+width)
       orca('viewport','--page',page,'--width',String(width),'--height','840','--scale','1')
       if(name==='area') orca('click','--page',page,'--selector','svg.pick')
       const check=orca('eval','--page',page,'--expression','(()=>{'+checkExport+';return ('+runChecks+')('+JSON.stringify(name)+')})()')

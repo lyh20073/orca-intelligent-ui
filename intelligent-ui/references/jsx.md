@@ -214,3 +214,7 @@ Plot 中 Bar 使用严格递增的采样点，多组横坐标需对齐，默认�
 - Heatmap 数值热力图用 rows、columns 指定行列名，用竖线分隔。values 是行优先的矩形数值数组，最多 80 行、48 列，共 2500 格。可设相同 min 和 max 范围对照多图。示例 `<Heatmap label="延迟" rows="A|B" columns="1|2" values={[[1,3],[0,4]]} unit="ms"/>`。
 - Plot 内用 Scatter 展示无连线的 [x,y]，允许重复、乱序横坐标。ErrorBand 用至少两组 [x,中心值,下界,上界]，横坐标严格递增，上下界包含中心值，对数纵轴所有值须为正。标明区间来源和含义，不推测缺失数据。示例 `<ErrorBand label="范围" points={[[0,3,1,4],[1,4,3,6]]}/>`。points 和 values 可用 JSON 数组字符串作为模板参数。
 - Timeline 支持最多 80 条事件，共用数值时间轴。起止相同代表里程碑。说明时间原点和单位。示例 `<Timeline label="计划" items="准备|0|2;试用|1|3;交付|3|3" unit="h"/>`。
+
+### Graph / 依赖与证据
+
+Use one set of nodes, edges and relations for the diagram, matrix and expandable sources. Keep prerequisite nodes first. link.status describes the evidence, link.state describes the prerequisite (blocked, met, running, failed, unknown). Missing state is unknown. Only met satisfies a prerequisite. Incomplete evidence cannot establish immediate unlocks. A verified dependency can already be met. For a matrix alone use dependency-matrix or Graph matrixOnly with relations. 关系已核实和前提已满足是两个独立判断。保留来源、时间和依据，按下游任务去重，切勿把未知当作受阻或已满足。

@@ -48,9 +48,12 @@ Use Checklist for independent local checks, Tabs for browsing, Comparison for tw
 
 ## 基础组件
 
+- 标注示意图 annotated-diagram
 - 标记 badge
 - 独立清单 checklist
 - 前后对照 comparison
+- 依赖矩阵 dependency-matrix
+- 折叠明细 detail-list
 - 条目 entry
 - 误差带 error-band
 - 标题 heading
@@ -62,11 +65,13 @@ Use Checklist for independent local checks, Tabs for browsing, Comparison for tw
 - 层级关系 layers
 - 点阵 matrix
 - 数值 metric
+- 回答结构导览 outline
 - 二维选取 plane
 - 比例条 progress
 - 比例乘积 ratio-product
 - 散点图 scatter
 - 星级 stars
+- 分步演示 stepper
 - 有序步骤 steps
 - 分类切换 tabs
 - 任务追踪 task-tracker
@@ -96,6 +101,10 @@ Use Checklist for independent local checks, Tabs for browsing, Comparison for tw
 ## 独立示例
 
 summary-card、node-map、stage-list、matrix-sum、scale-comparison、linked-controls、anchored-arcs、wave、sun-shadow、break-even 是独立演示，不计入基础或进阶组件。用户要求看示例时可使用对应的 use 名称。
+
+## Optional answer settings / 可选回答设置
+
+Apply only the active host guidance for visual organization and opening outlines. For an outline use 2–6 real headings (sectionCount and s1…s6), with showDetails=0 or matching summaries d1…d6. Use detail-list for evidence, stepper for a sequence, annotated-diagram for callouts and dependency-matrix for prerequisites. Manual requests take priority. 仅按宿主启用的策略组织复杂回答和导览。短答、局部更新和纯文字请求无需导览。
 
 # Restricted JSX quick reference
 
@@ -174,6 +183,10 @@ Use `heatmap`, `scatter`, `error-band` or `timeline` as templates or combine the
 - `<Heatmap label="Latency" rows="A|B" columns="1|2" values={[[0,4],[3,5]]} unit="ms"/>` uses a rectangular matrix, up to 80 rows and 48 columns. Optional min and max must include every value. Use common bounds for comparison.
 - Inside Plot, `<Scatter label="Data" points={[[2,4],[1,2],[1,3]]}/>` allows repeated x values and draws unconnected points. `<ErrorBand label="Range" points={[[1,3,2,4],[2,5,3,6]]}/>` requires at least two [x, center, lower, upper] rows, increasing x and ordered bounds. All y values must be positive for logY. Use supplied intervals and specify their meaning.
 - `<Timeline label="Schedule" items="A|0|3;B|1|4;Review|4|4" unit="h"/>` uses up to 80 numeric start/end intervals on one time axis. Equal endpoints mark a milestone. Give the time origin and units.
+
+### Graph / 依赖与证据
+
+Use one set of nodes, edges and relations for the diagram, matrix and expandable sources. Keep prerequisite nodes first. link.status describes the evidence, link.state describes the prerequisite (blocked, met, running, failed, unknown). Missing state is unknown. Only met satisfies a prerequisite. Incomplete evidence cannot establish immediate unlocks. A verified dependency can already be met. For a matrix alone use dependency-matrix or Graph matrixOnly with relations. 关系已核实和前提已满足是两个独立判断。保留来源、时间和依据，按下游任务去重，切勿把未知当作受阻或已满足。
 
 - Diagram 中的图形可用 `repeat={n}`，n 为 1–128 的常量或数字参数。表达式内 i 从 0 到 n−1。展开后仍受复杂度限制。若要在交互中改变个数，用固定上限和 opacity 切换显示。Diagram 上的 bindX 和 bindY 各自可选，映射整个绘图区到两个不同状态的控件范围，向右、向上数值增大。保留可键盘操作的 Slider 或 Choice。
 - Param 必须是 UI 的直接子节点，最多 24 个常规参数，工作区图可另带一个专用 relations 参数。value 是无敏感信息的演示值，使用有限数字或 1–512 字符的字符串。参数名避开 i、x、内置常数和函数名。数字参与常数计算或状态初始化，字符串可用于 `label={caption}`、`unit={unitName}`、`<Text>{caption}</Text>` 等。每次调用重新校验，未知参数、类型不符或非法范围会报错。图表数据、科研记录、个人信息、路径、链接、凭证、注释和对话原文勿写入模板。
@@ -339,3 +352,7 @@ Plot 中 Bar 使用严格递增的采样点，多组横坐标需对齐，默认�
 - Heatmap 数值热力图用 rows、columns 指定行列名，用竖线分隔。values 是行优先的矩形数值数组，最多 80 行、48 列，共 2500 格。可设相同 min 和 max 范围对照多图。示例 `<Heatmap label="延迟" rows="A|B" columns="1|2" values={[[1,3],[0,4]]} unit="ms"/>`。
 - Plot 内用 Scatter 展示无连线的 [x,y]，允许重复、乱序横坐标。ErrorBand 用至少两组 [x,中心值,下界,上界]，横坐标严格递增，上下界包含中心值，对数纵轴所有值须为正。标明区间来源和含义，不推测缺失数据。示例 `<ErrorBand label="范围" points={[[0,3,1,4],[1,4,3,6]]}/>`。points 和 values 可用 JSON 数组字符串作为模板参数。
 - Timeline 支持最多 80 条事件，共用数值时间轴。起止相同代表里程碑。说明时间原点和单位。示例 `<Timeline label="计划" items="准备|0|2;试用|1|3;交付|3|3" unit="h"/>`。
+
+### Graph / 依赖与证据
+
+Use one set of nodes, edges and relations for the diagram, matrix and expandable sources. Keep prerequisite nodes first. link.status describes the evidence, link.state describes the prerequisite (blocked, met, running, failed, unknown). Missing state is unknown. Only met satisfies a prerequisite. Incomplete evidence cannot establish immediate unlocks. A verified dependency can already be met. For a matrix alone use dependency-matrix or Graph matrixOnly with relations. 关系已核实和前提已满足是两个独立判断。保留来源、时间和依据，按下游任务去重，切勿把未知当作受阻或已满足。

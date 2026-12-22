@@ -15,7 +15,7 @@ export function exportTools(main,en){
       'border-top border-right border-bottom border-left border-radius color background-color background-image box-shadow font-family font-size font-weight '+
       'font-style line-height text-align white-space letter-spacing overflow-wrap vertical-align text-decoration '+
       'flex-direction flex-wrap align-items align-self justify-content justify-self gap grid-template-columns '+
-      'grid-column grid-row list-style border-collapse text-anchor fill stroke stroke-width stroke-dasharray '+
+      'grid-column grid-row list-style border-collapse text-anchor fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin '+
       'vector-effect z-index accent-color').split(' ')
     const sources=[main,...main.querySelectorAll('*')]
     const targets=[copy,...copy.querySelectorAll('*')]
@@ -38,7 +38,7 @@ export function exportTools(main,en){
         el.setAttribute('width',src.clientWidth)
         el.setAttribute('height',src.clientHeight)
       }
-      if(src.matches('button') && !src.closest('.categories,.t-list,.science'))el.style.whiteSpace='nowrap'
+      if(src.matches('button') && !src.closest('.categories,.t-list,.science,.rel-matrix,.rel-evidence,.options'))el.style.whiteSpace='nowrap'
       // Let tracker text size to the export renderer's font metrics.
       if(src.matches('.tracker :is(.t-meta,.t-info,.t-foot)'))el.style.height='auto'
       if(src.matches('.tracker :is(.t-meta,.t-info,.t-foot)>*')){

@@ -14,6 +14,11 @@ const normalize=s=>s.trim().replaceAll('\r\n','\n')
 export const aliases={'window-overlap':'interval-relation','area-ratio':'ratio-product'}
 const originals={'area-ratio':'7ef547cd8df1968623a4fd6f7153d3d6a13832101672664ee540d87d58fb23db','window-overlap':'20560679866125851b267d77e454e49b325cfcd095ea2041c5f48e19e858f87f'}
 export const keywords={
+  outline:'结构 导览 目录 章节 回答 overview agenda sections',
+  'detail-list':'折叠 明细 依据 证据 展开 details evidence disclosure',
+  stepper:'步骤 分步 演示 推导 step by step walkthrough',
+  'annotated-diagram':'标注 示意图 编号 注释 callout annotations',
+  'dependency-matrix':'前置 受阻 依赖矩阵 条件 prerequisite blockers matrix',
   heatmap:'热力图 矩阵 扫描 matrix heat map grid',
   scatter:'散点 分布 观测 scatter points observations',
   'error-band':'置信区间 误差带 不确定性 errorband confidence interval uncertainty',

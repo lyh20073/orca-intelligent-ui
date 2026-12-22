@@ -1,6 +1,6 @@
 {
   "name": "orca-intelligent-ui",
-  "version": "4.14.0-rc.4",
+  "version": "4.14.0-rc.7",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,7 @@
     "build:dsh": "node dsh/build.mjs",
     "build:antigravity": "node antigravity/build.mjs",
     "benchmark": "node test/benchmark.mjs",
-    "test": "node --test test/figures.test.mjs test/trace.test.mjs test/boards.test.mjs antigravity/test.mjs dsh/test.mjs test/test.mjs test/v2.test.mjs test/v3.test.mjs test/v4.test.mjs test/mcp-app.test.mjs test/updates.test.mjs test/use-cases.test.mjs test/task-tracker.test.mjs test/workspace-checkup.test.mjs",
+    "test": "node --test test/rc5-graph.test.mjs test/rc6-components.test.mjs test/rc7.test.mjs test/figures.test.mjs test/trace.test.mjs test/boards.test.mjs antigravity/test.mjs dsh/test.mjs test/test.mjs test/v2.test.mjs test/v3.test.mjs test/v4.test.mjs test/mcp-app.test.mjs test/updates.test.mjs test/use-cases.test.mjs test/task-tracker.test.mjs test/workspace-checkup.test.mjs",
     "test:browser": "node test/browser-check.mjs",
     "validate": "orca plugin validate . && orca plugin check ."
   }

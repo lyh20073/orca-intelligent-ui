@@ -75,8 +75,10 @@ for(const f of files.filter(f=>/^(basic|engine|vendor|references\/(?:use-cases|w
 }
 delete manifest.private
 write('package.json',JSON.stringify(manifest,null,2)+'\n')
-for(const f of ['host.mjs','cordis.patch.yml','library.mjs']) write(f,read(f))
+for(const f of ['host.mjs','cordis.patch.yml','library.mjs']) write(f,read(f).replace('../intelligent-ui/scripts/orca-preferences.mjs','./scripts/orca-preferences.mjs'))
 for(const f of ['LICENSE-acorn','LICENSE-jsx']) write(f,read('../intelligent-ui/vendor/'+f))
+mkdirSync(new URL('scripts/',dest),{recursive:true})
+write('scripts/orca-preferences.mjs',read('../intelligent-ui/scripts/orca-preferences.mjs'))
 write('LICENSE',read('../LICENSE'))
 const reference=docs.slice(docs.indexOf('- Diagram 中'),docs.indexOf('- 在用户允许'))+docs.slice(docs.indexOf('## 组合基础组件'))
 write('SKILL.md',read('SKILL.md').replace('## 基础组件',()=>['## 基础组件','',...catalog].join('\n'))+'\n'+read('../intelligent-ui/references/jsx.en.md')+'\n'+reference.replace('跟随 Orca 主题','在同一图中保持一致').replace('，最终页面小于 512000 字节',''))

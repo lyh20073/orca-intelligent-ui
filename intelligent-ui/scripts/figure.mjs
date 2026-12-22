@@ -116,6 +116,9 @@ export function applyState(page,values){
     const bool=v=>typeof v==='boolean'
     function walk({tag,p,children,page:nested}){
       if(tag==='Use')return visit(nested,prefix+(child++)+':')
+      if(tag==='Graph'&&p.edgeKey){
+        allow(p.edgeKey,v=>v===''||p.edges.some(([a,b])=>v===p.ids[a]+'>'+p.ids[b]&&page.initial[p.bind]===p.indices[a]))
+      }
       if(tag==='Checklist'){
         allow(p.key,v=>typeof v==='string'&&v.length===p.items.length&&!/[^01]/.test(v))
         allow(p.key+'pending',bool)

@@ -5,7 +5,7 @@
   "oldestWait": "2 小时",
   "focusOptions": "全部|确认范围|批准通知|独立审批",
   "nodes": "发通知|确认范围|更新文档|批准通知",
-  "edges": "2>1:范围已定;4>1:审批通过;2>3:范围已定",
+  "edges": "2>1;4>1;2>3",
   "backlogRows": "批准通知|等待审批|发通知;确认范围|待确认|更新文档;共同条件|等待两项|发通知;独立审批|独立事项|无下游",
-  "relations": "{\"nodes\":[\"send\",\"scope\",\"doc\",\"approval\"],\"choices\":[\"scope\",\"approval\",\"other\"],\"rows\":[\"approval\",\"scope\",[\"scope\",\"approval\"],\"other\"],\"decisions\":[\"scope\",\"approval\",\"other\"],\"complete\":true,\"links\":[{\"from\":\"scope\",\"to\":\"send\",\"status\":\"verified\",\"source\":\"模拟回执 1\",\"at\":\"10:00\",\"evidence\":\"发出前需确认范围\"},{\"from\":\"approval\",\"to\":\"send\",\"status\":\"verified\",\"source\":\"模拟回执 2\",\"at\":\"10:01\",\"evidence\":\"发出前需审批通知\"},{\"from\":\"scope\",\"to\":\"doc\",\"status\":\"verified\",\"source\":\"模拟回执 3\",\"at\":\"10:02\",\"evidence\":\"文档仅依赖范围确认\"}]}"
+  "relations": "{\"nodes\":[\"send\",\"scope\",\"doc\",\"approval\"],\"choices\":[\"scope\",\"approval\",\"other\"],\"rows\":[\"approval\",\"scope\",[\"scope\",\"approval\"],\"other\"],\"decisions\":[\"scope\",\"approval\",\"other\"],\"complete\":true,\"links\":[{\"from\":\"scope\",\"to\":\"send\",\"status\":\"verified\",\"source\":\"模拟回执 1\",\"at\":\"10:00\",\"evidence\":\"发出前需确认范围\",\"state\":\"blocked\"},{\"from\":\"approval\",\"to\":\"send\",\"status\":\"verified\",\"source\":\"模拟回执 2\",\"at\":\"10:01\",\"evidence\":\"发出前需审批通知\",\"state\":\"blocked\"},{\"from\":\"scope\",\"to\":\"doc\",\"status\":\"verified\",\"source\":\"模拟回执 3\",\"at\":\"10:02\",\"evidence\":\"文档仅依赖范围确认\",\"state\":\"blocked\"}]}"
 }

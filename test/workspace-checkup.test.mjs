@@ -1647,7 +1647,8 @@ test('adversarial: resource monitor handles omitted system disk, real zeros, and
     }, ['60 GB 剩余', '磁盘总计 未知', '代码仓库 92 GB', '共享缓存（计 1 次） 58 GB', '剩余空间 60 GB', '系统与其他: 未知', '内存占用: 未知', 'CPU 均值（近 15 分钟）: 未知']]
   ]) {
     const html = render(load('basic:workspace-resource-monitor'), params)
-    assert(!html.includes('290') && !html.includes('500 GB') && !html.includes('210 GB') && !html.includes('6.2 GB'),
+    // The random CSP nonce may contain the digits 290.
+    assert(!html.replace(/nonce(?:-|=")[a-f0-9]{32}/g,'').includes('290') && !html.includes('500 GB') && !html.includes('210 GB') && !html.includes('6.2 GB'),
       `${label} invented system disk, partial sum as total, or sample breakdown`)
     const m = mountHtml(html)
     const shows = descendants(m).filter(n => n.className === 'show')

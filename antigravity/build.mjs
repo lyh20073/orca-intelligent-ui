@@ -13,6 +13,7 @@ function copy(source,target=source){
 }
 for(const file of ['plugin.json','mcp_config.json','server.mjs','README.md','skills/inline-figures/SKILL.md'])copy(file)
 for(const file of ['LICENSE','assets/icon.png'])copy('../'+file,file)
+copy('../intelligent-ui/scripts/orca-preferences.mjs','scripts/orca-preferences.mjs')
 for(const file of files){
   if(/^(basic|vendor)\//.test(file) || /^engine\/(compiler|expressions|plot|relations|runtime|export)\.mjs$/.test(file))
     copy('../intelligent-ui/'+file,file)
