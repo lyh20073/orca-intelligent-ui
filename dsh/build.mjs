@@ -1,3 +1,4 @@
+import {buildCatalog} from '../plugin/catalog.mjs'
 import {exportTools} from '../intelligent-ui/engine/export.mjs'
 import {files} from '../deploy.mjs'
 import {aliases} from '../intelligent-ui/engine/library.mjs'
@@ -20,13 +21,9 @@ const docs=read('../intelligent-ui/references/jsx.md')
 const templates={}
 const demos={}
 const catalog=[]
-for(const file of files.filter(f=>f.startsWith('basic/'))) {
-  const source=read('../intelligent-ui/'+file)
-  const id=file.slice(6,-4)
-  const {ui,defaults}=compile(source)
-  assert(Object.keys(defaults).length,file+' needs reusable parameters')
-  templates[id]=source
-  catalog.push('- '+ui.p.title+' '+JSON.stringify({use:id,params:defaults}))
+for(const {id,title} of buildCatalog()) {
+  templates[id]=read('../intelligent-ui/basic/'+id+'.jsx')
+  catalog.push('- '+title+' '+id)
 }
 for(const name of JSON.parse(read('../orca-plugin.json')).contributes.settings.find(s=>s.key==='sample').enum) {
   demos[name]=read('../examples/'+name+'.jsx')

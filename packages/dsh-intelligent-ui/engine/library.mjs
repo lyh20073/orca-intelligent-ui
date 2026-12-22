@@ -74,36 +74,62 @@ export function load(id) {
 export function reuse(id,params,trackerPreferences) {
   return render(load(id),params,trackerPreferences)
 }
-export function list(query='',limit=64,tier,trackerPreferences) {
+let index
+export function list(query='',limit=64,tier,trackerPreferences,category) {
   assert(!tier || tier==='basic' || tier==='advanced','Unknown tier')
-  const matches=[]
-  const personal=new Set(entries())
-  for(const root of [basic,dir]) for(const id of root===basic?entries(basic):personal) {
-    try {
-      const source=read(id,root)
-      if(root===dir && original(id,source)) continue
-      let use=id
-      if(root===basic && personal.has(id)) {
-        use='basic:'+id
-        try {
-          if(normalize(source)===normalize(read(id,dir))) {
-            personal.delete(id)
-            use=id
-          }
-        } catch { /* Invalid local files must not hide the bundled version. */ }
-      }
-      const group=root===basic?'basic':'advanced'
-      if(tier && group!==tier) continue
+  assert(!category || ['general','tracking','workspace'].includes(category),'Unknown category')
+  index??=JSON.parse(readFileSync(new URL('./catalog.json',import.meta.url),'utf8'))
+  const matches=[],personal=new Set(entries())
+  const key=query.toLowerCase()
+  const bundled=key.startsWith('basic:')
+  function add(tier,title,use,params,group,words=''){
+    if([use,title,...Object.keys(params),words].some(s=>s.toLowerCase().includes(key)))
+      matches.push({tier,title,category:group,example:{use,params:structuredClone(params)}})
+  }
+  for(const row of index){
+    const {id,title,params,requires}=row
+    let use=bundled?'basic:'+id:id
+    if(personal.has(id)&&!bundled){
+      use='basic:'+id
+      try{
+        if(normalize(read(id,basic))===normalize(read(id,dir))){
+          personal.delete(id)
+          use=id
+        }
+      }catch{ /* Invalid local files must not hide the bundled version. */ }
+    }
+    if(tier==='advanced'||category&&category!==row.category||requires.some(k=>[false,null].includes(trackerPreferences?.[k])))continue
+    add('basic',title,use,params,row.category,row.keywords)
+  }
+  if(tier!=='basic'&&!category&&!bundled)for(const id of personal){
+    try{
+      const source=read(id,dir)
+      if(original(id,source))continue
       const {ui,defaults}=compile(source,{},false,undefined,undefined,trackerPreferences)
-      const title=ui.p.title
-      if ([id,title,...Object.keys(defaults),...(root===basic?[keywords[id]??'']:[])].some(s=>s.toLowerCase().includes(query.toLowerCase())))
-        matches.push({tier:group,title,example:{use,params:defaults}})
-    } catch(error) {
+      add('advanced',ui.p.title,id,defaults)
+    }catch(error){
       if(error.code!=='TRACKER_PREFERENCE')console.error('Skipped invalid component',JSON.stringify(id))
     }
   }
-  if (matches.length>limit) console.error('Showing '+limit+' of '+matches.length+'. Narrow the search with --list keyword.')
+  if(matches.length>limit)console.error('Showing '+limit+' of '+matches.length+'. Narrow the search with --list keyword.')
   return matches.slice(0,limit)
+}
+
+export function search({query='',tier,category,full=!!query.trim()}={},preferences){
+  const items=list(query.trim(),Infinity,tier,preferences,category)
+  const exact=items.find(x=>x.example.use===query.trim())
+  return (exact?[exact]:items).map(({tier,title,example})=>full?{tier,title,example}:{tier,title,use:example.use})
+}
+export function listArgs(args,preferences){
+  const positional=[]
+  let category,full
+  for(let i=0;i<args.length;i++){
+    if(args[i]==='--full')full=true
+    else if(args[i]==='--category'){category=args[++i];assert(category,'Expected category')}
+    else positional.push(args[i])
+  }
+  assert(positional.length<=2,'Expected --list [keyword] [basic|advanced] [--category general|tracking|workspace] [--full]')
+  return search({query:positional[0],tier:positional[1],category,full},preferences)
 }
 export function save(id,source,trackerPreferences) {
   const file=pathFor(id)

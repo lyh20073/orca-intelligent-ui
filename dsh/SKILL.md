@@ -44,6 +44,8 @@ Use Checklist for independent local checks, Tabs for browsing, Comparison for tw
 </UI>
 ```
 
+已知模板可直接调用。参数不明用 node "{{library}}" --list ID 查看示例，--category general、tracking 或 workspace 筛选目录，--full 查看完整参数。
+
 ## 基础组件
 
 省略 params 即用默认值。interval-relation 共 12 格，width 为 1–11 的整数，step 为 0 到 12-width 的整数，unit 为单位。ratio-product 的 start 为 0–100 的整数。数据或语义不匹配时再查进阶区或画新图。

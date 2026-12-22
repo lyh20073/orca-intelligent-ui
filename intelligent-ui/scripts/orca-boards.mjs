@@ -654,11 +654,11 @@ export function task(t){
     outcome:review&&!reviewNeeded?'Review · 待核实审核对象':kansoOutcomeMap[t.status],owner:'',next:t.status==='done'?'':next,
     evidence:'Kanso · '+clean(t.ref,32),at:t.updatedAt,priority:kansoPriorityMap[t.priority]||0}
 }
-async function fetchBotItems(bot,runCli=cli){
+async function fetchBotItems(bot,runCli,flags){
   const selector=safeArg(bot.id,128)?bot.id:safeArg(bot.name,128)?bot.name:null
   if(!selector)return {ok:false,partial:false,items:[],truncated:false,unavailable:false,unsupported:false}
   const items=[],seenCursors=new Set()
-  let cursor=null,truncated=false,pages=0,succeeded=false,useLimit=true
+  let cursor=null,truncated=false,pages=0,succeeded=false,useLimit=flags.limit
   while(pages<MAX_ITEM_PAGES){
     pages++
     const buildArgs=withLimit=>['bot','item','list',...flagArgs('bot',selector),...(withLimit?['--limit','100']:[]),...(cursor?flagArgs('cursor',cursor):[])]
@@ -666,6 +666,7 @@ async function fetchBotItems(bot,runCli=cli){
     try{page=unwrapItemPage(await runCli(...buildArgs(useLimit)))}
     catch(err){
       if(useLimit&&pages===1&&limitFlagUnsupported(err)){
+        flags.limit=false
         useLimit=false
         try{page=unwrapItemPage(await runCli(...buildArgs(false)))}
         catch(retryErr){
@@ -699,12 +700,13 @@ function authoritativeOwnerMatches(rawItem,expectedBot,botById){
 async function collectBotItems(targets,runCli,{rows,botById,displayNames,failed,coverage}){
   let orcaItemsSource=false,orcaItemsUnsupported=false,orcaAnyFailed=false
   const results=new Array(targets.length)
+  const flags={limit:true} // Older CLIs reject --limit for all bots in this scan.
   let cliDown=false,anyOk=false,nextIndex=0
   const worker=async()=>{
     while(true){
       const idx=nextIndex++
       if(idx>=targets.length||cliDown)return
-      const res=await fetchBotItems(targets[idx],runCli)
+      const res=await fetchBotItems(targets[idx],runCli,flags)
       results[idx]=res
       if(res.ok||res.partial)anyOk=true
       else if(res.unavailable&&!anyOk)cliDown=true
@@ -799,7 +801,7 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
     else failed.push('Session')
   }
   let botListValid=false,invalidBots=0
-  const bots=[]
+  const botById=new Map()
   if(botListRes?.ok){
     if(!Array.isArray(botListRes.value)&&Array.isArray(botListRes.value.bots)){
       botListValid=true
@@ -807,7 +809,7 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
         if(!entry||typeof entry!=='object'||Array.isArray(entry)){invalidBots++;continue}
         if(!local(entry))continue
         if(!localBot(entry)){invalidBots++;continue}
-        bots.push(entry)
+        if(!botById.has(entry.id))botById.set(entry.id,entry)
       }
       if(invalidBots)failed.push('Bots (invalid × '+invalidBots+')')
     }else{
@@ -815,7 +817,7 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
     }
   }
   const ws=(trees?.worktrees??[]).filter(local)
-  const botById=new Map(bots.map(b=>[b.id,b]))
+  const bots=[...botById.values()]
   const displayNames=botDisplayNames(bots)
   const places=uniq(current?.places?.filter(local).map(x=>x.worktreeId)??[])
   assert(places.length<=1,'Ambiguous workspace. Use --workspace')
@@ -831,7 +833,7 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
   }
   let bot
   if(opts.bot&&botListValid){
-    const byId=bots.find(x=>x.id===opts.bot)
+    const byId=botById.get(opts.bot)
     if(byId){
       bot=byId
     }else{

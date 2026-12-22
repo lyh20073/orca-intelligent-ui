@@ -32,3 +32,14 @@ export function splitReply(text) {
   parts.push(text.slice(start))
   return parts
 }
+
+export function diagnostic(error,figure){
+  const message=error.path?'Local file unavailable':error.message.split('\n')[0].slice(0,300)
+  const where=/^Line (\d+) <([\w-]+)>/.exec(message)
+  const line=where?Number(where[1]):error.loc?.line
+  const code=error.code==='TRACKER_PREFERENCE'?error.code:error.path?'FILE':error instanceof SyntaxError?'SYNTAX':where?'COMPONENT':'INPUT'
+  const hint=code==='TRACKER_PREFERENCE'?'Check enabled trackers or use a list.':
+    code==='SYNTAX'?'Check JSX or JSON syntax.':where?'Check the component attributes in references/jsx.md.':
+    'Check the input, template ID and chat directory.'
+  return {code,figure,line,component:where?.[2],message,hint}
+}

@@ -71,6 +71,10 @@ test('Orca tracker preferences persist and reach CLI, an active MCP, and sidebar
   await rpc(extension())
   const catalog=['tools/call',{name:'visual_list',arguments:{}}]
   assert.equal(JSON.parse((await rpc(catalog)).content[0].text).length,34)
+  const lookup=async args=>JSON.parse((await rpc(['tools/call',{name:'visual_list',arguments:args}])).content[0].text)
+  assert.equal((await lookup({category:'general'})).length,18)
+  assert.equal((await lookup({category:'tracking',full:true}))[0].example.use,'task-tracker')
+  assert.equal((await lookup({query:'basic:checklist'}))[0].example.use,'basic:checklist')
   const check=`
     import assert from 'node:assert/strict'
     import {mkdirSync,writeFileSync,readFileSync,readdirSync,rmdirSync} from 'node:fs'
@@ -123,6 +127,14 @@ test('Orca tracker preferences persist and reach CLI, an active MCP, and sidebar
   const batch=execute(renderer,['--reply'],reply)
   assert.equal(batch.status,1)
   assert.match(batch.stderr,/Figure 2: .*Team task tracker is disabled/)
+  const bad='<UI title="Oops"><Band unknown="x"/></UI>'
+  const invalidBatch=execute(renderer,['--reply','--compact','--json-errors'],reply.replace(team,bad))
+  assert.equal(invalidBatch.status,1)
+  const detail=JSON.parse(invalidBatch.stderr)
+  assert.equal(detail.figure,2)
+  assert.equal(detail.line,1)
+  assert.equal(detail.component,'Band')
+  assert.equal((await rpc(render(bad))).structuredContent.error.code,'COMPONENT')
   assert.deepEqual(readdirSync(dir),previous)
   mkdirSync(join(settings,'components'))
   writeFileSync(join(settings,'components','team-tracker.jsx'),'<UI title={title}><Param name="title" value="Personal"/><Text>Local</Text></UI>')

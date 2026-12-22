@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - run: node plugin/build.mjs
-      - run: git diff --exit-code -- plugin/panel.html
+      - run: git diff --exit-code -- plugin/panel.html intelligent-ui/engine/catalog.json
       - run: npm test
       - run: git diff --no-index --exit-code packages/dsh-intelligent-ui dist/dsh-intelligent-ui
       - if: runner.os == 'Linux'

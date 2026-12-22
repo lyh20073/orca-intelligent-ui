@@ -21,12 +21,14 @@ export const files=[...Object.keys(legacy),
   guide+"/README.md",...intents.map(f=>guide+"/intents/"+f),
   ...checkupDocs.map(f=>checkup+"/"+f),
   ...readdirSync(join(source,'basic')).filter(f=>/^[a-z][a-z0-9-]{0,47}\.jsx$/.test(f)).sort().map(f=>'basic/'+f),
-  'package.json','package-lock.json','references/jsx.md','references/jsx.en.md','references/reply.md',
+  'package.json','package-lock.json','references/jsx.md','references/jsx.en.md','references/reply.md','references/boards.md','references/legacy.md','engine/catalog.json',
   ...['compiler.mjs','export.mjs','runtime.mjs','expressions.mjs','plot.mjs','relations.mjs','library.mjs','theme.css'].map(f=>'engine/'+f),
   'scripts/mcp.mjs','scripts/mcp-app.mjs','scripts/chat-download.mjs','scripts/orca-boards.mjs','scripts/orca-preferences.mjs','engine/reply.mjs',...['acorn.cjs','jsx.cjs','xhtml.cjs','LICENSE-acorn','LICENSE-jsx'].map(f=>'vendor/'+f)]
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex')
 // Fingerprints include the bundled parsers. Do not trust a version number alone.
 export const releases={
+  '4.10.0':'2cf372ab24b0e2da125dc649be121eb8c29f953e7bd652966845d2cbd79de85c',
+  '4.10.0-rc.1':'5529fbc6ff82bafd59b86835cd519bebf9e2814ee97657cb0416a0ad7f1711ac',
   '4.9.0':'cc9513fdff346667751ed87b324d6e325d56fa0c6aa5167c8626424c47dc626f',
   '4.9.0-rc.1':'76278df9a715ea441bf400bcbddf99829e29f655414c8b291c5264af17af9e0b',
   '4.8.1':'c54823bf5055ac27de590cf4da10a391b9c79221ce7838d605359d5d7effdbec',

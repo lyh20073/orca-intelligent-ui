@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os'
 import {execFileSync} from 'node:child_process'
 import {compile} from '../intelligent-ui/engine/compiler.mjs'
 import {newer} from '../plugin/updates.mjs'
-import {task,orcaItem,itemLink,unwrapItemPage,view,aggregate} from '../intelligent-ui/scripts/orca-boards.mjs'
+import {scan,task,orcaItem,itemLink,unwrapItemPage,view,aggregate} from '../intelligent-ui/scripts/orca-boards.mjs'
 
 // Old releases have their own file lists. Read the original blobs without line-ending conversion.
 function seedFromGit(ref,destDir){
@@ -2127,8 +2127,10 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     assert.equal(newer(manifestPkg.version,'4.8.1-rc.4'),true,'Automatic upgrade recognizes candidate newer than 4.8.1-rc.4')
     assert.equal(newer(manifestPkg.version,'4.8.1-rc.5'),true,'Automatic upgrade recognizes candidate newer than 4.8.1-rc.5')
     assert.equal(newer(manifestPkg.version,'4.8.1-rc.6'),true,'Automatic upgrade recognizes candidate newer than 4.8.1-rc.6')
+    assert(newer(manifestPkg.version,'4.10.0-rc.1'))
+    assert(newer(manifestPkg.version,'4.9.0'))
     assert(newer(manifestPkg.version,'4.8.1'))
-    assert.equal(newer('4.10.0',manifestPkg.version),true,'Next minor release is newer than candidate')
+    assert.equal(newer('4.11.0',manifestPkg.version),true,'Next minor release is newer than candidate')
     assert.equal(newer('4.8.0',manifestPkg.version),false,'Candidate does not downgrade to 4.8.0')
     const h=f=>createHash('sha256').update(readFileSync(join('intelligent-ui',f))).digest('hex')
     const liveManifest=Object.fromEntries(deployFiles.map(f=>[f,h(f)]))
@@ -2143,7 +2145,7 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     assert(deploySrc.includes("'4.8.0':'599cfc4291efc8d65ebc0637fc666c47e6f35642cb9fb7d454f27de45ca29823'"),'Published 4.8.0 fingerprint preserved')
   })
 
-  for(const [ref,ver] of [['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
+  for(const [ref,ver] of [['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
     await t.test('legacy upgrade and restore from '+ver+' ('+ref+')',st=>{
       const home=mkdtempSync(join(tmpdir(),'boards-upgrade-'+ver+'-'))
       st.after(()=>rmSync(home,{recursive:true,force:true}))
@@ -2187,4 +2189,46 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     writeFileSync(join(tamperHome,'.agents','skills','intelligent-ui','SKILL.md'),readFileSync(join('intelligent-ui','SKILL.md'),'utf8')+'\n<!-- tampered -->\n')
     assert.throws(()=>deploy(tamperHome,'--upgrade'),/Different installed files/)
   })
+})
+
+test('one item page per unique local bot per scan',async()=>{
+  const calls=[]
+  const bot={id:'test-bot',name:'Test'}
+  const runCli=async(...args)=>{
+    calls.push(args.join(' '))
+    if(args[0]==='agent')return {agents:[]}
+    if(args[0]==='worktree')return {worktrees:[]}
+    if(args[1]==='chats')return {chats:[]}
+    if(args[1]==='list')return {bots:[bot,bot]}
+    if(args[1]==='item')return {items:[]}
+    throw Error('unexpected')
+  }
+  for(const mode of ['overview','scope']){
+    calls.length=0
+    await scan(mode,{'no-save':true,...(mode==='scope'?{bot:bot.id}:{})},{orca:true,kanso:false,save:false},{runCli})
+    assert.equal(calls.filter(x=>x.startsWith('bot item')).length,1)
+    assert.equal(calls.length,4)
+    assert.equal(new Set(calls).size,calls.length)
+  }
+})
+
+test('older CLI flags are probed only by the first concurrent group, then rechecked on refresh',async()=>{
+  let legacy=true
+  for(const expected of [4,8]){
+    let probes=0,loaded=0
+    await scan('overview',{'no-save':true},{orca:true,kanso:false,save:false},{runCli:async(...args)=>{
+      if(args[0]==='agent')return {agents:[]}
+      if(args[0]==='worktree')return {worktrees:[]}
+      if(args[1]==='list')return {bots:Array.from({length:8},(_,i)=>({id:'test-'+i}))}
+      if(args.includes('--limit')){
+        probes++
+        if(legacy)throw Error('Unknown flag --limit')
+      }
+      loaded++
+      return {items:[]}
+    }})
+    assert.equal(loaded,8)
+    assert.equal(probes,expected)
+    legacy=false
+  }
 })

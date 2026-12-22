@@ -1,5 +1,5 @@
 import {exportTools} from '../engine/export.mjs'
-import {splitReply} from '../engine/reply.mjs'
+import {splitReply,diagnostic} from '../engine/reply.mjs'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
@@ -113,26 +113,34 @@ function blocks(items, depth = 0) {
 }
 
 const {values:trackerPreferences,error:trackerPreferencesError}=(await import('./orca-preferences.mjs')).readPreferences()
-if (trackerPreferencesError)console.error(trackerPreferencesError)
+const jsonErrors=process.argv.includes('--json-errors')
+if (trackerPreferencesError&&!jsonErrors)console.error(trackerPreferencesError)
 const cliArgs=[]
 let langOverride=null
-for(let i=2;i<process.argv.length;i++){
-  if(process.argv[i]==='--lang'){
-    const next=process.argv[++i]
-    assert(next==='en'||next==='zh','Expected --lang en or zh')
-    langOverride=next==='en'
-    continue
+try{
+  for(let i=2;i<process.argv.length;i++){
+    if(process.argv[i]==='--json-errors')continue
+    if(process.argv[i]==='--lang'){
+      const next=process.argv[++i]
+      assert(next==='en'||next==='zh','Expected --lang en or zh')
+      langOverride=next==='en'
+      continue
+    }
+    cliArgs.push(process.argv[i])
   }
-  cliArgs.push(process.argv[i])
+  if (cliArgs[0]==='--list' || cliArgs[0]==='--save') {
+    const {listArgs,save}=await import('../engine/library.mjs')
+    if (cliArgs[0]==='--list') console.log(JSON.stringify(listArgs(cliArgs.slice(1),trackerPreferences)))
+    else {
+      assert(cliArgs[1] && cliArgs.length<=3,'Use --save id [generic.jsx]')
+      console.log(JSON.stringify(save(cliArgs[1],readFileSync(cliArgs[2]??0,'utf8'),trackerPreferences)))
+    }
+  } else await generate()
+}catch(error){
+  const detail=diagnostic(error,error.figure)
+  console.error(jsonErrors?JSON.stringify(detail):(detail.figure?'Figure '+detail.figure+': ':'')+error.message)
+  process.exitCode=1
 }
-if (cliArgs[0]==='--list' || cliArgs[0]==='--save') {
-  const {list,save}=await import('../engine/library.mjs')
-  if (cliArgs[0]==='--list') console.log(JSON.stringify(list(cliArgs[1],undefined,cliArgs[2],trackerPreferences)))
-  else {
-    assert(cliArgs[1] && cliArgs.length<=3,'Use --save id [generic.jsx]')
-    console.log(JSON.stringify(save(cliArgs[1],readFileSync(cliArgs[2]??0,'utf8'),trackerPreferences)))
-  }
-} else await generate()
 
 // Orca rejects quoted attributes with backslashes, control characters or titles over 120 UTF-16 units.
 function visualTitle(title) {
@@ -197,13 +205,15 @@ async function generate() {
   const pages=[]
   for (let i=1;i<parts.length;i+=2) {
     let page
-    try{page=await compilePage(parts[i])}
+    try{
+      page=await compilePage(parts[i])
+      assert(Buffer.byteLength(page.html) < 512000, 'Visual too large. Use fewer points.')
+    }
     catch(error){
-      if(reply && error.code==='TRACKER_PREFERENCE')throw Error('Figure '+((i+1)/2)+': '+error.message)
+      if(reply)error.figure=(i+1)/2
       throw error
     }
     const {html,title}=page
-    assert(Buffer.byteLength(html) < 512000, 'Visual too large. Use fewer points.')
     const file='ui-'+randomUUID()+'.html'
     pages.push({file,html})
     parts[i]=standalone ? file : `::orca-visual{file="${file}" title="${visualTitle(title)}"}`

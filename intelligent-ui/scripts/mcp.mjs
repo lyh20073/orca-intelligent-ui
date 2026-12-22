@@ -1,9 +1,10 @@
+import {diagnostic} from '../engine/reply.mjs'
 import {createInterface} from 'node:readline'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {lstatSync} from 'node:fs'
 import {isAbsolute} from 'node:path'
-import {list,load} from '../engine/library.mjs'
+import {search,load} from '../engine/library.mjs'
 import {compile} from '../engine/compiler.mjs'
 import {readPreferences} from './orca-preferences.mjs'
 import {downloadsEnabled} from './chat-download.mjs'
@@ -24,8 +25,8 @@ function supportsApp(params){
 }
 const versions=['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 const tools=[
-  {name:'visual_list', description:'List templates. Include query for matching parameter examples.',
-   inputSchema:{type:'object',properties:{query:{type:'string'}},additionalProperties:false}},
+  {name:'visual_list', description:'List templates by category. Use an exact ID for parameters or full=true for all examples.',
+   inputSchema:{type:'object',properties:{query:{type:'string'},full:{type:'boolean'},category:{type:'string',enum:['general','tracking','workspace']}},additionalProperties:false}},
   {name:'visual_render',description:'Render one inline figure per call. Repeat for distinct topics in the same reply. Copy the returned ::orca-visual directive exactly once on its own line beside the explanation. This is not a native card.',
    inputSchema:{type:'object',properties:{source:{type:'string',description:'Restricted <UI title="...">...</UI> or {"use":"id","params":{}}. Include visible legends.'}},required:['source'],additionalProperties:false}}
 ]
@@ -78,12 +79,13 @@ function nativePage(src,preferences){
 function call(name,args={}) {
   if(!active())throw Error('No active Orca chat')
   if(!args || typeof args!=='object' || Array.isArray(args)) throw Error('Invalid arguments')
-  if(name==='visual_list' && Object.keys(args).every(k=>k==='query') && typeof (args.query??'')==='string'){
+  if(name==='visual_list' && Object.keys(args).every(k=>['query','full','category'].includes(k)) && (args.query===undefined||typeof args.query==='string') &&
+    (args.category===undefined||['general','tracking','workspace'].includes(args.category)) && (args.full===undefined||typeof args.full==='boolean')){
     const query=args.query?.trim()??''
     const {values,error}=readPreferences()
-    const items=list(query,undefined,undefined,values)
+    const items=search({...args,query},values)
     if(error)console.error(error)
-    return JSON.stringify(query?items:items.map(({tier,title,example})=>({tier,title,use:example.use})))
+    return JSON.stringify(items)
   }
   if(name!=='visual_render' || Object.keys(args).length!==1 || typeof args.source!=='string') throw Error('Invalid tool call')
   const src=args.source.trim()
@@ -97,13 +99,16 @@ function call(name,args={}) {
   }
   try {
     const fence='\x60\x60\x60'
-    const out=execFileSync(process.execPath,[renderer,'--reply'],{
+    const out=execFileSync(process.execPath,[renderer,'--reply','--json-errors'],{
       input:fence+'ui\n'+src+'\n'+fence,encoding:'utf8',stdio:'pipe',windowsHide:true,timeout:10000
     }).trim()
     if(/^::orca-visual\{file="ui-[a-f0-9-]+\.html" title="[^"\\\x00-\x1f\x7f]{1,120}"\}$/.test(out)) return out
   } catch(error) {
-    const hint=String(error.stderr??'').match(/^Error: ((?:Figure \d+: )?Line \d+ <[A-Za-z]+> [^\r\n]+)/m)
-    if(hint)throw Error(hint[1].slice(0,512))
+    const last=String(error.stderr??'').trim().split('\n').at(-1)
+    if(last.startsWith('{')){
+      const detail=JSON.parse(last)
+      throw Object.assign(Error(detail.message),{detail})
+    }
   }
   throw Error('Render failed. Check JSX, parameters and chat access. Use render.mjs for local diagnostics.')
 }
@@ -136,7 +141,10 @@ function handle(req) {
       const value=call(params.name,params.arguments)
       result=typeof value==='string'?{content:[{type:'text',text:value}]}:value
     }
-    catch(e) { result={isError:true,content:[{type:'text',text:e.message.slice(0,512)}]} }
+    catch(e) {
+      const detail=e.detail??diagnostic(e,params.name==='visual_render'?1:undefined)
+      result={isError:true,structuredContent:{error:detail},content:[{type:'text',text:detail.message}]}
+    }
   } else return fail(-32601,'Method not found')
   return {jsonrpc:'2.0',id,result}
 }
