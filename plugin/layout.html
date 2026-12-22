@@ -91,7 +91,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 #preferences{margin:0}
 #preferences>h3{margin-top:20px;color:var(--accent)}
 #preferences input[role=switch]:checked{background:var(--chart-1)}
-#help,#recovery,#backHelp{margin:14px 0}
+#help,#auditSection,#recovery,#backHelp{margin:14px 0}
 #status:empty{display:none}
 #status,#warning{margin:6px 14px}
 #boardTopBox{background:var(--surface);border-radius:10px;padding:0 10px;margin:4px 0;font-size:11.5px}#boardTopBox[open]{padding-bottom:6px}#boardTopBox>summary{padding:6px 0;font-size:12px;font-weight:600;color:var(--sub);cursor:pointer}#boardTop{padding:0;margin:0;list-style:none}
@@ -100,6 +100,19 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 #deleteScope{margin-left:auto;color:var(--sub)}
 .t-id input[type=checkbox]{display:block;width:17px;height:17px;margin:0 0 4px;accent-color:var(--chart-1);cursor:pointer}
 .t-id input:disabled{cursor:default}
+
+.auditGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0}
+.auditGrid button{border-radius:9px;text-align:left;padding:10px;white-space:normal}
+.auditGrid button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--wash)}
+.auditBox{border:1px solid var(--rule);border-radius:10px;padding:12px;margin:8px 0}
+.auditBox p{margin:4px 0 12px;white-space:pre-wrap;line-height:1.6}
+#auditPage,.traceDialog{overflow-wrap:anywhere;font-size:13px}
+.traceDialog{color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:14px;max-height:85vh;width:min(92vw,520px);box-sizing:border-box}
+.traceDialog::backdrop{background:#0007}
+.traceDialog .row{justify-content:space-between;position:sticky;top:-14px;background:var(--bg);padding:8px 0}
+.traceActions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.traceActions b{width:100%;margin-top:6px}
+.traceActions button,.traceDialog button{font-size:12px;white-space:normal;padding:5px 9px}
 </style></head><body>
 <header id="brand"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><h1>Intelligent UI</h1><small id="time"></small><button id="reload"></button></header>
 <button id="warning" hidden></button>
@@ -124,7 +137,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <p id="tryResult" role="status"></p></details>
 <details id="setup"><summary id="setupTitle"></summary>
 <p id="note"></p><button id="install"></button><p id="next"></p></details>
-<div id="updates"><small>Intelligent UI v4.10.0</small>
+<div id="updates"><small>Intelligent UI v@@version@@</small>
 <div class="row"><h3 id="updateTitle"></h3><button id="checkVersion"></button></div>
 <p id="updateResult" role="status"></p><p id="updateChannel" hidden></p>
 <div id="updateRoutes"><button id="releaseNotes" hidden></button><button id="pluginDirectory" hidden></button><button id="manualZip" hidden></button><button id="diagnose" hidden></button><button id="copyRelease" hidden></button></div>
@@ -142,6 +155,10 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <h3 id="dataTitle"></h3><p id="dataHelp"></p>
 <h3 id="reuse"></h3><p id="importHelp"></p><p id="exportHelp"></p>
 <h3 id="trouble"></h3><p id="check"></p>
+</details>
+<details id="auditSection">
+<summary id="audit"></summary>
+<section id="auditPage"></section>
 </details>
 <details id="recovery">
 <summary id="recoverTitle"></summary>
@@ -215,7 +232,7 @@ const $=id=>document.getElementById(id)
 let zh=orca.locale?.startsWith('zh')
 const t=(en,cn)=>zh?cn:en
 const labels={
-  scopes:['Scopes','分项'],overview:['Overview','总览'],boardsLabel:['Task boards · local','任务看板 · 本机'],
+  audit:['Workspace diagnosis','工作区诊断'],scopes:['Scopes','分项'],overview:['Overview','总览'],boardsLabel:['Task boards · local','任务看板 · 本机'],
   tasksText:['Tasks','任务'],learnText:['Help','帮助'],gearText:['Settings','设置'],guideTitle:['Help','使用帮助'],
   maintenance:['Setup & maintenance','接入与维护'],themeLabel:['Theme','主题'],auto:['Auto','跟随'],light:['Light','浅色'],dark:['Dark','深色'],
   backHelp:['‹ Help','‹ 使用帮助'],usageTitle:['Usage','调用方式'],  back:['‹ Back','‹ 返回'],prefTitle:['Settings','设置'],languageLabel:['Language','语言'],
@@ -249,7 +266,7 @@ const labels={
   importHelp:['Personal → Import a template → Fill example → Save to Personal. Then ask the agent to show 80% using project-progress.','切到「个人」，打开「导入个人组件 → 填入示例 → 存入个人区」。再对 Agent 说「用 project-progress 显示 80% 的项目进度」。'],
   exportHelp:['Choose a local template, then Export template. Review defaults before sharing. Paste the full JSX into Import on the other device.','切到「个人」，从下拉框选本机组件，展开「导出组件」，复制源码或另存为文件。先检查默认值，分享时让对方粘贴完整 JSX 导入。'],
   trouble:['No figure?','聊天里没出现图？'],
-  check:['Refresh and check for Skill 4.10.0. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.10.0。检查内联显示开关，再到新聊天试用上面的提问。'],
+  check:['Refresh and check for Skill @@version@@. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill @@version@@。检查内联显示开关，再到新聊天试用上面的提问。'],
   recoverTitle:['Seeing UI code? Preview it here','聊天显示了代码？粘贴恢复预览'],
   recoverHelp:['Paste a complete <UI>…</UI> or Markdown with up to 8 ui blocks of JSX. Pasting previews locally. Switch figures below. No library save or chat edits.','粘贴完整的 <UI>…</UI>，或包含最多 8 段 ui 围栏 JSX 的 Markdown。粘贴后自动在本机预览，多图可在下方切换。不存入组件库，不改原消息。'],
   recover:['Preview','预览'],clear:['Clear preview','清除临时预览'],
@@ -307,7 +324,19 @@ function selectScreen(id){
   if(id==='gear')$('gear').removeAttribute('data-update')
 }
 $('gear').onclick=()=>selectScreen('gear')
-$('learn').onclick=()=>{selectScreen('learn');$('guide').hidden=false;$('library').hidden=true}
+function showHelp(task=''){
+  selectScreen('learn')
+  $('guide').hidden=false
+  $('library').hidden=true
+  subject=task
+  auditPanel()
+  $('auditSection').open=!!task
+  if(task){
+    $('audit').focus()
+    $('auditSection').scrollIntoView({block:'start'})
+  }
+}
+$('learn').onclick=()=>showHelp()
 $('backHelp').onclick=()=>$('learn').click()
 $('back').onclick=()=>$(prior).click()
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&screen==='gear')$('back').click()})
@@ -391,7 +420,7 @@ $('manualZip').onclick=run(async()=>{
   if(!$('manualZip').hidden)await orca.shell.openExternal(releasePage+'/download/v'+updateState.latest+'/Intelligent-UI-'+updateState.latest+'.zip')
 })
 $('diagnose').onclick=async()=>{
-  const report=['Intelligent UI 4.10.0',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
+  const report=['Intelligent UI @@version@@',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
   try{
     await navigator.clipboard.writeText(report)
     $('updateFeedback').textContent=t('Diagnostics copied.','已复制诊断信息。')
@@ -480,11 +509,161 @@ async function preview(previous){
 const isBoard=()=>['scopes','overview'].includes(group)
 let boardKey,project='',part=0,archived=false,cached=false,attention=false,lastBoard
 const observer=new MutationObserver(addChecks)
+function add(parent,tag,text,cls){
+  const el=document.createElement(tag)
+  if(cls)el.className=cls
+  if(text)el.textContent=text
+  parent.append(el)
+  return el
+}
+function action(parent,text,fn){
+  const btn=add(parent,'button',text)
+  btn.type='button'
+  btn.onclick=run(async()=>{
+    btn.disabled=true
+    try{await fn()}finally{btn.disabled=false}
+  })
+  return btn
+}
+const topics=[
+  ['Ignored rules','规则未生效','Which instructions were available when this work was done? Compare them with what actually happened.','对照执行时可用的指令和实际行为，哪些规则没有生效？'],
+  ['Missed follow-up','没有跟进','Check the owner, trigger, delivery and pickup. Was the wait intentional?','核实负责人、唤醒条件、送达和接手记录。是主动等待还是遗漏了跟进？'],
+  ['Delegation','委派偏差','Compare the intended worker with the actual handoff and execution session.','对照预期执行者、实际交接记录和执行会话，哪里发生了偏差？'],
+  ['Delays','耗时瓶颈','Separate execution, queues, retries and approval waits. Account for overlapping work.','分开执行、排队、重试和审批等待，扣除并行时间的重复计算。'],
+  ['Review loops','反复审查','Compare the last two reviews by revision, requirement and evidence. What recurred?','按版本、要求和证据对照最近两次审查，区分重复缺陷和新增要求。'],
+  ['Token usage','用量与成本','Deduplicate executions and compare measured token use, caching and retries on equivalent work.','按实际执行去重，对照等价任务的真实 Token、缓存和重试记录。']
+]
+let subject='',topic=0
+function auditPanel(){
+  const root=$('auditPage')
+  root.replaceChildren()
+  add(root,'p',t('Choose a question, then copy it to chat. No scan runs here.','选择问题后复制到聊天。此处不会启动扫描。'))
+  if(subject){
+    const row=add(root,'div',null,'traceActions')
+    add(row,'span',subject)
+    action(row,t('Clear task','清除任务'),()=>{subject='';auditPanel()})
+  }
+  const grid=add(root,'div',null,'auditGrid')
+  topics.forEach(([en,cn],i)=>{
+    const btn=action(grid,t(en,cn),()=>{topic=i;auditPanel();$('auditPage').querySelector('[aria-pressed=true]').focus()})
+    btn.setAttribute('aria-pressed',String(i===topic))
+  })
+  const box=add(root,'div',null,'auditBox')
+  const target=subject?JSON.stringify(subject):t('one recent example in this workspace','当前工作区最近一个相关案例')
+  const prompt=add(box,'p',t('Use Intelligent UI for a read-only workspace diagnosis of '+target+'. '+topics[topic][2]+' Separate evidence, hypotheses and unknowns. Suggest one reversible test. Do not modify anything or launch tasks.',
+    '请用 Intelligent UI 只读诊断'+target+'。'+topics[topic][3]+' 区分事实、推测和未知，给出一个可撤销的验证办法。不要修改数据或启动任务。'))
+  prompt.tabIndex=0
+  const result=add(box,'small')
+  result.setAttribute('role','status')
+  action(box,t('Copy prompt','复制提问'),()=>copyQuestion(prompt,result))
+}
+function traceActions(row,b,check,title){
+  const detail=row.querySelector('.t-detail')
+  if(!detail)return
+  const buttons=add(detail,'div',null,'traceActions')
+  buttons.setAttribute('data-no-export','')
+  action(buttons,t('Diagnose task','诊断此任务'),()=>{
+    showHelp([check.ref,title].filter(Boolean).join(' · '))
+  })
+  if(!['kanso','orca'].includes(check.source)||!b.traceEnabled?.[check.source])return
+  const slotNames={question:t('Question','原提问'),progress:t('Progress','进展'),proof:t('Evidence','验收依据')}
+  const date=x=>x?new Date(x).toLocaleString(zh?'zh-CN':'en',{hour12:false}):''
+  const target={task:check.task,key:b.key,team:group==='overview',cached,archived,...(b.rev?{rev:b.rev}:{})}
+  const area=document.createElement('div')
+  area.className='traceArea'
+  const feedback=document.createElement('small')
+  feedback.setAttribute('role','status')
+  const call=async(op,data={})=>{
+    feedback.textContent=t('Checking source…','正在核对来源…')
+    try{
+      const value=await request('trace',{...target,op,...data},{timeoutMs:25000})
+      if(!feedback.isConnected)throw Error('Closed')
+      feedback.textContent=''
+      return value
+    }catch{
+      feedback.textContent=t('Cannot verify. Refresh the board or check the local session link.','无法核实来源，请刷新看板或检查本机会话绑定。')
+      throw Error(feedback.textContent)
+    }
+  }
+  function display(parent,m){
+    if(m.promptIndex)add(parent,'b',t('Visible prompt #','可见提问 #')+m.promptIndex+' · ')
+    add(parent,'small',(m.role==='user'?t('User','用户'):t('Assistant','助手'))+' · '+date(m.time))
+    add(parent,'p',m.sample+(m.sample.length===160?'…':''))
+  }
+  async function load(){
+    const {chats,pins,rev,save}=await call('list')
+    area.replaceChildren()
+    if(!chats.length)add(area,'small',t('No verified local chat.','未找到可核实的本机对话。'))
+    else add(area,'small',t('Preview reads short excerpts locally. Bookmarks save references only.','预览仅在本机读取短摘录，标记只保存引用。'))
+    for(const pin of pins){
+      const bar=add(area,'div',null,'traceActions')
+      const target=add(area,'div')
+      const label=slotNames[pin.slot]+' · '+date(pin.time)
+      action(bar,label,async()=>{
+        if(target.childElementCount)return target.replaceChildren()
+        const {rows}=await call('view',pin)
+        display(target,rows[0])
+      }).disabled=!chats.some(c=>c.key===pin.chat)
+      if(save)action(bar,t('Unpin','移除标记'),async()=>{
+        await call('remove',{slot:pin.slot,pinRev:rev})
+        await load()
+      })
+    }
+    for(const [i,c] of chats.entries()){
+      const chat=c.key
+      const bar=add(area,'div',null,'traceActions')
+      add(bar,'b',(i+1)+' · '+c.agent+' '+date(c.at))
+      action(bar,t('Open chat','打开对话'),async()=>{
+        const r=await call('open',{chat})
+        feedback.textContent=r.floating?t('Requested floating chat','已请求打开浮窗'):t('Chat opened','已打开对话')
+      })
+      const history=add(area,'div')
+      async function preview(page){
+        const {rows}=await call('preview',{chat,page})
+        history.replaceChildren()
+        if(!rows.length)add(history,'small',t('No further messages','没有更多消息'))
+        for(const m of rows){
+          const card=add(history,'div',null,'auditBox')
+          display(card,m)
+          if(save){
+            const controls=add(card,'div',null,'traceActions')
+            for(const slot of [m.role==='user'?'question':'proof','progress']){
+              const replacing=pins.some(p=>p.slot===slot)
+              action(controls,(replacing?t('Replace ','替换'):t('Pin ','标记为'))+slotNames[slot],async()=>{
+                await call('pin',{slot,message:m.key,chat,page,pinRev:rev})
+                await load()
+              })
+            }
+          }
+        }
+        if(page)action(history,t('Newer','较新'),()=>preview(page-1))
+        if(rows.length===12)action(history,t('Older','更早'),()=>preview(page+1))
+      }
+      action(bar,t('Preview messages','预览消息'),()=>history.childElementCount?history.replaceChildren():preview(0))
+    }
+  }
+  action(buttons,t('Linked chats','关联对话'),async()=>{
+    const modal=add(document.body,'dialog',null,'traceDialog')
+    const heading=add(modal,'div',null,'row')
+    add(heading,'strong',t('Linked chats','关联对话'))
+    action(heading,t('Close','关闭'),()=>modal.close())
+    add(modal,'p',title)
+    modal.append(feedback,area)
+    modal.onclose=()=>{area.replaceChildren();feedback.textContent='';modal.remove()}
+    modal.showModal()
+    await load()
+  })
+}
+
 function addChecks(){
   for(const label of document.querySelectorAll('main .t-row .t-id:not(:has(input))')){
     const row=label.closest('.t-row'),b=lastBoard
     const check=b?.checks?.[row.dataset.id]
-    if(check)attachCheck(label,b,check,row.querySelector('.t-title').textContent)
+    if(check){
+      const title=row.querySelector('.t-title').textContent
+      attachCheck(label,b,check,title)
+      traceActions(row,b,check,title)
+    }
   }
 }
 function attachCheck(label,b,check,title){
@@ -576,6 +755,7 @@ async function showBoard(previous){
   for(const p of b.projects)filter.add(new Option(p,p))
   filter.value=project
   if(project&&!b.projects.includes(project)){project='';return showBoard()}
+  if(b.legacyProject)notes.push(t('Refresh to recover long project names','请刷新以恢复旧版长项目名'))
   if(b.newer)notes.push(t('Newer scopes available','分项有更新'))
   if(Date.now()-b.at>86400000)notes.push(t('Over 24 h old','已超过 24 小时'))
   if(b.partial)notes.push(t('Partial coverage','部分覆盖'))
@@ -714,6 +894,7 @@ async function show(next,target,previous,stay=false){
   observer.disconnect()
   group=next
   const {samples,items}=catalog
+  const tasks=isBoard()
   const library=group==='basic'||group==='advanced'
   const select=$('items')
   select.replaceChildren()
@@ -722,11 +903,11 @@ async function show(next,target,previous,stay=false){
   $('temporary').hidden=!temporary.length
   for(const [id,on] of Object.entries({scopes:group==='scopes',overview:group==='overview',caption:library,examples:group==='demo',temporary:group==='draft',basic:group==='basic',advanced:group==='advanced'}))
     $(id).setAttribute('aria-pressed',String(on))
-  $('views').hidden=!isBoard()
-  $('backHelp').hidden=library||isBoard()
-  if(isBoard())lastTask=group
+  $('views').hidden=!tasks
+  $('backHelp').hidden=library||tasks
+  if(tasks)lastTask=group
   if(library)lastTier=group
-  selectScreen(stay?screen:isBoard()?'tasks':library?'caption':'learn')
+  selectScreen(stay?screen:tasks?'tasks':library?'caption':'learn')
   for(const tier of ['basic','advanced']){
     const title=tier==='basic'?t('Basic','基础'):t('Personal','个人')
     $(tier).textContent=title+' · '+items.filter(i=>i.tier===tier).length
@@ -775,7 +956,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   first=await orca.settings.get('sample')
   if(n!==serial)return
   const {version,node}=catalog
-  const ready=version==='4.10.0'
+  const ready=version==='@@version@@'
   const nodeOK=Number(node?.match(/^v(\d+)/)?.[1])>=22
   $('readiness').textContent=(nodeOK?'✓ ':'⚠ ')+(node?'Node '+node:t('Node 22+ not found','未检测到 Node 22+'))+
     (!nodeOK && node?t(' (22+ required)','（需 22+）'):'')+(ready?' · ✓ Skill':' · ⚠ Skill')+t(' · Check inline visuals',' · 检查内联显示')
@@ -783,7 +964,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   $('warning').textContent=ready&&nodeOK?'':t('Check chat setup →','检查聊天接入 →')
   $('skill').textContent=version?'Skill '+version:t('Skill not installed','技能未安装')
   if(!version)$('help').open=true
-  $('setup').open=version!=='4.10.0'
+  $('setup').open=version!=='@@version@@'
   const guideOpen=!$('guide').hidden
   await show(next,target || (next==='basic'?'interval-relation':''),previous,screen==='gear'||(screen==='learn'&&next!=='draft'))
   if(guideOpen&&next!=='draft')$('learn').click()

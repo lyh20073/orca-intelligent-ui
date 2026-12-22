@@ -366,7 +366,7 @@ async function checkTrackerSettings(page,dir){
     window.orca={locale:'en',settings:{get:async key=>key==='language'?language:key==='theme'?theme:false,
       set:async(key,value)=>{if(key==='language')language=value;if(key==='theme')theme=value}},plugin:{request:async(name,data)=>{
       let value
-      if(name==='catalog')value={node:'v22.0.0',version:'4.10.0',samples:[],enumLabels:[],trackerPreferences:snapshot(),
+      if(name==='catalog')value={node:'v22.0.0',version:${JSON.stringify(JSON.parse(readFileSync('orca-plugin.json','utf8')).version)},samples:[],enumLabels:[],trackerPreferences:snapshot(),
         items:items.filter(item=>item.example.use==='team-tracker'?values.teamTaskTracker:item.example.use==='task-tracker'?values.singleTaskTracker:true)}
       if(name==='boards'&&Object.values(data).includes(undefined))throw Error('input: Invalid input')
       if(name==='boards')value={stamp:'a',scopes:[],errors:0,enabled:true}
@@ -441,8 +441,9 @@ async function checkTrackerSettings(page,dir){
   }
   const ready={stamp:'ready',key:'work',rev:'rev',scopes:[{key:'work',kind:'workspace',name:'Workspace',needs:1,at:Date.now()}],
     enabled:true,at:Date.now(),projects:['A','B'],meta:'A',top:['Next'],index:0,count:1,page:compile(load('team-tracker'))}
-  ready.checks=Object.fromEntries(ready.page.ui.children[0].p.tasks.map(t=>[t.id,{task:t.id,checked:false}]))
-  evalPage("const boardMock="+JSON.stringify(ready)+";orca.plugin.request=async(n,d)=>{if(n!=='boards')return orig(n,d);if(d.action==='complete')boardMock.checks[d.task].checked=d.value;return {ok:true,value:d.action==='stamp'?'ready':boardMock}}")
+  ready.traceEnabled={kanso:true}
+  ready.checks=Object.fromEntries(ready.page.ui.children[0].p.tasks.map(t=>[t.id,{task:t.id,checked:false,source:'kanso'}]))
+  evalPage("const boardMock="+JSON.stringify(ready)+";orca.plugin.request=async(n,d)=>{if(n==='trace')return {ok:true,value:d.op==='list'?{chats:[{key:'demo',agent:'codex'}],pins:[],rev:null,save:true}:{rows:[{role:'user',sample:'EXAMPLE',promptIndex:8}]}};if(n!=='boards')return orig(n,d);if(d.action==='complete')boardMock.checks[d.task].checked=d.value;return {ok:true,value:d.action==='stamp'?'ready':boardMock}}")
   for(const width of [320,360,480,800]){
     orca('viewport','--page',page,'--width',String(width),'--height','850','--scale','1')
     for(const tab of ['scopes','overview']){
@@ -457,8 +458,19 @@ async function checkTrackerSettings(page,dir){
     evalPage("document.getElementById('"+tab+"').click()")
     assert.equal(evalWait("document.querySelector('.t-id input')?.checked==="+checked),'passed')
   }
+  evalPage("document.querySelector('.t-row').open=true;document.querySelector('.t-row .traceActions button:last-child').click()")
+  assert.equal(evalWait("document.querySelector('.traceDialog .traceActions')?.textContent.includes('codex')"),'passed')
+  evalPage("document.querySelector('.traceDialog .traceActions button:last-child').click()")
+  assert.equal(evalWait("document.querySelector('.traceDialog .auditBox')?.textContent.includes('#8')"),'passed')
+  evalPage("document.querySelector('.traceDialog').close();document.querySelector('.t-row .traceActions button').click()")
+  assert.equal(evalWait("document.querySelectorAll('#views button').length===2 && document.querySelectorAll('#guide details[open] .auditGrid button').length===6 && document.querySelector('#auditPage').offsetHeight>0"),'passed')
+  evalPage("navigator.clipboard.writeText=async text=>{window.lastCopy=text};document.querySelector('.auditGrid button:last-child').click();document.querySelector('#auditPage .auditBox button').click()")
+  assert.equal(evalWait("window.lastCopy.includes('Token')&&window.lastCopy.includes('只读')"),'passed')
+  console.log('Task trace and diagnostic prompts passed')
   evalPage("document.getElementById('learn').click()")
   assert.equal(evalWait("document.querySelector('#examples').offsetHeight>0"),'passed')
+  evalPage("document.querySelector('#audit').click()")
+  assert.equal(evalWait("document.querySelector('#guide #auditPage').offsetHeight>0 && !document.querySelector('#auditPage .traceActions')"),'passed')
   console.log('Board panels 320/360/480/800 passed')
   orca('click','--page',page,'--selector','#caption')
   assert.equal(evalWait("document.querySelector('#board').hidden"),'passed')

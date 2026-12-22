@@ -15,9 +15,26 @@ const states=['needs_you','in_progress','waiting','planned','done','canceled']
 const clean=(x,n=90)=>String(x??'').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,n)
 const uniq=xs=>[...new Set(xs.filter(Boolean))]
 const defaults={save:true,kanso:true,orca:true}
+// Keep the full project identity for filters. Only the tracker label is bounded.
+function projectName(value){
+  if(value==null)return ''
+  assert(typeof value==='string'&&value.length<=1024&&!/[\x00-\x1f\x7f]/.test(value),'Invalid project name')
+  return value.trim()
+}
+const projectLabel=p=>p?.length>60?p.slice(0,40)+'…'+p.slice(-12)+' · '+hash(p).slice(0,4):p
 function path(key,dir){
-  assert(/^(overview|settings|completed|[0-9a-f]{64})$/.test(key),'Invalid board key')
+  assert(/^(overview|settings|completed|anchors|[0-9a-f]{64})$/.test(key),'Invalid board key')
   return join(dir,key+'.json')
+}
+function validateBoard(data){
+  assert(Array.isArray(data.rows)&&Number.isFinite(data.at)&&Array.isArray(data.failed)&&data.failed.every(x=>typeof x==='string')&&
+    Array.isArray(data.coverage)&&data.coverage.every(x=>typeof x==='string')&&(!data.bots||Array.isArray(data.bots)),'Invalid snapshot')
+  const seen=new Set()
+  for(const r of data.rows){
+    assert(typeof r?.id==='string'&&r.id.length&&!seen.has(r.id)&&states.includes(r.status)&&typeof r.title==='string'&&
+      (r.project==null||typeof r.project==='string')&&!r.local,'Invalid snapshot row')
+    seen.add(r.id)
+  }
 }
 function read(key,dir=root){
   const file=path(key,dir),info=lstatSync(file,{throwIfNoEntry:false})
@@ -25,6 +42,8 @@ function read(key,dir=root){
   assert(info.isFile()&&info.size<8*1024*1024,'Invalid board file')
   const data=JSON.parse(readFileSync(file,'utf8'))
   assert(data.key===key && data.schema===1 && typeof data.rev==='string','Invalid board revision')
+  if(key==='completed')assert(Array.isArray(data.ids)&&data.ids.every(x=>/^[a-f0-9]{64}$/.test(x)),'Invalid local marks')
+  else if(key!=='settings'&&key!=='anchors'&&data.deleted!==true)validateBoard(data)
   return data
 }
 function commit(key,data,rev,dir=root){
@@ -67,6 +86,23 @@ export function settings(change){
   commit('settings',{save:old.save,kanso:old.kanso,orca:old.orca,...changeSet},rev)
   return settings()
 }
+export function anchors(task,change){
+  const old=read('anchors')
+  const all=old?.tasks??{}
+  assert(/^[a-f0-9]{64}$/.test(task)&&typeof all==='object'&&!Array.isArray(all))
+  const current=all[task]??{}
+  if(change){
+    assert(settings().save,'Saving is disabled')
+    const {slot,value,rev}=change
+    assert(['question','progress','proof'].includes(slot))
+    if(value)current[slot]=value
+    else delete current[slot]
+    all[task]=current
+    commit('anchors',{tasks:all},rev)
+    return anchors(task)
+  }
+  return {current,rev:old?.rev??null}
+}
 function completion(){
   const data=read('completed')
   return {ids:new Set(data?.ids),rev:data?.rev??null}
@@ -74,7 +110,7 @@ function completion(){
 // Keep the source snapshot intact so undo always reveals the latest scan.
 function marked(b,ids){
   if(!ids.size||!b?.rows)return b
-  const rows=b.rows.map(r=>ids.has(hash(r.id))?
+  const rows=b.rows.map(r=>rank(r)<4&&ids.has(hash(r.id))?
     {...r,local:true,status:'done',outcome:'本机完成 · Local',next:''}:r)
   return {...b,rows:sort(rows)}
 }
@@ -84,6 +120,11 @@ export function boards({ids}=completion()){
     if(!/^(overview|[a-f0-9]{64})\.json$/.test(name))continue
     try{
       const b=marked(read(name.slice(0,-5)),ids)
+      if(b&&!b.deleted&&!b.fullProjects&&b.rows.some(r=>r.project?.length===60)){
+        // Earlier versions discarded suffixes. Never group ambiguous legacy labels.
+        b.rows=b.rows.map(r=>r.project?.length===60?{...r,project:''}:r)
+        b.failed.push('Project label may be truncated · refresh')
+      }
       if(b&&!b.deleted)list.push({...b,needs:b.rows.filter(r=>r.status==='needs_you').length})
     }catch{errors.push(name)}
   }
@@ -92,6 +133,7 @@ export function boards({ids}=completion()){
 }
 export function save(board,rev){
   assert(settings().save,'Saving is disabled')
+  validateBoard(board)
   const prior=read(board.key)
   if(prior?.at>board.at)throw Error('A newer result exists')
   const priorHasKanso=(prior?.rows??[]).some(r=>r.source==='kanso'||r.id?.startsWith('kanso:'))
@@ -350,7 +392,7 @@ export function view(b,{en=false,project='',part=0,attention=false}={}){
     const ownerEntry=rawOwner&&rosterByLower.get(rawOwner.toLowerCase())
     const owner=ownerEntry?ownerEntry.name:rawOwner
     const ownerKey=owner.toLowerCase()
-    const line=[id,r.status,r.title,outcome,owner,[ref,r.project].filter(Boolean).join(' · '),r.next,evidence,r.workers||''].map(esc).join('|')
+    const line=[id,r.status,r.title,outcome,owner,[ref,projectLabel(r.project)].filter(Boolean).join(' · '),r.next,evidence,r.workers||''].map(esc).join('|')
     if(lines.length>=200||bytes+line.length>35500||(ownerKey&&!nameKeys.has(ownerKey)&&names.length>=64))start()
     lines.push(line);bytes+=line.length+1
     if(ownerKey&&!nameKeys.has(ownerKey)){nameKeys.add(ownerKey);names.push(owner)}
@@ -410,7 +452,13 @@ export function panel({action,key,rev,archived,...opts}){
   const config=settings()
   let b=opts.team?list.find(x=>x.key==='overview'):scopes.find(x=>x.key===key)??scopes[0]
   if(opts.cached)b=cached(list,config)
-  const data={stamp,errors:errors.length,scopes:scopes.map(x=>({key:x.key,name:x.name,kind:x.kind,needs:x.needs,at:x.at})),enabled:config.save}
+  const data={stamp,traceEnabled:{kanso:config.kanso&&config.orca,orca:config.orca},errors:errors.length,scopes:scopes.map(x=>({key:x.key,name:x.name,kind:x.kind,needs:x.needs,at:x.at})),enabled:config.save}
+  if(action==='traceRow'){
+    assert(b&&b.key===key&&b.rev===rev,'Task changed. Reload the board.')
+    const row=b.rows.find(r=>hash(r.id)===opts.task)
+    assert(row,'Unknown task')
+    return row
+  }
   if(action==='complete'){
     const {task,value}=opts
     const row=b?.rows.find(r=>hash(r.id)===task)
@@ -428,13 +476,13 @@ export function panel({action,key,rev,archived,...opts}){
   for(const {id} of page.ui.children[0].p.tasks){
     const row=byId.get(id)
     if(!row)continue
-    checks[id]={task:hash(row.id),checked:row.status==='done',disabled:!row.local&&rank(row)>=4}
+    checks[id]={task:hash(row.id),source:row.source??(row.id.startsWith('kanso:')?'kanso':'input'),ref:row.ambiguousRef?'':row.ref,checked:row.status==='done',disabled:!row.local&&rank(row)>=4}
   }
   const sourceIncomplete=Boolean(b.sources&&(
     ['unavailable','partial','unsupported'].includes(b.sources.kanso)||
     ['unavailable','partial','unsupported'].includes(b.sources.orcaItems)
   ))
-  return {...data,...details,checks,completionRev:done.rev,page,key:b.key,rev:b.rev??null,at:b.at,partial:Boolean(b.failed.length||sourceIncomplete),
+  return {...data,...details,checks,completionRev:done.rev,page,key:b.key,rev:b.rev??null,at:b.at,partial:Boolean(b.failed.length||sourceIncomplete),legacyProject:b.failed.some(x=>x.startsWith('Project label')),
     newer:opts.team&&!opts.cached&&list.some(x=>x.key!=='overview'&&!x.archived&&x.at>b.at),
     projects:uniq(b.rows.map(x=>x.project)),prompt:b.prompt??''}
 }
@@ -453,7 +501,7 @@ function cached(list,config=settings(),{fallback=false}={}){
   if(rows.some(r=>r.owner))coverage.push('Saved bot pause state unverified')
   if(scopes.some(s=>s.failed?.length))coverage.push('Partial saved scopes')
   const failed=[...[...dups].sort((a,b)=>a-b).map(n=>'Orca items (duplicate #'+n+')')]
-  return {key:'overview',cached:true,at:Math.max(...scopes.map(x=>x.at)),rows,coverage,failed,bots:[]}
+  return {key:'overview',rev:hash(JSON.stringify(scopes.map(x=>x.rev).sort())),cached:true,at:Math.max(...scopes.map(x=>x.at)),rows,coverage,failed,bots:[]}
 }
 
 const MAX_ITEM_PAGES=20
@@ -650,7 +698,7 @@ export function task(t){
   const reviewNeeded=review&&asks.test(next||t.title)
   const status=review?(reviewNeeded?'needs_you':'waiting'):kansoStatusMap[t.status]
   assert(t.id&&t.title&&states.includes(status),'Invalid Kanso task')
-  return {id:'kanso:'+t.id,source:'kanso',status,title:clean(t.title),ref:clean(t.ref,32),project:typeof t.project==='string'?clean(t.project,60):'',
+  return {id:'kanso:'+t.id,source:'kanso',status,title:clean(t.title),ref:clean(t.ref,32),project:projectName(t.project),
     outcome:review&&!reviewNeeded?'Review · 待核实审核对象':kansoOutcomeMap[t.status],owner:'',next:t.status==='done'?'':next,
     evidence:'Kanso · '+clean(t.ref,32),at:t.updatedAt,priority:kansoPriorityMap[t.priority]||0}
 }
@@ -853,7 +901,11 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
   const botLabel=bot?(displayNames.get(bot.id)||bot.name||bot.id):rawBotTarget
   const name=clean(opts.project||opts.module||botLabel||w?.displayName||place?.workspace||target,72)
   const key=team?'overview':hash(JSON.stringify(['local',kind,target]))
-  const rev=opts['no-save']?null:read(key)?.rev??null
+  let rev=null
+  if(!opts['no-save']){
+    try{rev=read(key)?.rev??null}
+    catch{failed.push('Invalid snapshot · preview only')}
+  }
   const ids=uniq([...aliases(w),resolvedFolder])
   const prompt=team?'请重新扫描本机全局任务并更新总览':'请更新任务分项 '+kind+' '+JSON.stringify(bot?.id||target)
   const members=bots.map(b=>({name:displayNames.get(b.id)||clean(b.name||b.id,26),paused:b.paused===true}))
@@ -1013,7 +1065,7 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
       if(kRow&&kRef)kansoByRef.set(kRef,kansoByRef.has(kRef)?null:kRow)
     }
     const sourceProjectByRow=new Map([...rows.values()].map(r=>[r.id,r.project||'']))
-    const scopeProject=clean(opts.project,60)
+    const scopeProject=projectName(opts.project)
     const optText=(x,n)=>x===undefined||x===null?{ok:true,value:''}:typeof x==='string'?{ok:true,value:clean(x,n)}:{ok:false,value:''}
     const pending=[]
     const kansoProjectClaims=new Map()
@@ -1023,7 +1075,8 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
         states.includes(item.status)&&clean(item.title),'Invalid or duplicate supplied task')
       seen.add(item.id)
       const ref=clean(item.ref,32)
-      const projField=optText(item.project,60)
+      let projField
+      try{projField={ok:true,value:projectName(item.project)}}catch{projField={ok:false,value:''}}
       const itemSource=typeof item.source==='string'&&item.source.trim()?item.source.trim().toLowerCase():null
       const itemRefMatch=/^item:([1-9]\d{0,9})$/i.exec(ref)
       const itemRefNum=itemRefMatch?Number(itemRefMatch[1]):null
@@ -1150,7 +1203,7 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
       orcaItemsSource?(orcaAnyFailed?'partial':'ok'):
       orcaItemsUnsupported?'unsupported':'unavailable'
   }
-  const b={at,key,name,kind,prompt,coverage,failed,sources,rows:sort([...rows.values()]),bots:team?members:[]}
+  const b={fullProjects:true,at,key,name,kind,prompt,coverage,failed,sources,rows:sort([...rows.values()]),bots:team?members:[]}
   return {b,rev}
 }
 export async function main(argv=process.argv.slice(2),io={}){

@@ -70,7 +70,7 @@ export function exportTools(main,en){
         el.prepend(arrow)
       }
     }
-    copy.querySelectorAll('script,style,[hidden]').forEach(el=>el.remove())
+    copy.querySelectorAll('script,style,[hidden],[data-no-export]').forEach(el=>el.remove())
     if(main.querySelector('h2')?.clientHeight===1)copy.querySelector('h2').remove()
     copy.style.margin='0'
     copy.style.width=width+'px'

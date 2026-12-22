@@ -11,7 +11,8 @@ import {archive,list,load,save} from '../intelligent-ui/engine/library.mjs'
 import {configureDownloads} from '../intelligent-ui/scripts/chat-download.mjs'
 import {readPreferences,writePreferences} from '../intelligent-ui/scripts/orca-preferences.mjs'
 import {deploy} from '../deploy.mjs'
-import {newer,orcaUpdateHandler} from './updates.mjs'
+import {fileURLToPath} from 'node:url'
+import {cliPath,newer,orcaUpdateHandler} from './updates.mjs'
 
 const manifest=JSON.parse(readFileSync(new URL('../orca-plugin.json',import.meta.url),'utf8'))
 const {enum:samples,enumLabels}=manifest.contributes.settings.find(s=>s.key==='sample')
@@ -31,6 +32,17 @@ export default function activate(orca) {
     catch (e) {return {ok:false,error:e.message}}
   })
   handle('boards',panel)
+  handle('trace',async input=>{
+    if(process.env.ORCA_PAIRING_CODE||process.env.ORCA_ENVIRONMENT&&process.env.ORCA_ENVIRONMENT!=='local')throw Error('Only local boards are supported')
+    const exe=cliPath(process.platform,process.execPath,process.env.ORCA_CLI_COMMAND)
+    const env={...process.env,ORCA_CLI_COMMAND:exe,ORCA_ENVIRONMENT:'local'}
+    delete env.ORCA_PAIRING_CODE
+    const args=[fileURLToPath(new URL('./trace.mjs',import.meta.url)),JSON.stringify(input)]
+    try{
+      const {stdout}=await promisify(execFile)('node',args,{env,windowsHide:true,timeout:22000})
+      return JSON.parse(stdout)
+    }catch{throw Error('Cannot verify the local source. Refresh the board or check the session link.')}
+  })
   let downloads,downloadError
   handle('trackerPreferences',data=>data?writePreferences(data):readPreferences())
   const ready=orca.host && configureDownloads().then(value=>{downloads=value},e=>{downloadError=e.message})
