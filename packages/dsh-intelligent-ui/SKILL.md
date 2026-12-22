@@ -66,6 +66,7 @@ Use Checklist for independent local checks, Tabs for browsing, Comparison for tw
 - 点阵 matrix
 - 数值 metric
 - 回答结构导览 outline
+- 处理管线 pipeline
 - 二维选取 plane
 - 比例条 progress
 - 比例乘积 ratio-product
@@ -187,6 +188,16 @@ Use `heatmap`, `scatter`, `error-band` or `timeline` as templates or combine the
 ### Graph / 依赖与证据
 
 Use one set of nodes, edges and relations for the diagram, matrix and expandable sources. Keep prerequisite nodes first. link.status describes the evidence, link.state describes the prerequisite (blocked, met, running, failed, unknown). Missing state is unknown. Only met satisfies a prerequisite. Incomplete evidence cannot establish immediate unlocks. A verified dependency can already be met. For a matrix alone use dependency-matrix or Graph matrixOnly with relations. 关系已核实和前提已满足是两个独立判断。保留来源、时间和依据，按下游任务去重，切勿把未知当作受阻或已满足。
+
+### Outline and pipeline / 导览与泳道
+
+For outline, set sectionCount (2–6), s1…s6 and corresponding d1…d6. Set showDetails to 0 for titles only. Optional badges and briefs use | in section order. Use real metrics or omit badges. 只在卡片内预览章节，不能跳转正文。
+
+Use pipeline for staged processes. nodes and lanes use |. Edges use 1-based indices. Separate descriptions with semicolons, one per node, with an optional short label before ~. Each mode names one route of comma-separated node indices. Each hop must be an existing edge. For a custom Graph set layout="pipeline", labels for lane names, panels for descriptions, options for mode titles and rows for routes. Omit options and rows together for free exploration. Use plain Graph for cycles, skipped stages or evidence matrices.
+
+    {"use":"pipeline","params":{"title":"Request paths","caption":"Select a route","nodes":"Input|Check|Accept|Reject","edges":"1>2;2>3;2>4","lanes":"Source|Validation|Result","descriptions":"Read data;Test type;Save record;Return reason","modes":"Valid|Invalid","routes":"1,2,3;1,2,4"}}
+
+先选能直接解释问题的交互。若模板只能堆标签，用 State、Choice、Diagram 和 Show 组合专用视图。先给全貌，再让点击或参数变化显示局部依据。保留关键结果与边界。
 
 - Diagram 中的图形可用 `repeat={n}`，n 为 1–128 的常量或数字参数。表达式内 i 从 0 到 n−1。展开后仍受复杂度限制。若要在交互中改变个数，用固定上限和 opacity 切换显示。Diagram 上的 bindX 和 bindY 各自可选，映射整个绘图区到两个不同状态的控件范围，向右、向上数值增大。保留可键盘操作的 Slider 或 Choice。
 - Param 必须是 UI 的直接子节点，最多 24 个常规参数，工作区图可另带一个专用 relations 参数。value 是无敏感信息的演示值，使用有限数字或 1–512 字符的字符串。参数名避开 i、x、内置常数和函数名。数字参与常数计算或状态初始化，字符串可用于 `label={caption}`、`unit={unitName}`、`<Text>{caption}</Text>` 等。每次调用重新校验，未知参数、类型不符或非法范围会报错。图表数据、科研记录、个人信息、路径、链接、凭证、注释和对话原文勿写入模板。
@@ -356,3 +367,13 @@ Plot 中 Bar 使用严格递增的采样点，多组横坐标需对齐，默认�
 ### Graph / 依赖与证据
 
 Use one set of nodes, edges and relations for the diagram, matrix and expandable sources. Keep prerequisite nodes first. link.status describes the evidence, link.state describes the prerequisite (blocked, met, running, failed, unknown). Missing state is unknown. Only met satisfies a prerequisite. Incomplete evidence cannot establish immediate unlocks. A verified dependency can already be met. For a matrix alone use dependency-matrix or Graph matrixOnly with relations. 关系已核实和前提已满足是两个独立判断。保留来源、时间和依据，按下游任务去重，切勿把未知当作受阻或已满足。
+
+### Outline and pipeline / 导览与泳道
+
+For outline, set sectionCount (2–6), s1…s6 and corresponding d1…d6. Set showDetails to 0 for titles only. Optional badges and briefs use | in section order. Use real metrics or omit badges. 只在卡片内预览章节，不能跳转正文。
+
+Use pipeline for staged processes. nodes and lanes use |. Edges use 1-based indices. Separate descriptions with semicolons, one per node, with an optional short label before ~. Each mode names one route of comma-separated node indices. Each hop must be an existing edge. For a custom Graph set layout="pipeline", labels for lane names, panels for descriptions, options for mode titles and rows for routes. Omit options and rows together for free exploration. Use plain Graph for cycles, skipped stages or evidence matrices.
+
+    {"use":"pipeline","params":{"title":"Request paths","caption":"Select a route","nodes":"Input|Check|Accept|Reject","edges":"1>2;2>3;2>4","lanes":"Source|Validation|Result","descriptions":"Read data;Test type;Save record;Return reason","modes":"Valid|Invalid","routes":"1,2,3;1,2,4"}}
+
+先选能直接解释问题的交互。若模板只能堆标签，用 State、Choice、Diagram 和 Show 组合专用视图。先给全貌，再让点击或参数变化显示局部依据。保留关键结果与边界。

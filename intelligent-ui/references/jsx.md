@@ -218,3 +218,13 @@ Plot 中 Bar 使用严格递增的采样点，多组横坐标需对齐，默认�
 ### Graph / 依赖与证据
 
 Use one set of nodes, edges and relations for the diagram, matrix and expandable sources. Keep prerequisite nodes first. link.status describes the evidence, link.state describes the prerequisite (blocked, met, running, failed, unknown). Missing state is unknown. Only met satisfies a prerequisite. Incomplete evidence cannot establish immediate unlocks. A verified dependency can already be met. For a matrix alone use dependency-matrix or Graph matrixOnly with relations. 关系已核实和前提已满足是两个独立判断。保留来源、时间和依据，按下游任务去重，切勿把未知当作受阻或已满足。
+
+### Outline and pipeline / 导览与泳道
+
+For outline, set sectionCount (2–6), s1…s6 and corresponding d1…d6. Set showDetails to 0 for titles only. Optional badges and briefs use | in section order. Use real metrics or omit badges. 只在卡片内预览章节，不能跳转正文。
+
+Use pipeline for staged processes. nodes and lanes use |. Edges use 1-based indices. Separate descriptions with semicolons, one per node, with an optional short label before ~. Each mode names one route of comma-separated node indices. Each hop must be an existing edge. For a custom Graph set layout="pipeline", labels for lane names, panels for descriptions, options for mode titles and rows for routes. Omit options and rows together for free exploration. Use plain Graph for cycles, skipped stages or evidence matrices.
+
+    {"use":"pipeline","params":{"title":"Request paths","caption":"Select a route","nodes":"Input|Check|Accept|Reject","edges":"1>2;2>3;2>4","lanes":"Source|Validation|Result","descriptions":"Read data;Test type;Save record;Return reason","modes":"Valid|Invalid","routes":"1,2,3;1,2,4"}}
+
+先选能直接解释问题的交互。若模板只能堆标签，用 State、Choice、Diagram 和 Show 组合专用视图。先给全貌，再让点击或参数变化显示局部依据。保留关键结果与边界。

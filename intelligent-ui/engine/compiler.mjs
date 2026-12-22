@@ -17,7 +17,8 @@ const tags = {
   Scatter:'label points color when',ErrorBand:'label points color when',
   TaskTracker:'scope updated items bots mode pageSize total search labels footnote',
   Checklist:'label items checked',Tabs:'label options panels initial',Comparison:'label columns rows delta',
-  Graph:'label nodes edges active relations matrixOnly',Sequence:'label nodes edges active',Table:'label columns rows active filter linked',
+  Guide:'initial details labels options',
+  Graph:'label nodes edges active relations matrixOnly layout labels panels options rows',Sequence:'label nodes edges active',Table:'label columns rows active filter linked',
   Toggle:'bind label',Bar:'label points color stack when',Area:'label points y color when',
   Plane:'bindX bindY label color',Use:'',Row:'',Stack:'',Heading:'',Note:'',Badge:'color',Divider:'',Icon:'name color',Image:'src label',
   Stars:'label value color',Steps:'done',Network:'layout label',Layer:'',Node:'label detail note color',
@@ -257,7 +258,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
         p[key] = true
       } else {
         if (!ast) fail('Missing '+key)
-        if (tag==='Key' || ['pageSize','total','layers','min','max','step','initial','xMin','xMax','yMin','yMax','cells'].includes(key) ||
+        if (tag==='Key' || ['details','pageSize','total','layers','min','max','step','initial','xMin','xMax','yMin','yMax','cells'].includes(key) ||
             (tag==='Diagram' && ['width','height'].includes(key))) {
           const num = evaluate(expression(ast,new Set(),budget),{})
           if (!Number.isFinite(num) || Math.abs(num)>1e100) fail('Invalid constant '+key+'. Use a literal or static Param, not State.')
@@ -432,6 +433,28 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
           if(!match || [match[1],match[2]].some(n=>+n<1||+n>p.nodes.length))fail('Use 1-based edges such as 1>2:request;2>1:reply')
           return [+match[1]-1,+match[2]-1,match[3]?.trim()??'']
         })
+        if(tag==='Graph'&&p.layout!==undefined){
+          if(p.layout!=='pipeline'||p.matrixOnly||p.relations!==undefined)fail('Pipeline requires a plain directed graph')
+          const size=p.nodes.length
+          if(p.panels)p.panels=split(p.panels,';',size,size)
+          if(p.labels)p.labels=split(p.labels,'|',1,12)
+          if(p.options||p.rows){
+            if(!p.options||!p.rows)fail('Provide both route options and rows')
+            p.options=split(p.options,'|',1,8)
+            p.rows=split(p.rows,';',p.options.length,p.options.length).map(row=>{
+              const path=split(row,',',2,size).map(x=>Number(x)-1)
+              if(new Set(path).size!==path.length||path.some((v,i)=>!Number.isInteger(v)||i&&!p.edges.some(([a,b])=>a===path[i-1]&&b===v)))fail('Route must follow existing directed edges')
+              return path
+            })
+          }
+          const rank=p.nodes.map(()=>0)
+          for(let i=0;i<size;i++)for(const [a,b] of p.edges)rank[b]=Math.max(rank[b],rank[a]+1)
+          if(p.edges.some(([a,b])=>rank[b]!==rank[a]+1))fail('Use standard Graph for cycles or edges skipping lanes')
+          if(p.labels&&p.labels.length!==Math.max(...rank)+1)fail('Provide one label per lane')
+          p.key='$'+count
+          initial[p.key]=p.rows?.[0][0]??0
+          initial[p.key+'route']=0
+        }else if(tag==='Graph'&&(p.panels||p.labels||p.options||p.rows))fail('Set layout="pipeline" for lane options')
         points+=p.nodes.length+p.edges.length
       }
       if(points>2500)fail('Too many cells or edges')
@@ -536,6 +559,13 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
         else if (child.type==='JSXExpressionContainer') children.push(expr(child.expression))
         else fail('Invalid child')
       }
+    }
+    if(tag==='Guide'){
+      if(children.length<2||children.length>6||children.some(c=>c.tag!=='Fold'||c.children.length!==1||c.children[0].tag!=='Text'))fail('Use 2–6 Fold sections with one Text each')
+      children.length=Math.min(children.length,Math.max(2,Math.floor(p.initial??children.length)))
+      p.key='$guide'+count
+      initial[p.key]=0
+      for(const key of ['labels','options'])if(p[key])p[key]=p[key].split('|').map(v=>v.trim())
     }
     if(tag==='Tabs'){
       if(p.panels){

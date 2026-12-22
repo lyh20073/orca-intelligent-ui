@@ -93,6 +93,117 @@ export function drawRelation(parent,tag,p,{element,updates,read,format,color,chi
         else layers[r]=prev
       }
     }
+    if(p.layout==='pipeline'){
+      figure.className='pipe-view'
+      const toolbar=element(figure,'div')
+      toolbar.className='pipe-tools'
+      const routeKey=p.key+'route'
+      const tabs=(p.options??[]).map((label,i)=>{
+        const tab=element(toolbar,'button',label)
+        tab.type='button'
+        tab.onclick=()=>{state[routeKey]=i;state[p.key]=p.rows[i][0];sync()}
+        return tab
+      })
+      const pause=element(toolbar,'button')
+      pause.type='button'
+      pause.className='pipe-motion'
+      let paused=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false
+      function motion(){
+        figure.classList.toggle('flowing',!paused)
+        pause.textContent=paused?(en?'▶ Play':'▶ 播放'):(en?'Ⅱ Pause':'Ⅱ 暂停')
+      }
+      pause.onclick=()=>{paused=!paused;motion()}
+      motion()
+      figure.append(scroll)
+      scroll.className='pipe-stage'
+      svg.setAttribute('aria-hidden','true')
+      const nodes=[]
+      for(const [r,group] of layers.entries()){
+        const lane=element(scroll,'div')
+        lane.className='pipe-lane'
+        lane.style.setProperty('--ink',color(r%5+1))
+        element(lane,'strong',String(r+1).padStart(2,'0')+'  '+(p.labels?.[r]??(en?'Stage':'阶段')))
+        const stack=element(lane,'div')
+        stack.className='pipe-stack'
+        for(const i of group){
+          const card=element(stack,'button')
+          nodes[i]=card
+          card.type='button'
+          element(card,'strong',p.nodes[i])
+          if(p.panels?.[i].includes('~'))element(card,'span',p.panels[i].split('~')[0]).className='sub'
+          card.onclick=()=>{state[p.key]=i;sync()}
+        }
+      }
+      const lines=p.edges.map(()=>[add('path',{fill:'none'}),add('path',{})])
+      const focus=element(figure,'div')
+      focus.className='guide-focus'
+      focus.setAttribute('aria-live','polite')
+      const title=element(focus,'strong')
+      const text=element(focus,'div')
+      const links=element(focus,'div')
+      links.className='pipe-links'
+      element(figure,'figcaption',p.label)
+      let lastActive
+      function sync(){
+        const external=p.active===undefined?0:read(p.active)
+        if(external!==lastActive&&nodes[external-1])state[p.key]=external-1
+        lastActive=external
+        if(!nodes[state[p.key]])state[p.key]=0
+        if(!tabs[state[routeKey]])state[routeKey]=0
+        const id=state[p.key],route=p.rows?.[state[routeKey]]
+        const ink=color(ranks[id]%5+1)
+        focus.style.setProperty('--ink',ink)
+        tabs.forEach((t,i)=>t.setAttribute('aria-pressed',String(i===state[routeKey])))
+        nodes.forEach((node,i)=>{
+          node.setAttribute('aria-pressed',String(i===id))
+          node.classList.toggle('off-path',!!route&&!route.includes(i)&&id!==i)
+        })
+        title.textContent=p.nodes[id]
+        text.textContent=p.panels?.[id].split('~').at(-1)??''
+        links.textContent=''
+        p.edges.forEach(([a,b,label],i)=>{
+          const active=route?route.some((v,j)=>v===a&&route[j+1]===b):a===id||b===id
+          const [line,arrow]=lines[i]
+          const stroke=active?color(1):'var(--sub)'
+          line.setAttribute('stroke',stroke)
+          line.setAttribute('class',active?'pipe-live':'pipe-idle')
+          arrow.setAttribute('fill',stroke)
+          arrow.setAttribute('opacity',active?1:.42)
+          if(a===id||b===id){
+            const btn=element(links,'button',p.nodes[a]+' → '+p.nodes[b]+(label?' · '+label:''))
+            btn.type='button'
+            btn.onclick=()=>nodes[a===id?b:a].click()
+          }
+        })
+      }
+      function position(){
+        const box=scroll.getBoundingClientRect()
+        if(!box.width||!box.height)return
+        svg.setAttribute('viewBox','0 0 '+box.width+' '+box.height)
+        const vertical=scroll.classList.contains('vertical')
+        const rects=nodes.map(node=>node.getBoundingClientRect())
+        p.edges.forEach(([a,b],i)=>{
+          const u=rects[a],v=rects[b]
+          const x=(vertical?u.left+u.width/2:u.right)-box.left
+          const y=(vertical?u.bottom:u.top+u.height/2)-box.top
+          const X=(vertical?v.left+v.width/2:v.left)-box.left
+          const Y=(vertical?v.top:v.top+v.height/2)-box.top
+          const mid=vertical?(y+Y)/2:(x+X)/2
+          const [line,arrow]=lines[i]
+          line.setAttribute('d','M'+x+' '+y+' C'+(vertical?[x,mid,X,mid]:[mid,y,mid,Y]).join(' ')+' '+X+' '+Y)
+          arrow.setAttribute('d','M'+X+' '+Y+(vertical?'l-4 -8h8z':'l-8 -4v8z'))
+        })
+      }
+      const observer=new ResizeObserver(()=>{
+        scroll.classList.toggle('vertical',scroll.clientWidth<layers.length*148)
+        position()
+      })
+      for(const el of [scroll,...nodes])observer.observe(el)
+      for(const stack of scroll.querySelectorAll('.pipe-stack'))stack.onscroll=position
+      cleanup.push(()=>observer.disconnect())
+      updates.push(sync)
+      return
+    }
     const rows=[]
     for(const layer of layers){
       const row=layer.slice()

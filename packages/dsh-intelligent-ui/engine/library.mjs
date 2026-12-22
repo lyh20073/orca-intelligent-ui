@@ -14,6 +14,7 @@ const normalize=s=>s.trim().replaceAll('\r\n','\n')
 export const aliases={'window-overlap':'interval-relation','area-ratio':'ratio-product'}
 const originals={'area-ratio':'7ef547cd8df1968623a4fd6f7153d3d6a13832101672664ee540d87d58fb23db','window-overlap':'20560679866125851b267d77e454e49b325cfcd095ea2041c5f48e19e858f87f'}
 export const keywords={
+  pipeline:'架构 泳道 管线 路由 数据流 pipeline architecture stages routes',
   outline:'结构 导览 目录 章节 回答 overview agenda sections',
   'detail-list':'折叠 明细 依据 证据 展开 details evidence disclosure',
   stepper:'步骤 分步 演示 推导 step by step walkthrough',

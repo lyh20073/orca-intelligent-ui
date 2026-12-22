@@ -69,7 +69,7 @@ export function answerPolicy(){
   const organize=!error&&values.organizeAnswers===true
   const outline=!error&&values.answerOutline===true
   const instructions=[
-    organize&&'For complex answers, group by reader question. Use diagrams for dependencies, controls for changing inputs and tables for exact comparisons. Fold secondary evidence only. Keep results, risks, limits, sources and necessary reasoning accessible. No redundant narration.',
+    organize&&'For complex answers, group by reader question. Use diagrams for dependencies, controls for changing inputs and tables for exact comparisons. When a preset obscures the mechanism, compose original restricted JSX around the question. Use pipeline for staged routes, Graph for general networks. Fold secondary evidence only. Keep results, risks, limits, sources and necessary reasoning accessible. No redundant narration.',
     outline&&'Open a multi-part explanation (3+ connected topics, branching analysis, derivation or plan) with one compact outline figure (template outline) of 2–6 informative section previews in body order. Skip simple answers, code-only requests and local follow-ups. Respect explicit formatting and text-only requests. Do not imply navigation outside a figure.'
   ].filter(Boolean).join(' ')
   return {organize,outline,instructions}

@@ -119,6 +119,11 @@ export function applyState(page,values){
       if(tag==='Graph'&&p.edgeKey){
         allow(p.edgeKey,v=>v===''||p.edges.some(([a,b])=>v===p.ids[a]+'>'+p.ids[b]&&page.initial[p.bind]===p.indices[a]))
       }
+      if(tag==='Guide')allow(p.key,v=>Number.isInteger(v)&&v>=0&&v<children.length)
+      if(tag==='Graph'&&p.layout==='pipeline'){
+        allow(p.key,v=>Number.isInteger(v)&&v>=0&&v<p.nodes.length)
+        allow(p.key+'route',v=>Number.isInteger(v)&&v>=0&&v<(p.rows?.length??1))
+      }
       if(tag==='Checklist'){
         allow(p.key,v=>typeof v==='string'&&v.length===p.items.length&&!/[^01]/.test(v))
         allow(p.key+'pending',bool)

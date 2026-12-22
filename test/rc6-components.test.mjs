@@ -24,7 +24,7 @@ test('outline compiles with neutral defaults, 2-6 sections, compact mode, and En
   assert(Object.keys(def.defaults).length>0)
   assert.equal(def.defaults.sectionCount,4)
   assert.equal(def.defaults.showDetails,1)
-  assert.equal(findAll(def.ui,'Fold').length,6)
+  assert.equal(findAll(def.ui,'Fold').length,4)
   assert.equal(findAll(def.ui,'Button').length,0)
   assert.equal(findAll(def.ui,'Choice').length,0)
   const letN=def.derived.find(([k])=>k==='n')[1]
@@ -165,4 +165,16 @@ test('annotated-diagram compiles with 4 numbered callouts, feedback arc, selecti
   assert.equal(en.ui.p.title,'Annotated Diagram')
   assert(!hasCjk(en.ui))
   assert.match(renderCompiled(en),/<html lang="en">/)
+})
+
+test('pipeline accepts adjacent routes and rejects invented hops and cycles',()=>{
+  const source=load('pipeline')
+  const graph=findAll(compile(source).ui,'Graph')[0]
+  assert.deepEqual(graph.p.rows[2],[0,2,3,5])
+  assert.throws(()=>compile(source,{routes:'1,5;2,3,4,5;1,3,4,6'}),/Route must follow/)
+  assert.throws(()=>compile(source,{edges:'1>3;2>3;3>4;4>5;4>6;5>1'}),/cycles/)
+  assert.throws(()=>compile(source,{lanes:'A|B'}),/one label per lane/)
+  const outline=findAll(compile(load('outline'),{sectionCount:2,briefs:'Alpha|Beta',badges:'3|5'}).ui,'Guide')[0]
+  assert.equal(outline.children.length,2)
+  assert.deepEqual(outline.p.options,['Alpha','Beta'])
 })

@@ -74,9 +74,9 @@ test('Orca tracker preferences persist and reach CLI, an active MCP, and sidebar
   }
   await rpc(extension())
   const catalog=['tools/call',{name:'visual_list',arguments:{}}]
-  assert.equal(JSON.parse((await rpc(catalog)).content[0].text).length,43)
+  assert.equal(JSON.parse((await rpc(catalog)).content[0].text).length,44)
   const lookup=async args=>JSON.parse((await rpc(['tools/call',{name:'visual_list',arguments:args}])).content[0].text)
-  assert.equal((await lookup({category:'general'})).length,27)
+  assert.equal((await lookup({category:'general'})).length,28)
   assert.equal((await lookup({category:'tracking',full:true}))[0].example.use,'task-tracker')
   assert.equal((await lookup({query:'basic:checklist'}))[0].example.use,'basic:checklist')
   const check=`
@@ -95,7 +95,7 @@ test('Orca tracker preferences persist and reach CLI, an active MCP, and sidebar
     write({key:'singleTaskTracker',value:false,revision:first})
     assert.equal((await handlers.preview({id:'task-tracker',basic:true})).ok,false)
     assert.equal((await handlers.preview({id:'team-tracker',basic:true})).ok,true)
-    assert.equal((await handlers.catalog({})).value.items.length,42)
+    assert.equal((await handlers.catalog({})).value.items.length,43)
     assert.throws(()=>write({key:'teamTaskTracker',value:false,revision:first}),/changed/)
     const current=read()
     mkdirSync(path+'.lock')
@@ -106,7 +106,7 @@ test('Orca tracker preferences persist and reach CLI, an active MCP, and sidebar
     const draft='<UI title="Draft"><Use id="team-tracker"/></UI>'
     assert.match((await handlers.recover({text:draft})).error,/Team task tracker is disabled/)
     assert.match((await handlers.add({id:'draft',source:draft})).error,/Team task tracker is disabled/)
-    assert.equal((await handlers.catalog({})).value.items.length,41)
+    assert.equal((await handlers.catalog({})).value.items.length,42)
     writeFileSync(path,'{"singleTaskTracker":false,"teamTaskTracker":42}')
     assert.deepEqual(read().values,{singleTaskTracker:false,teamTaskTracker:false})
     writeFileSync(path,'{"teamTaskTracker":42}')
@@ -119,7 +119,7 @@ test('Orca tracker preferences persist and reach CLI, an active MCP, and sidebar
   `
   const checked=spawnSync(process.execPath,['--input-type=module','-'],{input:check,env:{...env,TEST_PREFERENCES:config},encoding:'utf8'})
   assert.equal(checked.status,0,checked.stderr)
-  assert.equal(JSON.parse((await rpc(catalog)).content[0].text).length,42)
+  assert.equal(JSON.parse((await rpc(catalog)).content[0].text).length,43)
   const team=JSON.stringify({use:'basic:team-tracker'})
   assert.match((await rpc(render(team))).content[0].text,/Team task tracker is disabled/)
   assert.match(run([init('ordinary'),render(team)],dir,false)[1].result.content[0].text,/Team task tracker is disabled/)
@@ -144,12 +144,12 @@ test('Orca tracker preferences persist and reach CLI, an active MCP, and sidebar
   writeFileSync(join(settings,'components','team-tracker.jsx'),'<UI title={title}><Param name="title" value="Personal"/><Text>Local</Text></UI>')
   assert.equal(execute(renderer,[],JSON.stringify({use:'team-tracker'})).status,0)
   writeFileSync(config,'{"singleTaskTracker":false,"teamTaskTracker":false}')
-  assert.equal(JSON.parse(execute(renderer,['--list','','basic']).stdout).length,41)
-  assert.equal(JSON.parse((await rpc(catalog)).content[0].text).length,42)
+  assert.equal(JSON.parse(execute(renderer,['--list','','basic']).stdout).length,42)
+  assert.equal(JSON.parse((await rpc(catalog)).content[0].text).length,43)
   writeFileSync(config,'{')
   const corrupt=execute(renderer,['--list','','basic'])
   assert.match(corrupt.stderr,/need repair/)
-  assert.equal(JSON.parse(corrupt.stdout).length,41)
+  assert.equal(JSON.parse(corrupt.stdout).length,42)
   assert(readFileSync(join(dir,previous[0]),'utf8').includes('"title":"Trip"'))
 })
 

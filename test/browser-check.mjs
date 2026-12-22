@@ -22,8 +22,24 @@ async function runChecks(name) {
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
   const all=sel=>document.querySelectorAll(sel==='button'?'button:not(.iui-export button)':sel)
   const main=document.querySelector('main')
-  if(['outline','stepper','detail-list','annotated-diagram','dependency-matrix'].includes(name)){
-    if(name==='outline'||name==='detail-list'){
+  if(['pipeline','outline','stepper','detail-list','annotated-diagram','dependency-matrix'].includes(name)){
+    if(name==='outline'){
+      const cards=main.querySelectorAll('.guide-card')
+      if(Math.abs(cards[0].offsetWidth-cards[1].offsetWidth)>1)throw Error('Uneven guide columns')
+      cards[1].click()
+      if(cards[1].getAttribute('aria-pressed')!=='true'||!main.querySelector('.guide-focus').innerText.includes('核心结论'))throw Error('Guide selection')
+      cards[1].dispatchEvent(new KeyboardEvent('keydown',{key:'End'}))
+      if(!main.querySelector('.guide-pager button:last-child').disabled)throw Error('Guide end')
+    }
+    if(name==='pipeline'){
+      const view=main.querySelector('.pipe-view')
+      view.querySelectorAll('.pipe-tools button')[2].click()
+      if(view.querySelectorAll('.pipe-live').length!==3||!view.querySelector('.pipe-live').getAttribute('d'))throw Error('Route')
+      view.querySelector('.pipe-motion').click()
+      view.querySelector('.pipe-stack button').click()
+      if(!view.querySelector('.guide-focus').innerText.includes('请求'))throw Error('Stage')
+    }
+    if(name==='detail-list'){
       const fold=main.querySelector('details')
       fold.querySelector('summary').click()
       if(!fold.open)throw Error('Missing disclosure')
@@ -452,10 +468,10 @@ async function checkTrackerSettings(page,dir){
     if(${expression})return 'passed';await new Promise(r=>setTimeout(r,25))
   }throw Error('Tracker settings did not update')})()`)
   orca('goto','--page',page,'--url',pathToFileURL(fixture).href)
-  assert.equal(evalWait("document.querySelector('#basic').textContent.endsWith('43')"),'passed')
+  assert.equal(evalWait("document.querySelector('#basic').textContent.endsWith('44')"),'passed')
   assert.equal(evalWait("document.querySelector('#boardInfo').textContent.includes('No snapshot')"),'passed')
   evalPage("document.getElementById('caption').click()")
-  assert.equal(evalWait("Array.from(document.querySelectorAll('#basicPickers select'),p=>p.length-1).join(',')==='27,2,14'"),'passed')
+  assert.equal(evalWait("Array.from(document.querySelectorAll('#basicPickers select'),p=>p.length-1).join(',')==='28,2,14'"),'passed')
   assert.equal(evalPage("String(document.getElementById('componentQuestion').hidden)"),'true')
   evalPage("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.lastCopy=text}}})")
   const checkPrompts=async()=>{
@@ -491,7 +507,7 @@ async function checkTrackerSettings(page,dir){
       assert.equal(evalWait("!document.getElementById('"+key+"').disabled && document.getElementById('"+key+"').checked==="+enabled),'passed')
     }
   }
-  for(const [key,count] of [['singleTaskTracker',42],['teamTaskTracker',41],['singleTaskTracker',42],['teamTaskTracker',43]]){
+  for(const [key,count] of [['singleTaskTracker',43],['teamTaskTracker',42],['singleTaskTracker',43],['teamTaskTracker',44]]){
     evalPage(`document.getElementById('${key}').focus()`)
     orca('keypress','--page',page,'--key','Space')
     assert.equal(evalWait(`document.querySelector('#basic').textContent.endsWith('${count}')`),'passed')
@@ -559,7 +575,7 @@ async function checkTrackerSettings(page,dir){
   assert.equal(evalWait("document.querySelector('#componentPrompt').textContent.includes('体检当前工作区') && document.querySelector('#basicPickers select[data-active]').value==='workspace-checkup'"),'passed')
   evalPage("navigator.clipboard.writeText=async()=>{throw Error('blocked')};document.getElementById('componentCopy').click()")
   assert.equal(evalWait("getSelection().toString()===document.getElementById('componentPrompt').textContent && document.getElementById('componentResult').textContent.includes('Ctrl+C')"),'passed')
-  console.log('Orca panel fixture tracker settings 43/42/41/42/43 and bilingual labels passed')
+  console.log('Orca panel fixture tracker settings 44/43/42/43/44 and bilingual labels passed')
 }
 
 async function trackerExport(kind,download){
@@ -728,7 +744,7 @@ try {
   const evidence=compile(load('basic:workspace-decision-backlog'),JSON.parse(readFileSync('test/fixtures/relations.json','utf8')))
   applyState(evidence,{})
   writeFileSync(join(dir,pages.evidence),renderCompiled({...evidence,figure:'test'}))
-  for(const name of ['outline','detail-list','stepper','annotated-diagram','dependency-matrix','heatmap','timeline','scatter','error-band']){
+  for(const name of ['pipeline','outline','detail-list','stepper','annotated-diagram','dependency-matrix','heatmap','timeline','scatter','error-band']){
     pages[name]=generate('intelligent-ui/basic/'+name+'.jsx').match(/file="(ui-[\w-]+\.html)"/)[1]
   }
   const area=readFileSync('intelligent-ui/references/jsx.md','utf8').match(/```jsx\r?\n(<UI title="比例乘积[\s\S]*?<\/UI>)/)[1]

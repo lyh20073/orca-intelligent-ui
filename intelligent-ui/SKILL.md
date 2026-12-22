@@ -45,6 +45,6 @@ For **"Show me my workspace"** or questions about agent hierarchy, instruction c
 
 已知组件直接传 {"use":"checklist","params":{"items":"A|B"}} 或受限 JSX。参数不明用 render.mjs --list ID 或 visual_list(query=ID)。空查询只列名称和 ID。--category general、tracking 或 workspace 分区。--full 或 full=true 返回完整示例。追踪组件先用 --list --category tracking 确认可用，关闭时用普通列表，不绕过设置。
 
-按需读 [JSX 与组合](references/jsx.md)、[English JSX](references/jsx.en.md)、[批量范例](references/reply.md) 或 [旧版 JSON](references/legacy.md)。没有合适模板时原创。只用获准展示的数据，不把私有资料、凭据或原始聊天写入模板。
+按需读 [JSX 与组合](references/jsx.md)、[English JSX](references/jsx.en.md)、[批量范例](references/reply.md) 或 [旧版 JSON](references/legacy.md)。模板表达不清时，先确定要对比、追踪或操控的对象，再原创受限 JSX。可组合基础组件，或用 Diagram 与 State 设计专用交互。分阶段架构和多路径流程查 pipeline，复杂网络或证据依赖沿用 Graph。导览可传 badges 和 briefs（逐节用 | 分隔）。只用获准展示的数据，不把私有资料、凭据或原始聊天写入模板。
 
 - **新画法值得再次使用时主动存入进阶区。** 原创且非平凡、换参数就能用于其他问题、可与本次数据彻底分离的图，先提炼成带 Param 和虚构示例值的通用 JSX。检查初态、边界和另一组参数，确认无重复后用 `--save` 保存。一次性图、私人内容、未经核实的模型和任意 HTML/JS 不入库。不能确认已去除私有内容时只在当前对话展示。用户禁止保存时不写库。入库失败不影响本次回答。

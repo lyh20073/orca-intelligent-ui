@@ -347,6 +347,46 @@ svg path[role=button]:focus-visible{outline:2px solid var(--ring,#4267d9);outlin
 .point-detail{display:block;padding:6px 10px;background:var(--surface);border-radius:7px;font-variant-numeric:tabular-nums}
 .plot circle[role=button]:focus{stroke:currentColor;stroke-width:2px}
 
+.iui-guide,.pipe-view{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr);container-type:inline-size}
+.guide-rail{display:grid;grid-template-columns:repeat(var(--sections),minmax(0,1fr));gap:8px}
+.guide-card{justify-self:stretch;width:100%}
+.guide-card,.pipe-stack button{padding:12px;text-align:start;display:flex;flex-direction:column;gap:5px;border-radius:12px;border:1px solid var(--rule);background:var(--surface);color:var(--fg);white-space:normal;overflow-wrap:anywhere;min-width:0}
+.guide-card strong,.pipe-stack button strong{font-size:15px;letter-spacing:0;line-height:1.45}
+.guide-focus strong{font-size:16px;letter-spacing:0}
+.guide-progress{display:flex;gap:5px}
+.guide-progress span{height:4px;border-radius:3px;flex:1;background:var(--rule)}
+.guide-progress .reached{background:var(--ink)}
+.guide-card>*,.pipe-stack button>*{max-width:100%}
+.guide-card:disabled{opacity:1}
+.guide-card:is([aria-pressed=true],:enabled:hover),.pipe-stack button:is([aria-pressed=true],:hover){background:color-mix(in srgb,var(--ink) 10%,var(--bg));color:var(--fg);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.guide-top{width:100%;display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:5px}
+.guide-top b,.guide-top small{background:color-mix(in srgb,var(--ink) 14%,var(--bg));border-radius:8px;padding:2px 6px;font-size:12px;color:var(--fg)}
+.guide-top b{font-variant-numeric:tabular-nums;border:1px solid var(--ink)}
+.guide-card .sub,.pipe-stack .sub{color:var(--sub);font-size:12px;line-height:1.5}
+.guide-focus{display:grid;gap:8px;padding:14px 16px;background:color-mix(in srgb,var(--ink) 6%,var(--bg));border:1px solid var(--rule);border-inline-start:4px solid var(--ink);border-radius:12px;white-space:pre-line}
+.guide-pager,.pipe-tools,.pipe-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.guide-pager strong{flex:1;min-width:7em}
+.guide-pager button,.pipe-tools button,.pipe-links button{font-size:12px;padding:6px 10px;white-space:normal}
+.pipe-tools .pipe-motion{margin-inline-start:auto}
+.pipe-stage{display:flex;position:relative;isolation:isolate;gap:32px;min-width:0}
+.pipe-stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.pipe-live{stroke-width:2;stroke-dasharray:6 4}
+.pipe-idle{stroke-width:1.5;opacity:.42}
+.flowing .pipe-live{animation:iui-flow 1s linear infinite}
+@keyframes iui-flow{to{stroke-dashoffset:-20}}
+.pipe-lane{display:grid;grid-template-rows:auto 1fr;gap:12px;flex:1;min-width:0}
+.pipe-lane>strong{font-size:12px;color:var(--sub);border-top:3px solid var(--ink);padding-top:6px}
+.pipe-stack{display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;min-width:0}
+.pipe-stack button{min-height:68px;justify-content:center;border-top:3px solid var(--ink);padding:10px}
+.pipe-stack button.off-path{border-color:var(--rule);color:var(--sub)}
+.pipe-stage.vertical{flex-direction:column;gap:26px}
+.vertical .pipe-lane{grid-template-columns:minmax(46px,18%) minmax(0,1fr);grid-template-rows:auto;gap:8px}
+.vertical .pipe-stack{flex-direction:row;gap:6px;overflow-x:auto}
+.vertical .pipe-stack button{flex:1 1 80px;min-width:0;min-height:52px;padding:7px}
+@container (max-width:700px){.guide-rail{grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr))}}
+@container (min-width:264px) and (max-width:399px){.guide-card:last-child:nth-child(odd){grid-column:1/-1}}
+@container (max-width:420px){.guide-card{padding:9px}.guide-pager strong{flex-basis:100%}}
+
 body{--bg:var(--orca-background,#18191d);--fg:var(--orca-foreground,#eee);--rule:color-mix(in srgb,var(--fg) 16%,transparent);--sub:color-mix(in srgb,var(--fg) 75%,transparent);--surface:color-mix(in srgb,var(--fg) 6%,var(--bg));--chart-1:#269d8b;--chart-2:#d67d42;padding:16px;font-size:13px}
 header,nav{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
 header{padding:4px 0 0}
@@ -488,7 +528,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <p id="tryResult" role="status"></p></details>
 <details id="setup"><summary id="setupTitle"></summary>
 <p id="note"></p><button id="install"></button><p id="next"></p></details>
-<div id="updates"><small>Intelligent UI v4.14.0</small>
+<div id="updates"><small>Intelligent UI v4.15.0-rc.1</small>
 <div class="row"><h3 id="updateTitle"></h3><button id="checkVersion"></button></div>
 <p id="updateResult" role="status"></p><p id="updateChannel" hidden></p>
 <div id="updateRoutes"><button id="releaseNotes" hidden></button><button id="pluginDirectory" hidden></button><button id="manualZip" hidden></button><button id="diagnose" hidden></button><button id="copyRelease" hidden></button></div>
@@ -617,7 +657,7 @@ function exportTools(main,en){
         el.setAttribute('width',src.clientWidth)
         el.setAttribute('height',src.clientHeight)
       }
-      if(src.matches('button') && !src.closest('.categories,.t-list,.science,.rel-matrix,.rel-evidence,.options'))el.style.whiteSpace='nowrap'
+      if(src.matches('button') && !src.closest('.categories,.t-list,.science,.rel-matrix,.rel-evidence,.options,.iui-guide,.pipe-view'))el.style.whiteSpace='nowrap'
       // Let tracker text size to the export renderer's font metrics.
       if(src.matches('.tracker :is(.t-meta,.t-info,.t-foot)'))el.style.height='auto'
       if(src.matches('.tracker :is(.t-meta,.t-info,.t-foot)>*')){
@@ -896,6 +936,70 @@ function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,drawPlot,d
       })
       nested.push(child)
       cleanup.push(child)
+      return
+    }
+    if(tag==='Guide'){
+      const guide=element(parent,'div')
+      guide.className='iui-guide'
+      const track=element(guide,'div')
+      track.className='guide-progress'
+      track.hidden=p.details<=0
+      const ticks=children.map((_,i)=>{
+        const tick=element(track,'span')
+        tick.style.setProperty('--ink',color(i%5+1))
+        return tick
+      })
+      const rail=element(guide,'div')
+      rail.className='guide-rail'
+      rail.style.setProperty('--sections',children.length)
+      const detail=element(guide,'div')
+      detail.className='guide-focus'
+      detail.hidden=p.details<=0
+      const pager=element(detail,'div')
+      pager.className='guide-pager'
+      const heading=element(pager,'strong')
+      const select=i=>{
+        state[p.key]=i
+        refresh()
+      }
+      const prev=button(pager,en?'‹ Previous':'‹ 上一节',()=>select(state[p.key]-1))
+      const next=button(pager,en?'Next ›':'下一节 ›',()=>select(state[p.key]+1))
+      const body=element(detail,'div')
+      body.setAttribute('aria-live','polite')
+      const panels=[]
+      const cards=children.map((section,i)=>{
+        const label=section.p.label.replace(/^\d+\s*[.、·)]\s*/,'')||section.p.label
+        const card=button(rail,'',()=>select(i))
+        card.className='guide-card'
+        card.style.setProperty('--ink',color(i%5+1))
+        const row=element(card,'span')
+        row.className='guide-top'
+        element(row,'b',String(i+1).padStart(2,'0'))
+        const badge=p.labels?.[i],brief=p.options?.[i]
+        if(badge&&badge!=='-')element(row,'small',badge)
+        element(card,'strong',label)
+        if(brief&&brief!=='-')element(card,'span',brief).className='sub'
+        if(p.details>0||p.details===undefined){
+          const panel=element(body,'div')
+          build(panel,section.children[0])
+          panels.push(panel)
+        }else card.disabled=true
+        card.onkeydown=e=>{
+          const j=({ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:children.length-1})[e.key]
+          if(Number.isInteger(j)&&cards[j]){e.preventDefault();select(j);cards[j].focus()}
+        }
+        return card
+      })
+      updates.push(()=>{
+        const i=state[p.key]=Math.max(0,Math.min(children.length-1,state[p.key]||0))
+        ticks.forEach((tick,j)=>tick.classList.toggle('reached',j<=i))
+        cards.forEach((card,j)=>{if(!detail.hidden)card.setAttribute('aria-pressed',String(i===j))})
+        panels.forEach((panel,j)=>panel.hidden=i!==j)
+        heading.textContent=children[i].p.label
+        detail.style.setProperty('--ink',color(i%5+1))
+        prev.disabled=i===0
+        next.disabled=i===cards.length-1
+      })
       return
     }
     if(tag==='Plane'){
@@ -1859,6 +1963,117 @@ function drawRelation(parent,tag,p,{element,updates,read,format,color,children,c
         else layers[r]=prev
       }
     }
+    if(p.layout==='pipeline'){
+      figure.className='pipe-view'
+      const toolbar=element(figure,'div')
+      toolbar.className='pipe-tools'
+      const routeKey=p.key+'route'
+      const tabs=(p.options??[]).map((label,i)=>{
+        const tab=element(toolbar,'button',label)
+        tab.type='button'
+        tab.onclick=()=>{state[routeKey]=i;state[p.key]=p.rows[i][0];sync()}
+        return tab
+      })
+      const pause=element(toolbar,'button')
+      pause.type='button'
+      pause.className='pipe-motion'
+      let paused=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false
+      function motion(){
+        figure.classList.toggle('flowing',!paused)
+        pause.textContent=paused?(en?'▶ Play':'▶ 播放'):(en?'Ⅱ Pause':'Ⅱ 暂停')
+      }
+      pause.onclick=()=>{paused=!paused;motion()}
+      motion()
+      figure.append(scroll)
+      scroll.className='pipe-stage'
+      svg.setAttribute('aria-hidden','true')
+      const nodes=[]
+      for(const [r,group] of layers.entries()){
+        const lane=element(scroll,'div')
+        lane.className='pipe-lane'
+        lane.style.setProperty('--ink',color(r%5+1))
+        element(lane,'strong',String(r+1).padStart(2,'0')+'  '+(p.labels?.[r]??(en?'Stage':'阶段')))
+        const stack=element(lane,'div')
+        stack.className='pipe-stack'
+        for(const i of group){
+          const card=element(stack,'button')
+          nodes[i]=card
+          card.type='button'
+          element(card,'strong',p.nodes[i])
+          if(p.panels?.[i].includes('~'))element(card,'span',p.panels[i].split('~')[0]).className='sub'
+          card.onclick=()=>{state[p.key]=i;sync()}
+        }
+      }
+      const lines=p.edges.map(()=>[add('path',{fill:'none'}),add('path',{})])
+      const focus=element(figure,'div')
+      focus.className='guide-focus'
+      focus.setAttribute('aria-live','polite')
+      const title=element(focus,'strong')
+      const text=element(focus,'div')
+      const links=element(focus,'div')
+      links.className='pipe-links'
+      element(figure,'figcaption',p.label)
+      let lastActive
+      function sync(){
+        const external=p.active===undefined?0:read(p.active)
+        if(external!==lastActive&&nodes[external-1])state[p.key]=external-1
+        lastActive=external
+        if(!nodes[state[p.key]])state[p.key]=0
+        if(!tabs[state[routeKey]])state[routeKey]=0
+        const id=state[p.key],route=p.rows?.[state[routeKey]]
+        const ink=color(ranks[id]%5+1)
+        focus.style.setProperty('--ink',ink)
+        tabs.forEach((t,i)=>t.setAttribute('aria-pressed',String(i===state[routeKey])))
+        nodes.forEach((node,i)=>{
+          node.setAttribute('aria-pressed',String(i===id))
+          node.classList.toggle('off-path',!!route&&!route.includes(i)&&id!==i)
+        })
+        title.textContent=p.nodes[id]
+        text.textContent=p.panels?.[id].split('~').at(-1)??''
+        links.textContent=''
+        p.edges.forEach(([a,b,label],i)=>{
+          const active=route?route.some((v,j)=>v===a&&route[j+1]===b):a===id||b===id
+          const [line,arrow]=lines[i]
+          const stroke=active?color(1):'var(--sub)'
+          line.setAttribute('stroke',stroke)
+          line.setAttribute('class',active?'pipe-live':'pipe-idle')
+          arrow.setAttribute('fill',stroke)
+          arrow.setAttribute('opacity',active?1:.42)
+          if(a===id||b===id){
+            const btn=element(links,'button',p.nodes[a]+' → '+p.nodes[b]+(label?' · '+label:''))
+            btn.type='button'
+            btn.onclick=()=>nodes[a===id?b:a].click()
+          }
+        })
+      }
+      function position(){
+        const box=scroll.getBoundingClientRect()
+        if(!box.width||!box.height)return
+        svg.setAttribute('viewBox','0 0 '+box.width+' '+box.height)
+        const vertical=scroll.classList.contains('vertical')
+        const rects=nodes.map(node=>node.getBoundingClientRect())
+        p.edges.forEach(([a,b],i)=>{
+          const u=rects[a],v=rects[b]
+          const x=(vertical?u.left+u.width/2:u.right)-box.left
+          const y=(vertical?u.bottom:u.top+u.height/2)-box.top
+          const X=(vertical?v.left+v.width/2:v.left)-box.left
+          const Y=(vertical?v.top:v.top+v.height/2)-box.top
+          const mid=vertical?(y+Y)/2:(x+X)/2
+          const [line,arrow]=lines[i]
+          line.setAttribute('d','M'+x+' '+y+' C'+(vertical?[x,mid,X,mid]:[mid,y,mid,Y]).join(' ')+' '+X+' '+Y)
+          arrow.setAttribute('d','M'+X+' '+Y+(vertical?'l-4 -8h8z':'l-8 -4v8z'))
+        })
+      }
+      const observer=new ResizeObserver(()=>{
+        scroll.classList.toggle('vertical',scroll.clientWidth<layers.length*148)
+        position()
+      })
+      for(const el of [scroll,...nodes])observer.observe(el)
+      for(const stack of scroll.querySelectorAll('.pipe-stack'))stack.onscroll=position
+      cleanup.push(()=>observer.disconnect())
+      updates.push(sync)
+      return
+    }
     const rows=[]
     for(const layer of layers){
       const row=layer.slice()
@@ -2757,7 +2972,7 @@ const labels={
   importHelp:['Personal → Import a template → Fill example → Save to Personal. Then ask the agent to show 80% using project-progress.','切到「个人」，打开「导入个人组件 → 填入示例 → 存入个人区」。再对 Agent 说「用 project-progress 显示 80% 的项目进度」。'],
   exportHelp:['Choose a local template, then Export template. Review defaults before sharing. Paste the full JSX into Import on the other device.','切到「个人」，从下拉框选本机组件，展开「导出组件」，复制源码或另存为文件。先检查默认值，分享时让对方粘贴完整 JSX 导入。'],
   trouble:['No figure?','聊天里没出现图？'],
-  check:['Refresh and check for Skill 4.14.0. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.14.0。检查内联显示开关，再到新聊天试用上面的提问。'],
+  check:['Refresh and check for Skill 4.15.0-rc.1. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.15.0-rc.1。检查内联显示开关，再到新聊天试用上面的提问。'],
   recoverTitle:['Seeing UI code? Preview it here','聊天显示了代码？粘贴恢复预览'],
   recoverHelp:['Paste a complete <UI>…</UI> or Markdown with up to 8 ui blocks of JSX. Pasting previews locally. Switch figures below. No library save or chat edits.','粘贴完整的 <UI>…</UI>，或包含最多 8 段 ui 围栏 JSX 的 Markdown。粘贴后自动在本机预览，多图可在下方切换。不存入组件库，不改原消息。'],
   recover:['Preview','预览'],clear:['Clear preview','清除临时预览'],
@@ -2933,7 +3148,7 @@ $('manualZip').onclick=run(async()=>{
   if(!$('manualZip').hidden)await orca.shell.openExternal(releasePage+'/download/v'+updateState.latest+'/Intelligent-UI-'+updateState.latest+'.zip')
 })
 $('diagnose').onclick=async()=>{
-  const report=['Intelligent UI 4.14.0',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
+  const report=['Intelligent UI 4.15.0-rc.1',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
   try{
     await navigator.clipboard.writeText(report)
     $('updateFeedback').textContent=t('Diagnostics copied.','已复制诊断信息。')
@@ -3475,7 +3690,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   first=await orca.settings.get('sample')
   if(n!==serial)return
   const {version,node}=catalog
-  const ready=version==='4.14.0'
+  const ready=version==='4.15.0-rc.1'
   const nodeOK=Number(node?.match(/^v(\d+)/)?.[1])>=22
   $('readiness').textContent=(nodeOK?'✓ ':'⚠ ')+(node?'Node '+node:t('Node 22+ not found','未检测到 Node 22+'))+
     (!nodeOK && node?t(' (22+ required)','（需 22+）'):'')+(ready?' · ✓ Skill':' · ⚠ Skill')+t(' · Check inline visuals',' · 检查内联显示')
@@ -3483,7 +3698,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   $('warning').textContent=ready&&nodeOK?'':t('Check chat setup →','检查聊天接入 →')
   $('skill').textContent=version?'Skill '+version:t('Skill not installed','技能未安装')
   if(!version)$('help').open=true
-  $('setup').open=version!=='4.14.0'
+  $('setup').open=version!=='4.15.0-rc.1'
   const guideOpen=!$('guide').hidden
   await show(next,target || (next==='basic'?'interval-relation':''),previous,screen==='gear'||(screen==='learn'&&next!=='draft'))
   if(guideOpen&&next!=='draft')$('learn').click()

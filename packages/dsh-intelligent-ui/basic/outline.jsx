@@ -1,6 +1,6 @@
 <UI title={title}>
   <Param name="title" value="回答结构导览"/>
-  <Param name="intro" value="按以下章节快速浏览要点，可按需展开各节摘要。"/>
+  <Param name="intro" value="选择章节，预览关键内容。"/>
   <Param name="sectionCount" value={4}/>
   <Param name="showDetails" value={1}/>
   <Param name="countSuffix" value=" 节"/>
@@ -18,29 +18,20 @@
   <Param name="d4" value="说明可直接执行的后续动作与检查条件。"/>
   <Param name="d5" value="标出尚缺数据、未验证假设及适用范围。"/>
   <Param name="d6" value="补充背景术语、备选路径或其他参考信息。"/>
+  <Param name="badges" value="-"/>
+  <Param name="briefs" value="-"/>
   <Let name="n" value={min(6,max(2,floor(sectionCount)))}/>
   <Row>
     <Badge color={tone}>{n+countSuffix}</Badge>
     <Text>{intro}</Text>
   </Row>
-  <Show when={showDetails>0}>
+  <Guide initial={sectionCount} details={showDetails} labels={badges} options={briefs}>
     <Fold label={s1}><Text>{d1}</Text></Fold>
     <Fold label={s2}><Text>{d2}</Text></Fold>
-    <Show when={n>=3}><Fold label={s3}><Text>{d3}</Text></Fold></Show>
-    <Show when={n>=4}><Fold label={s4}><Text>{d4}</Text></Fold></Show>
-    <Show when={n>=5}><Fold label={s5}><Text>{d5}</Text></Fold></Show>
-    <Show when={n>=6}><Fold label={s6}><Text>{d6}</Text></Fold></Show>
-  </Show>
-  <Show when={showDetails<=0}>
-    <Stack>
-      <Text>{s1}</Text>
-      <Divider/>
-      <Text>{s2}</Text>
-      <Show when={n>=3}><Divider/><Text>{s3}</Text></Show>
-      <Show when={n>=4}><Divider/><Text>{s4}</Text></Show>
-      <Show when={n>=5}><Divider/><Text>{s5}</Text></Show>
-      <Show when={n>=6}><Divider/><Text>{s6}</Text></Show>
-    </Stack>
-  </Show>
+    <Fold label={s3}><Text>{d3}</Text></Fold>
+    <Fold label={s4}><Text>{d4}</Text></Fold>
+    <Fold label={s5}><Text>{d5}</Text></Fold>
+    <Fold label={s6}><Text>{d6}</Text></Fold>
+  </Guide>
   <Show when={showDetails>0}><Note>{note}</Note></Show>
 </UI>

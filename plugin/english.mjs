@@ -1,4 +1,12 @@
 export const english = {
+  "选择章节，预览关键内容。": "Select a section to preview its key points.",
+  "处理管线": "Processing pipeline",
+  "选择路径或阶段查看说明": "Choose a route or stage to see details",
+  "实时请求|批量文件|统一接入|格式校验|结果交付|异常队列": "Live request|Batch file|Intake|Validation|Delivery|Exceptions",
+  "来源|接入|处理|输出": "Source|Intake|Process|Output",
+  "实时处理|批量处理|校验失败": "Live|Batch|Invalid input",
+  "单条输入~接收一条请求，并分配请求编号。;文件导入~逐批读取文件，记录每批的行数。;字段映射~统一字段结构并保留来源。;必填项与类型~检查每个字段，区分通过和失败的记录。;正常路径~返回校验通过的记录及处理时间。;失败旁路~保留异常记录和失败原因，供修正后重新提交。": "One item~Accept a request and assign an ID.;File import~Read batches and count their rows.;Field mapping~Normalize fields while keeping the source.;Required fields~Validate field types and separate rejected records.;Success path~Return accepted items and processing time.;Failure path~Keep rejected records with reasons for retry.",
+
   "回答结构导览": "Answer Outline",
   "按以下章节快速浏览要点，可按需展开各节摘要。": "Scan the sections below and expand summaries as needed.",
   " 节": " sections",

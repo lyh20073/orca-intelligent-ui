@@ -188,6 +188,70 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
       cleanup.push(child)
       return
     }
+    if(tag==='Guide'){
+      const guide=element(parent,'div')
+      guide.className='iui-guide'
+      const track=element(guide,'div')
+      track.className='guide-progress'
+      track.hidden=p.details<=0
+      const ticks=children.map((_,i)=>{
+        const tick=element(track,'span')
+        tick.style.setProperty('--ink',color(i%5+1))
+        return tick
+      })
+      const rail=element(guide,'div')
+      rail.className='guide-rail'
+      rail.style.setProperty('--sections',children.length)
+      const detail=element(guide,'div')
+      detail.className='guide-focus'
+      detail.hidden=p.details<=0
+      const pager=element(detail,'div')
+      pager.className='guide-pager'
+      const heading=element(pager,'strong')
+      const select=i=>{
+        state[p.key]=i
+        refresh()
+      }
+      const prev=button(pager,en?'‹ Previous':'‹ 上一节',()=>select(state[p.key]-1))
+      const next=button(pager,en?'Next ›':'下一节 ›',()=>select(state[p.key]+1))
+      const body=element(detail,'div')
+      body.setAttribute('aria-live','polite')
+      const panels=[]
+      const cards=children.map((section,i)=>{
+        const label=section.p.label.replace(/^\d+\s*[.、·)]\s*/,'')||section.p.label
+        const card=button(rail,'',()=>select(i))
+        card.className='guide-card'
+        card.style.setProperty('--ink',color(i%5+1))
+        const row=element(card,'span')
+        row.className='guide-top'
+        element(row,'b',String(i+1).padStart(2,'0'))
+        const badge=p.labels?.[i],brief=p.options?.[i]
+        if(badge&&badge!=='-')element(row,'small',badge)
+        element(card,'strong',label)
+        if(brief&&brief!=='-')element(card,'span',brief).className='sub'
+        if(p.details>0||p.details===undefined){
+          const panel=element(body,'div')
+          build(panel,section.children[0])
+          panels.push(panel)
+        }else card.disabled=true
+        card.onkeydown=e=>{
+          const j=({ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:children.length-1})[e.key]
+          if(Number.isInteger(j)&&cards[j]){e.preventDefault();select(j);cards[j].focus()}
+        }
+        return card
+      })
+      updates.push(()=>{
+        const i=state[p.key]=Math.max(0,Math.min(children.length-1,state[p.key]||0))
+        ticks.forEach((tick,j)=>tick.classList.toggle('reached',j<=i))
+        cards.forEach((card,j)=>{if(!detail.hidden)card.setAttribute('aria-pressed',String(i===j))})
+        panels.forEach((panel,j)=>panel.hidden=i!==j)
+        heading.textContent=children[i].p.label
+        detail.style.setProperty('--ink',color(i%5+1))
+        prev.disabled=i===0
+        next.disabled=i===cards.length-1
+      })
+      return
+    }
     if(tag==='Plane'){
       const figure=element(parent,'figure')
       const pad=element(figure,'div')
