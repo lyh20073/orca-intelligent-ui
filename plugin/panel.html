@@ -530,7 +530,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <p id="tryResult" role="status"></p></details>
 <details id="setup"><summary id="setupTitle"></summary>
 <p id="note"></p><button id="install"></button><p id="next"></p></details>
-<div id="updates"><small>Intelligent UI v4.15.1</small>
+<div id="updates"><small>Intelligent UI v4.15.2-rc.1</small>
 <div class="row"><h3 id="updateTitle"></h3><button id="checkVersion"></button></div>
 <p id="updateResult" role="status"></p><p id="updateChannel" hidden></p>
 <div id="updateRoutes"><button id="releaseNotes" hidden></button><button id="pluginDirectory" hidden></button><button id="manualZip" hidden></button><button id="diagnose" hidden></button><button id="copyRelease" hidden></button></div>
@@ -2982,7 +2982,7 @@ const labels={
   importHelp:['Personal → Import a template → Fill example → Save to Personal. Then ask the agent to show 80% using project-progress.','切到「个人」，打开「导入个人组件 → 填入示例 → 存入个人区」。再对 Agent 说「用 project-progress 显示 80% 的项目进度」。'],
   exportHelp:['Choose a local template, then Export template. Review defaults before sharing. Paste the full JSX into Import on the other device.','切到「个人」，从下拉框选本机组件，展开「导出组件」，复制源码或另存为文件。先检查默认值，分享时让对方粘贴完整 JSX 导入。'],
   trouble:['No figure?','聊天里没出现图？'],
-  check:['Refresh and check for Skill 4.15.1. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.15.1。检查内联显示开关，再到新聊天试用上面的提问。'],
+  check:['Refresh and check for Skill 4.15.2-rc.1. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.15.2-rc.1。检查内联显示开关，再到新聊天试用上面的提问。'],
   recoverTitle:['Seeing UI code? Preview it here','聊天显示了代码？粘贴恢复预览'],
   recoverHelp:['Paste a complete <UI>…</UI> or Markdown with up to 8 ui blocks of JSX. Pasting previews locally. Switch figures below. No library save or chat edits.','粘贴完整的 <UI>…</UI>，或包含最多 8 段 ui 围栏 JSX 的 Markdown。粘贴后自动在本机预览，多图可在下方切换。不存入组件库，不改原消息。'],
   recover:['Preview','预览'],clear:['Clear preview','清除临时预览'],
@@ -3160,7 +3160,7 @@ $('manualZip').onclick=run(async()=>{
   if(!$('manualZip').hidden)await orca.shell.openExternal(releasePage+'/download/v'+updateState.latest+'/Intelligent-UI-'+updateState.latest+'.zip')
 })
 $('diagnose').onclick=async()=>{
-  const report=['Intelligent UI 4.15.1',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
+  const report=['Intelligent UI 4.15.2-rc.1',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
   try{
     await navigator.clipboard.writeText(report)
     $('updateFeedback').textContent=t('Diagnostics copied.','已复制诊断信息。')
@@ -3226,7 +3226,7 @@ async function preview(previous){
   const sample=group==='demo'
   $('export').hidden=!local||!id
   if(!id)return
-  const {page,source,dependencies=[]}=group==='draft'?
+  const {page,source,dependencies=[],dependencyWarning}=group==='draft'?
     {page:temporary[id]}:
     await request('preview',{id,sample,basic:group==='basic',lang:t('en','zh')})
   if(n!==serial)return
@@ -3240,8 +3240,10 @@ async function preview(previous){
     const use='<Use id="'+id.replace(/^basic:/,'')+'"' + Object.entries(page.defaults)
       .map(([k,v])=>' '+k+'={'+JSON.stringify(v)+'}').join('')+'/>'
     $('params').textContent=local?call:t('Standalone','单独调用')+'\n'+call+'\n\n'+t('Inside UI','组合到 UI 中')+'\n'+use
-    $('exportHint').textContent=id+'.jsx · '+t('Includes template defaults, not live adjustments. Review before sharing.','包含模板默认值，不含预览时的调整。分享前请检查内容。')+
-      (dependencies.length?t(' Export and import these personal templates first: ','请先导出、导入这些个人组件：')+dependencies.map(id=>id+'.jsx').join(', '):'')
+    let hint=id+'.jsx · '+t('Includes template defaults, not live adjustments. Review before sharing.','包含模板默认值，不含预览时的调整。分享前请检查内容。')
+    if(dependencyWarning)hint+=t(' Cannot verify the import order: ','无法核实导入顺序：')+dependencyWarning
+    else if(dependencies.length)hint+=t(' Export and import these personal templates first: ','请先导出、导入这些个人组件：')+dependencies.map(id=>id+'.jsx').join(', ')
+    $('exportHint').textContent=hint
     $('exportBody').hidden=false
     $('code').value=source
     $('download').hidden=!orca.files?.saveAs
@@ -3719,7 +3721,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   first=await orca.settings.get('sample')
   if(n!==serial)return
   const {version,node}=catalog
-  const ready=version==='4.15.1'
+  const ready=version==='4.15.2-rc.1'
   const nodeOK=Number(node?.match(/^v(\d+)/)?.[1])>=22
   $('readiness').textContent=(nodeOK?'✓ ':'⚠ ')+(node?'Node '+node:t('Node 22+ not found','未检测到 Node 22+'))+
     (!nodeOK && node?t(' (22+ required)','（需 22+）'):'')+(ready?' · ✓ Skill':' · ⚠ Skill')+t(' · Check inline visuals',' · 检查内联显示')
@@ -3727,7 +3729,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   $('warning').textContent=ready&&nodeOK?'':t('Check chat setup →','检查聊天接入 →')
   $('skill').textContent=version?'Skill '+version:t('Skill not installed','技能未安装')
   if(!version)$('help').open=true
-  $('setup').open=version!=='4.15.1'
+  $('setup').open=version!=='4.15.2-rc.1'
   const guideOpen=!$('guide').hidden
   await show(next,target || (next==='basic'?'interval-relation':''),previous,screen==='gear'||(screen==='learn'&&next!=='draft'))
   if(guideOpen&&next!=='draft')$('learn').click()

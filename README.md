@@ -218,7 +218,7 @@ npm test
 npm run validate
 ```
 
-Regenerate the committed panel after changing its template, CSS or runtime. Before releasing an Orca UI change, run `npm run test:browser` with the local Orca app running and its CLI available (set `ORCA_CLI_COMMAND` to the CLI path if needed). It runs `test/browser-check.mjs` against narrow and wide layouts in a temporary browser tab. All tests live under `test/` (plus `dsh/test.mjs`), with zero runtime dependencies in the root `package.json`. GitHub Actions runs offline tests on Windows and Linux, requires the release migration fixtures, and packages the tracked tree. It does not run the Orca desktop browser smoke.
+For PR #9 testing, this branch carries an unpublished Orca/Skill candidate, `4.15.2-rc.1`. The v4.15.1 download links above still point to the published stable release. Regenerate the committed panel after changing its template, CSS or runtime. Before releasing an Orca UI change, run `npm run test:browser` with the local Orca app running and its CLI available (set `ORCA_CLI_COMMAND` to the CLI path if needed). It runs `test/browser-check.mjs` against narrow and wide layouts in a temporary browser tab. All tests live under `test/` (plus `dsh/test.mjs`), with zero runtime dependencies in the root `package.json`. GitHub Actions runs offline tests on Windows and Linux, requires the release migration fixtures, and packages the tracked tree. It does not run the Orca desktop browser smoke.
 
 Independent community project, unaffiliated with Orca, DeepSeek or OpenAI. [MIT](LICENSE). The offline parser includes Acorn 8.15.0 and acorn-jsx 5.3.2, with local CommonJS import paths. See [Acorn license](intelligent-ui/vendor/LICENSE-acorn) and [acorn-jsx license](intelligent-ui/vendor/LICENSE-jsx).
 

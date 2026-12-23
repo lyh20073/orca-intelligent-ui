@@ -528,7 +528,7 @@ async function preview(previous){
   const sample=group==='demo'
   $('export').hidden=!local||!id
   if(!id)return
-  const {page,source,dependencies=[]}=group==='draft'?
+  const {page,source,dependencies=[],dependencyWarning}=group==='draft'?
     {page:temporary[id]}:
     await request('preview',{id,sample,basic:group==='basic',lang:t('en','zh')})
   if(n!==serial)return
@@ -542,8 +542,10 @@ async function preview(previous){
     const use='<Use id="'+id.replace(/^basic:/,'')+'"' + Object.entries(page.defaults)
       .map(([k,v])=>' '+k+'={'+JSON.stringify(v)+'}').join('')+'/>'
     $('params').textContent=local?call:t('Standalone','单独调用')+'\n'+call+'\n\n'+t('Inside UI','组合到 UI 中')+'\n'+use
-    $('exportHint').textContent=id+'.jsx · '+t('Includes template defaults, not live adjustments. Review before sharing.','包含模板默认值，不含预览时的调整。分享前请检查内容。')+
-      (dependencies.length?t(' Export and import these personal templates first: ','请先导出、导入这些个人组件：')+dependencies.map(id=>id+'.jsx').join(', '):'')
+    let hint=id+'.jsx · '+t('Includes template defaults, not live adjustments. Review before sharing.','包含模板默认值，不含预览时的调整。分享前请检查内容。')
+    if(dependencyWarning)hint+=t(' Cannot verify the import order: ','无法核实导入顺序：')+dependencyWarning
+    else if(dependencies.length)hint+=t(' Export and import these personal templates first: ','请先导出、导入这些个人组件：')+dependencies.map(id=>id+'.jsx').join(', ')
+    $('exportHint').textContent=hint
     $('exportBody').hidden=false
     $('code').value=source
     $('download').hidden=!orca.files?.saveAs

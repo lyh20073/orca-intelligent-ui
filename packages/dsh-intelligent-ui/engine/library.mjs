@@ -131,39 +131,63 @@ export function save(id,source,trackerPreferences,automatic=false) {
   return {status:'saved',use:id,params:defaults,tier:'advanced'}
 }
 
-// Derive dependencies through the compiler's real resolver, including static
-// Param aliases, nested Uses and legacy bare IDs. Built-ins are portable.
+// Resolve real Use inputs, not a static scan of JSX; bare IDs can be bundled.
 export function compilePersonal(source,trackerPreferences,params={}){
-  const dependencies=new Set()
-  const page=compile(source,params,false,undefined,{},trackerPreferences,{
-    remaining:16,path:[],resolve(ref){
-      const src=componentSource(ref)
-      if(!ref.startsWith('basic:')){
-        const id=ref.replace(/^personal:/,'')
-        if(ref.startsWith('personal:')||(!lstatSync(pathFor(id,basic),{throwIfNoEntry:false})&&
-          checkDir()&&lstatSync(pathFor(id),{throwIfNoEntry:false})&&!original(id,src))){
-          // Last DFS encounter comes after each dependent's last encounter.
-          dependencies.delete(id)
-          dependencies.add(id)
-        }
-      }
-      return src
-    }
-  })
-  return {page,dependencies:[...dependencies].reverse()}
+  function inspect(src,args={}){
+    const refs=new Set()
+    const page=compile(src,args,false,undefined,{},trackerPreferences,{
+      remaining:16,path:[],resolve:ref=>componentSource(ref,id=>{
+        // Prefer children before their callers even for repeated references.
+        refs.delete(id)
+        refs.add(id)
+      })
+    })
+    return {page,refs:[...refs].reverse()}
+  }
+  const {page,refs}=inspect(source,params)
+  const ordered=new Set(),visiting=new Set()
+  function visit(id){
+    if(ordered.has(id))return
+    if(visiting.has(id))throw Error('Circular import dependencies: '+[...visiting,id].join(' -> '))
+    // Independent default compilations have their own normal compiler limits.
+    // Bound their combined closure as well.
+    if(visiting.size+ordered.size>=64)throw Error('More than 64 personal import dependencies')
+    visiting.add(id)
+    let required
+    try{required=inspect(read(id,dir)).refs}
+    catch(e){throw Error('Cannot verify '+id+': '+e.message)}
+    for(const dependency of required)visit(dependency)
+    visiting.delete(id)
+    ordered.add(id)
+  }
+  try{
+    // add() validates every pasted file on its own defaults. The current preview
+    // may use different IDs; keep both, and repeat for newly found defaults.
+    for(const id of refs)visit(id)
+    if(Object.keys(params).length)for(const id of inspect(source).refs)visit(id)
+    return {page,dependencies:[...ordered]}
+  }catch(error){
+    // The requested preview still works. Never advertise an incomplete list.
+    return {page,dependencies:[],dependencyWarning:error.message}
+  }
 }
 export function archive(id,expected) {
   const file=pathFor(id)
   assert(checkDir() && read(id,dir)===expected,'Template changed. Refresh first.')
   assert(!original(id,expected) && (!entries(basic).includes(id) || normalize(read(id,basic))!==normalize(expected)),'Built-in component')
-  const dependents=[]
+  const dependents=[],uncertain=[]
   for(const other of entries()){
     if(other===id)continue
     try{
-      if(compilePersonal(read(other,dir)).dependencies.includes(id))dependents.push(other)
-    }catch{ /* An already unusable template is not a new archive blocker. */ }
+      const {dependencies,dependencyWarning}=compilePersonal(read(other,dir))
+      if(dependencyWarning)uncertain.push(other)
+      else if(dependencies.includes(id))dependents.push(other)
+    }catch{uncertain.push(other)}
   }
-  assert(!dependents.length,'Template is still used by: '+dependents.join(', ')+'. Archive those first.')
+  const reasons=[]
+  if(dependents.length)reasons.push('Template is still used by: '+dependents.join(', ')+'. Archive those first.')
+  if(uncertain.length)reasons.push('Cannot verify dependencies of: '+uncertain.join(', ')+'. Check those files and retry; nothing was archived.')
+  assert(!reasons.length,reasons.join(' '))
   const backup=file+'.'+Date.now()+'.bak'
   linkSync(file,backup)
   unlinkSync(file)

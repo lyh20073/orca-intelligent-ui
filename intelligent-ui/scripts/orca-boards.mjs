@@ -147,7 +147,10 @@ export function save(board,rev){
     !priorHasKanso&&(!board.sources||board.sources.orcaItems==='ok')
   const unsupportedOrcaGap=board.failed.length>0&&board.failed.every(f=>f==='Orca items (unsupported)')&&
     !priorHasOrca&&board.sources?.kanso==='ok'
-  if((board.failed.length||sourceIncomplete) && prior?.rows?.length && !sameOptionalKansoGap && !unsupportedOrcaGap)throw Error('Partial scan. Previous snapshot retained.')
+  // A verified project still has an identity to preserve after its last task leaves.
+  const verifiedEmptyProject=prior?.kind==='project'&&prior.verifiedKansoProject===true&&prior.rows?.length===0
+  if((board.failed.length||sourceIncomplete)&&(verifiedEmptyProject||(prior?.rows?.length&&!sameOptionalKansoGap&&!unsupportedOrcaGap)))
+    throw Error('Partial scan. Previous snapshot retained.')
   commit(board.key,board,rev)
 }
 const esc=x=>String(x).replace(/[\\|;]/g,'\\$&')

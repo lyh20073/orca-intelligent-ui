@@ -38,13 +38,16 @@ function read(id,root) {
   assert(info && info.isFile() && info.size<=128*1024,'Missing or invalid component: '+id)
   return readFileSync(file,'utf8')
 }
-export function load(id) {
+export function load(id,onPersonal) {
   if(typeof id==='string' && id.startsWith('basic:')) return read(id.slice(6),basic)
   // Old calls keep their local meaning when a new bundled name collides.
   const local=checkDir() && lstatSync(pathFor(id),{throwIfNoEntry:false})
   if(local) {
     const source=read(id,dir)
-    if(!original(id,source)) return source
+    if(!original(id,source)){
+      onPersonal?.(id)
+      return source
+    }
   }
   return read(Object.hasOwn(aliases,id)?aliases[id]:id,basic)
 }
@@ -52,11 +55,13 @@ export function load(id) {
 export {dir,basic,normalize,original,checkDir,pathFor,entries,read}
 
 // Keep old bare Use IDs bound to bundled components if a personal name collides.
-export function componentSource(id){
+export function componentSource(id,onPersonal){
   if(id.startsWith('personal:')){
     assert(checkDir(),'Missing personal library')
-    return read(id.slice(9),dir)
+    const name=id.slice(9),source=read(name,dir)
+    onPersonal?.(name)
+    return source
   }
   if(id.startsWith('basic:'))return load(id)
-  return lstatSync(pathFor(id,basic),{throwIfNoEntry:false})?read(id,basic):load(id)
+  return lstatSync(pathFor(id,basic),{throwIfNoEntry:false})?read(id,basic):load(id,onPersonal)
 }
