@@ -82,6 +82,7 @@ Orca在同一设置页里提供 **单范围任务追踪** 和 **团队任务追�
 - 拖动 Plot 时吸附最近的采样点。游标变化时复用未改变的曲线路径。参见[有向图、时序图、柱状与堆叠图、面积图、筛选表格、开关和 Use 联动示例](test/fixtures/interactive.jsx)。动态数值输入只读，初值和范围仍需静态指定。
 - Orca 侧边栏「设置 → 接入与维护」可展开接入自检，查看 Node、共享技能版本，复制试玩提示词。内联显示开关需按提示手动核对。
 - **PNG / SVG** 可保存当前画面。原生卡片仅在宿主支持文件保存且下载开关开启时显示按钮。Orca 的 HTML 图解通过浏览器访问带签名的本机下载链接，请勿分享链接。如果按钮缺失或链接失效，打开 Intelligent UI 侧栏启动下载服务，再重新生成图解。
+- SVG 通过 `foreignObject` 嵌入带样式的 HTML，适合在现代浏览器查看。插入 Word、幻灯片或不支持嵌入 HTML 的 SVG 编辑器时，请使用 **PNG**。
 - 「显示 PNG / SVG 下载按钮」默认开启。Orca 设置中的开关控制侧栏预览和新生成的聊天图解，关闭后也会停止下载服务。DSH 在已安装插件详情页单独切换。
 
 ## 版本与更新
@@ -184,7 +185,7 @@ node install.mjs --upgrade
 - **示例**单独预览，不出现在组件检索或统计中。
 
 - 面板中可预览示例、导入已检查的通用 JSX、查看调用参数和移出本机模板。导入要求有 Param 和无敏感信息的示例值。仅使用小写字母开头的英文短名，可加数字和连字符。移出需再次确认，原文件保留为 .bak。
-- 试用「个人 → 导入个人组件 → 填入示例 → 存入个人区」。在 ui 围栏中使用 `{"use":"project-progress","params":{"done":80}}`。选中本机组件，展开「导出组件」复制或另存 JSX。导出保留模板默认值，不包含滑块调整。分享前检查内容。完整示例见[分段图文](intelligent-ui/references/reply.md)。
+- 试用「个人 → 导入个人组件 → 填入示例 → 存入个人区」。在 ui 围栏中使用 `{"use":"project-progress","params":{"done":80}}`。选中本机组件，展开「导出组件」复制或另存 JSX。导出保留模板默认值，不包含滑块调整。分享前检查内容；组合模板需要先按提示顺序导出、导入个人依赖。仍被其他已保存模板引用的组件不能移出。完整示例见[分段图文](intelligent-ui/references/reply.md)。
 ## 本地文件与信任
 
 - **关联对话**。用户打开任务的关联对话、定位、预览或操作标记时才核对绑定。已知 Orca 会话 ID 时优先使用本机公开 CLI。状态查询可能附带最近回复，定位功能丢弃此字段，只展示简短标题、工作区及 ID。缺少提供方映射或稳定消息引用时，在本机严格只读打开 Orca 私有数据库 `agent-session-domain.db`，核实提供方、会话和工作区。预览、标记时读取可见的顶层用户及助手消息，每页最多 12 条，每条取首个文本块前 160 字，以及角色、时间、提问序号和修订信息。标记只存引用，面板不会把摘录发送给模型。公开 Orca Host API 覆盖相应能力后将迁移。
@@ -192,7 +193,7 @@ node install.mjs --upgrade
 - **看板与个人库**。任务查询可读取本机 Todo Kanso 绑定和 Orca 工作状态。快照、完成状态与标记引用保存在 `~/.agents/intelligent-ui/boards`。默认开启的图解设计功能可自动保存通用 JSX，关闭「设置 → Agent 回答 → 优化图解设计并积累个人组件」停止自动新增，已有组件仍可复用。分享前检查默认值，可在个人区移出并按需清理备份。更新检查会访问 GitHub。卸载插件后需另行清理本机组件和技能。
 - 插件使用本机账户权限运行 Node 工作进程。共享 Skill 位于 `~/.agents/skills/intelligent-ui`，备份位于 `~/.agents/.orca-skill-backups`，本机模板位于 `~/.agents/intelligent-ui/components`，同一系统用户下跨会话可见。请勿导入对话原文、个人信息、脚本或私有数据。语法检查不能确保所有内容均已脱敏。
 - 页面自包含，交互状态不回传。HTML 图解留在当前聊天目录，仍可能随聊天分享。停用或卸载插件不会移除用户选择安装的 Skill、链接、备份和模板。需要彻底移除时检查这些路径并仅清理自己安装的副本。
-- 该社区项目独立于 Orca、DeepSeek 和 OpenAI。使用 Orca 的 MCP Apps 和内联 HTML 能力，不修改消息流。测试脚本位于 `test/`，可通过根目录 `package.json` 的 `npm run build`、`npm test`、`npm run test:browser`、`npm run validate` 统一运行；更多开发和许可证说明见[英文说明](README.md)。
+- 该社区项目独立于 Orca、DeepSeek 和 OpenAI。使用 Orca 的 MCP Apps 和内联 HTML 能力，不修改消息流。测试脚本位于 `test/`，可通过根目录 `package.json` 的 `npm run build`、`npm test`、`npm run test:browser`（发布 Orca 界面更新前在本机运行 Orca；需要时用 `ORCA_CLI_COMMAND` 指定 CLI 路径）、`npm run validate` 统一运行；更多开发和许可证说明见[英文说明](README.md)。
 
 ## 引用与署名
 
