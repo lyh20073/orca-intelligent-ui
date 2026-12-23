@@ -318,7 +318,7 @@ async function localize(){
   $('key').setAttribute('aria-label',t('Template ID','组件名'))
   for(const [k,v] of Object.entries(labels)) $(k).textContent=t(...v)
 }
-let group='overview',catalog,first,dispose,active,serial=0,confirming=false,temporary=[],temporarySource='',attempt=0
+let group='overview',catalog,first,dispose,active,serial=0,confirming=false,temporary=[],attempt=0
 const status=msg=>$('status').textContent=msg
 const run=fn=>async()=>{try{await fn()}catch(e){if($('preferences').hidden)status(e.message);else $('prefError').textContent=e.message}}
 async function request(name,data,options){
@@ -399,7 +399,9 @@ async function changeTrackerPreferences(change){
   $('resetTrackerPreferences').disabled=true
   try{
     trackerPreferences=await request('trackerPreferences',{...change,revision:trackerPreferences.revision})
-    await refresh()
+    temporary=[]
+    if(group==='draft')await refresh('basic','')
+    else await refresh()
   }catch(error){
     showTrackerPreferences(trackerPreferences)
     $('prefError').textContent=error.message
@@ -526,8 +528,8 @@ async function preview(previous){
   const sample=group==='demo'
   $('export').hidden=!local||!id
   if(!id)return
-  const {page,source}=group==='draft'?
-    {page:(await request('recover',{text:temporarySource}))[id]}:
+  const {page,source,dependencies=[]}=group==='draft'?
+    {page:temporary[id]}:
     await request('preview',{id,sample,basic:group==='basic',lang:t('en','zh')})
   if(n!==serial)return
   dispose=mount(page,evaluate,drawPlot,drawRelation,undefined,false,previous,!zh)
@@ -540,7 +542,8 @@ async function preview(previous){
     const use='<Use id="'+id.replace(/^basic:/,'')+'"' + Object.entries(page.defaults)
       .map(([k,v])=>' '+k+'={'+JSON.stringify(v)+'}').join('')+'/>'
     $('params').textContent=local?call:t('Standalone','单独调用')+'\n'+call+'\n\n'+t('Inside UI','组合到 UI 中')+'\n'+use
-    $('exportHint').textContent=id+'.jsx · '+t('Includes template defaults, not live adjustments. Review before sharing.','包含模板默认值，不含预览时的调整。分享前请检查内容。')
+    $('exportHint').textContent=id+'.jsx · '+t('Includes template defaults, not live adjustments. Review before sharing.','包含模板默认值，不含预览时的调整。分享前请检查内容。')+
+      (dependencies.length?t(' Export and import these personal templates first: ','请先导出、导入这些个人组件：')+dependencies.map(id=>id+'.jsx').join(', '):'')
     $('exportBody').hidden=false
     $('code').value=source
     $('download').hidden=!orca.files?.saveAs
@@ -620,8 +623,9 @@ function traceActions(row,b,check,title){
       if(!feedback.isConnected)throw Error('Closed')
       feedback.textContent=''
       return value
-    }catch{
-      feedback.textContent=t('Cannot verify. Refresh the board or check the local session link.','无法核实来源，请刷新看板或检查本机会话绑定。')
+    }catch(error){
+      feedback.textContent=error.message==='sqlite-unavailable'?t('Chat previews and legacy links need Node 22.13+ with SQLite enabled.','预览对话和解析旧版链接需要 Node 22.13+，且必须启用 SQLite。'):
+        t('Cannot verify. Refresh the board or check the local session link.','无法核实来源，请刷新看板或检查本机会话绑定。')
       throw Error(feedback.textContent)
     }
   }
@@ -1006,6 +1010,10 @@ async function refresh(next=group,target=selectedItem(),previous){
   catalog=latest
   showDownloads(catalog.downloads!==false)
   showAnswers(catalog.answerPreferences)
+  if(temporary.length&&trackerPreferences?.revision!==catalog.trackerPreferences?.revision){
+    temporary=[]
+    if(next==='draft')next='basic'
+  }
   showTrackerPreferences(catalog.trackerPreferences)
   $('prefError').textContent=[catalog.retained&&t('Skill upgrade failed. Existing files kept.','技能自动升级失败，已保留原文件。'),catalog.downloadError,answerState?.error&&t(answerState.error,"回答设置需要修复。"),trackerPreferences?.error&&t(trackerPreferences.error,'任务追踪设置需要修复。')].filter(Boolean).join(' ')
   $('downloads').disabled=false
@@ -1048,7 +1056,6 @@ $('recover').onclick=async()=>{
     const pages=await request('recover',{text})
     if(n!==attempt)return
     temporary=pages
-    temporarySource=text
     await refresh('draft','0')
     $('content').scrollTop=0
     if(n===attempt)$('result').textContent=t('Local previews · ','已恢复预览 · ')+pages.length
@@ -1064,7 +1071,6 @@ $('draft').oninput=e=>{
 $('clear').onclick=run(async()=>{
   ++attempt
   temporary=[]
-  temporarySource=''
   $('draft').value=''
   $('result').textContent=''
   await refresh('basic','')

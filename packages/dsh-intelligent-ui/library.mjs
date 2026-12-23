@@ -9,8 +9,9 @@ const [action,id,file]=process.argv.slice(2)
 let result
 if(action==='--list') result=listArgs(process.argv.slice(3))
 else if(action==='--save'||action==='--save-designed'){
-  if(action==='--save-designed'&&!answerPolicy().designFirst)throw Error('Automatic personal library saves are disabled')
-  result=save(id,readFileSync(file??0,'utf8'))
+  const automatic=action==='--save-designed'
+  if(automatic&&!answerPolicy().designFirst)throw Error('Automatic personal library saves are disabled')
+  result=save(id,readFileSync(file??0,'utf8'),undefined,automatic)
 }
 else if(action==='--use'||action==='--compose') {
   // Snapshot the declaration so reopened messages need no filesystem access.

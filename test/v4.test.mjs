@@ -74,6 +74,34 @@ test('worker can install, preview, import and archive, preserving a backup',t=>{
     assert.deepEqual((await methods.preview({id})).value,preview)
   `],{env,windowsHide:true})
 })
+test('personal exports list dependencies in import order and archive does not break composed templates',t=>{
+  const env=fixture(t)
+  execFileSync(process.execPath,['--input-type=module','-e',`
+    import activate from './plugin/worker.mjs'
+    import assert from 'node:assert/strict'
+    const methods={}
+    activate({panels:{handle:(name,fn)=>methods[name]=fn}})
+    const parts={
+      piece:'<UI title="Piece"><Param name="label" value="Sample"/><Text>{label}</Text></UI>',
+      layer:'<UI title="Layer"><Param name="label" value="Sample"/><Use id="personal:piece" label={label}/></UI>',
+      panel:'<UI title="Panel"><Param name="label" value="Sample"/><Use id="personal:layer" label={label}/><Use id="piece" label={label}/><Use id="heading"/></UI>'
+    }
+    const add=id=>methods.add({id,source:parts[id]})
+    const remove=id=>methods.archive({id,source:parts[id]})
+    assert.equal((await add('panel')).ok,false)
+    for(const id of Object.keys(parts))assert.equal((await add(id)).ok,true)
+    const p=(await methods.preview({id:'panel'})).value
+    assert.equal(p.source,parts.panel)
+    assert.deepEqual(p.dependencies,['piece','layer'])
+    const blocked=await remove('piece')
+    assert.equal(blocked.ok,false)
+    assert.match(blocked.error,/layer, panel/)
+    assert((await methods.preview({id:'panel'})).ok)
+    assert.equal((await remove('panel')).ok,true)
+    assert.equal((await remove('layer')).ok,true)
+    assert.equal((await remove('piece')).ok,true)
+  `],{env,windowsHide:true})
+})
 test('manifest MCP command isolates chats, refuses paths and works without the source tree',t=>{
   const env=fixture(t)
   deploy(env.HOME)

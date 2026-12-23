@@ -1,7 +1,7 @@
 import {linkSync,unlinkSync,lstatSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {compile,render} from './compiler.mjs'
-import {dir,basic,normalize,original,checkDir,pathFor,entries,read,aliases,load} from './component-files.mjs'
+import {dir,basic,normalize,original,checkDir,pathFor,entries,read,aliases,load,componentSource} from './component-files.mjs'
 export {aliases,load}
 
 export const keywords={
@@ -131,10 +131,39 @@ export function save(id,source,trackerPreferences,automatic=false) {
   return {status:'saved',use:id,params:defaults,tier:'advanced'}
 }
 
+// Derive dependencies through the compiler's real resolver, including static
+// Param aliases, nested Uses and legacy bare IDs. Built-ins are portable.
+export function compilePersonal(source,trackerPreferences,params={}){
+  const dependencies=new Set()
+  const page=compile(source,params,false,undefined,{},trackerPreferences,{
+    remaining:16,path:[],resolve(ref){
+      const src=componentSource(ref)
+      if(!ref.startsWith('basic:')){
+        const id=ref.replace(/^personal:/,'')
+        if(ref.startsWith('personal:')||(!lstatSync(pathFor(id,basic),{throwIfNoEntry:false})&&
+          checkDir()&&lstatSync(pathFor(id),{throwIfNoEntry:false})&&!original(id,src))){
+          // Last DFS encounter comes after each dependent's last encounter.
+          dependencies.delete(id)
+          dependencies.add(id)
+        }
+      }
+      return src
+    }
+  })
+  return {page,dependencies:[...dependencies].reverse()}
+}
 export function archive(id,expected) {
   const file=pathFor(id)
   assert(checkDir() && read(id,dir)===expected,'Template changed. Refresh first.')
   assert(!original(id,expected) && (!entries(basic).includes(id) || normalize(read(id,basic))!==normalize(expected)),'Built-in component')
+  const dependents=[]
+  for(const other of entries()){
+    if(other===id)continue
+    try{
+      if(compilePersonal(read(other,dir)).dependencies.includes(id))dependents.push(other)
+    }catch{ /* An already unusable template is not a new archive blocker. */ }
+  }
+  assert(!dependents.length,'Template is still used by: '+dependents.join(', ')+'. Archive those first.')
   const backup=file+'.'+Date.now()+'.bak'
   linkSync(file,backup)
   unlinkSync(file)

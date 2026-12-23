@@ -206,7 +206,8 @@ test('offline basic pack, legacy aliases and shared personal templates stay sepa
   assert.throws(()=>run(dsh,['--save','interval-relation'],personal))
   assert.equal(run(dsh,['--save','mine'],personal).tier,'advanced')
   assert.equal(run(orca,['--list','自建'])[0].example.use,'mine')
-  const piece='<UI title="Label"><Param name="caption" value="Demo"/><Text>{caption}</Text></UI>'
+  const piece='<UI title="Label"><Param name="caption" value="Sample"/><Text>{caption}</Text></UI>'
+  assert.throws(()=>run(dsh,['--save-designed','other-label'],piece.replace('Sample','Sunshine Yellow')), /Automatic save skipped/)
   assert.equal(run(dsh,['--save-designed','my-label'],piece).tier,'advanced')
   const combined=run(dsh,['--compose'],'<UI title="Demo"><Use id="my-label"/><Use id="heading"/></UI>')
   assert.deepEqual(Object.keys(combined.components),['my-label'])

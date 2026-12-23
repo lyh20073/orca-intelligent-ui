@@ -139,3 +139,27 @@ test('local navigation verifies public CLI places again, never starts a session'
   assert.deepEqual(calls,[['worktree','activate','--worktree','id:'+chat.workspace],['terminal','switch','--terminal','term_123']])
   assert.doesNotMatch(readFileSync('plugin/trace.mjs','utf8'),/app\.asar|runtime\/client|session\.tabs|agentSession\.reveal/)
 })
+
+test('public CLI lists and locates a chat even when SQLite is unavailable',t=>{
+  const home=mkdtempSync(join(tmpdir(),'trace-no-sqlite-'))
+  t.after(()=>rmSync(home,{recursive:true,force:true}))
+  execFileSync(process.execPath,['--no-experimental-sqlite','--input-type=module','-'],{
+    env:{...process.env,HOME:home,USERPROFILE:home,ORCA_USER_DATA_PATH:home,ORCA_ENVIRONMENT:'local',ORCA_PAIRING_CODE:''},
+    input:`
+      import assert from 'node:assert/strict'
+      import {save,panel} from './intelligent-ui/scripts/orca-boards.mjs'
+      import {trace} from './plugin/trace.mjs'
+      const key='overview', id='00000000-0000-4000-a000-000000000001'
+      const row={id:'orca-item:sample',source:'orca',itemNumber:1,title:'Example',status:'planned',at:1}
+      save({key,at:1,rows:[row],failed:[],coverage:[]},null)
+      const {rev,checks}=panel({team:true})
+      const place={orcaSessionId:id,kind:'chat',hostId:'local',worktreeId:'test::example',agent:'codex'}
+      const run=async(cmd)=>cmd==='bot'?{item:{number:1,uid:'sample',chat:{id}}}:{orcaSessionId:id,kind:'chat',places:[place]}
+      const call=(op,options={})=>trace({key,rev,team:true,task:checks['1'].task,op,...options},run)
+      const {chats}=await call('list')
+      assert.equal(chats.length,1)
+      const chat=chats[0].key
+      assert.equal((await call('locate',{chat})).target,'workspace')
+      await assert.rejects(call('preview',{chat}),/Node 22.13/)
+    `,encoding:'utf8'})
+})
