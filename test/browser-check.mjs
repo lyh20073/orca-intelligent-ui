@@ -449,6 +449,7 @@ async function checkTrackerSettings(page,dir){
     const items=${JSON.stringify(items)}
     const snapshot=()=>({values:{...values},revision:'test',error:null})
     let language='en',theme='auto'
+    window.recoverCalls=0
     window.orca={locale:'en',settings:{get:async key=>key==='language'?language:key==='theme'?theme:false,
       set:async(key,value)=>{if(key==='language')language=value;if(key==='theme')theme=value}},plugin:{request:async(name,data)=>{
       let value
@@ -457,6 +458,10 @@ async function checkTrackerSettings(page,dir){
       if(name==='boards'&&Object.values(data).includes(undefined))throw Error('input: Invalid input')
       if(name==='boards')value={stamp:'a',scopes:[],errors:0,enabled:true}
       if(name==='preview')value={page:${JSON.stringify(ordinary)},source:''}
+      if(name==='recover'){
+        window.recoverCalls++
+        value=${JSON.stringify([compile('<UI title="Draft 1"><Text>First</Text></UI>'),compile('<UI title="Draft 2"><Text>Second</Text></UI>')])}
+      }
       if(name==='answerPreferences'){answers.values[data.key]=data.value;value=answers}
       if(name==='trackerPreferences'){values[data.key]=data.value;value=snapshot()}
       return {ok:true,value}
@@ -579,7 +584,11 @@ async function checkTrackerSettings(page,dir){
   assert.equal(evalWait("document.querySelector('#componentPrompt').textContent.includes('体检当前工作区') && document.querySelector('#basicPickers select[data-active]').value==='workspace-checkup'"),'passed')
   evalPage("navigator.clipboard.writeText=async()=>{throw Error('blocked')};document.getElementById('componentCopy').click()")
   assert.equal(evalWait("getSelection().toString()===document.getElementById('componentPrompt').textContent && document.getElementById('componentResult').textContent.includes('Ctrl+C')"),'passed')
-  console.log('Orca panel fixture tracker settings 44/43/42/43/44 and bilingual labels passed')
+  evalPage("document.getElementById('learn').click();document.getElementById('draft').value='two figure fixture';document.getElementById('recover').click()")
+  assert.equal(evalWait("document.querySelector('main h2')?.textContent==='Draft 1'"),'passed')
+  evalPage("document.getElementById('items').value='1';document.getElementById('items').dispatchEvent(new Event('change'))")
+  assert.equal(evalWait("document.querySelector('main h2')?.textContent==='Draft 2' && window.recoverCalls===1"),'passed')
+  console.log('Orca panel fixture settings, bilingual labels and single compile for draft switching passed')
 }
 
 async function trackerExport(kind,download){
@@ -709,6 +718,37 @@ async function checkTrackers(page,dir){
       if(process.env.IUI_BROWSER_EVIDENCE)writeFileSync(join(process.env.IUI_BROWSER_EVIDENCE,'tracker-replay.'+kind.split('+')[0]),Buffer.from(data,'base64'))
     }
     console.log('Orca tracker replay PNG and SVG content passed')
+
+    const scatterFile='ui-11234567-89ab-4def-89ab-0123456789ab.html'
+    const scatter=render('<UI title="Measures"><Plot xMin={0} xMax={4} yMin={0} yMax={40}>'+
+      '<Scatter label="Observed" points={[[3,30],[1,10],[2,20]]}/></Plot></UI>')
+      .replace(/<script nonce="[^"]+">/,tag=>tag+'('+captureTrackerExports+')();')
+    const scatterSigned=withDownloads(scatter,scatterFile,{key,chat,port:Number(port)})
+    writeFileSync(join(dir,chat,scatterFile),scatterSigned)
+    writeFileSync(embed,'<!doctype html><iframe width="740" height="660" srcdoc="'+scatterSigned.replaceAll('&','&amp;').replaceAll('"','&quot;')+'"></iframe>')
+    open(pathToFileURL(embed).href)
+    const scatterLinks=JSON.parse(evaluate(`(async()=>{
+      const frame=document.querySelector('iframe');
+      const selector='.plot [data-iui-point="0:1"]';
+      for(let n=0;n<100&&!frame.contentDocument?.querySelector(selector);n++)await new Promise(r=>setTimeout(r,20));
+      const doc=frame.contentDocument;
+      doc.querySelector(selector).dispatchEvent(new MouseEvent('click'));
+      if(doc.querySelector('.point-detail').textContent!=='Observed · 2, 20')throw Error('Wrong live point');
+      doc.querySelector('.iui-export').dispatchEvent(new Event('pointerdown'));
+      return JSON.stringify([...doc.querySelectorAll('.iui-export a')].map(a=>a.href))
+    })()`))
+    for(const [i,kind] of ['png','svg+xml'].entries()){
+      open(scatterLinks[i])
+      assert.equal(evaluate(`(async()=>{
+        for(let n=0;n<100&&!window.trackerExports['${kind}'];n++)await new Promise(r=>setTimeout(r,20));
+        if(document.querySelector('.point-detail').textContent!=='Observed · 2, 20')throw Error('Lost point while replaying');
+        const blob=window.trackerExports['${kind}'];
+        if(!blob?.size)throw Error('Missing scatter export');
+        if('${kind}'==='svg+xml'&&!((await blob.text()).includes('Observed · 2, 20')))throw Error('Missing exported point readout');
+        return 'passed';
+      })()`),'passed')
+    }
+    console.log('Orca scatter replay preserves the selected point in PNG and SVG')
   }finally{server.kill()}
 }
 

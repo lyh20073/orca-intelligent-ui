@@ -104,10 +104,15 @@ export async function trace(q,run=cli){
   if(op==='remove')return {rev:anchors(task,{slot,value:null,rev:q.pinRev}).rev}
   const links=await linked(row,run)
   const root=process.env.ORCA_USER_DATA_PATH||join(homedir(),'AppData/Roaming/orca')
-  const {DatabaseSync}=await import('node:sqlite')
   let db,chat
-  function database(){
-    return db??=new DatabaseSync(join(root,'agent-session-domain.db'),{readOnly:true})
+  async function database(){
+    if(!db){
+      const {DatabaseSync}=await import('node:sqlite').catch(()=>{
+        throw Error('Linked chat previews and legacy links require Node 22.13+ with SQLite enabled.')
+      })
+      db=new DatabaseSync(join(root,'agent-session-domain.db'),{readOnly:true})
+    }
+    return db
   }
   try{
     // Orca items already carry host IDs. Kanso provider IDs need a verified local mapping.
@@ -117,7 +122,7 @@ export async function trace(q,run=cli){
       const p=await place(id,run).catch(()=>null)
       if(p)chats=[{id,key:digest(id),agent:p.agent,workspace:p.worktreeId}]
     }
-    chats??=links.length?resolveLinks(database(),links):[]
+    chats??=links.length?resolveLinks(await database(),links):[]
     if(op==='list')return {chats:chats.map(({key,agent,at})=>({key,agent,at})),rev,save:settings().save,
       pins:slots.filter(s=>current[s]).map(s=>({slot:s,chat:current[s].chat,time:current[s].time}))}
     chat=chats.find(c=>c.key===q.chat)
@@ -125,16 +130,16 @@ export async function trace(q,run=cli){
     const pin=op==='view'?current[slot]:null
     if(op==='view')assert(pin&&pin.chat===chat.key)
     if(['preview','view','pin'].includes(op)){
-      const verified=resolveLinks(database(),links).find(c=>c.key===chat.key)
+      const verified=resolveLinks(await database(),links).find(c=>c.key===chat.key)
       assert(verified&&verified.workspace===chat.workspace&&verified.agent===chat.agent)
     }
     if(op==='preview'||op==='view'){
-      const rows=messages(database(),chat.id,q.page,pin)
+      const rows=messages(await database(),chat.id,q.page,pin)
       if(pin)assert(rows.length===1)
       return {rows:rows.map(({key,time,role,sample,promptIndex})=>({key,time,role,sample,promptIndex}))}
     }
     if(op==='pin'){
-      const m=messages(database(),chat.id,q.page).find(x=>x.key===q.message)
+      const m=messages(await database(),chat.id,q.page).find(x=>x.key===q.message)
       assert(m&&(slot==='progress'||m.role===(slot==='question'?'user':'assistant')))
       const {epoch,item,revision,time}=m
       return {rev:anchors(task,{slot,value:{chat:chat.key,epoch,item,revision,time},rev:q.pinRev}).rev}
@@ -145,5 +150,9 @@ export async function trace(q,run=cli){
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{console.log(JSON.stringify(await trace(JSON.parse(process.argv[2]))))}
-  catch{process.exitCode=1}
+  catch(error){
+    if(error.message==='Linked chat previews and legacy links require Node 22.13+ with SQLite enabled.')
+      console.error('sqlite-unavailable')
+    process.exitCode=1
+  }
 }

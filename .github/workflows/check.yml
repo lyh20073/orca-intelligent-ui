@@ -12,12 +12,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
       - run: node plugin/build.mjs
       - run: git diff --exit-code -- plugin/panel.html intelligent-ui/engine/catalog.json
       - run: npm test
+        env:
+          IUI_REQUIRE_HISTORY: "1"
       - run: git diff --no-index --exit-code packages/dsh-intelligent-ui dist/dsh-intelligent-ui
       - if: runner.os == 'Linux'
         run: git archive --format=zip --prefix=orca-intelligent-ui/ --output=orca-intelligent-ui.zip HEAD

@@ -7896,14 +7896,17 @@ function drawPlot(parent,p,children,{element,updates,read,state,set,format,color
     detail.setAttribute('aria-live','polite')
     svg.setAttribute('role','group')
   }
-  function point(dot,caption){
+  function point(dot,caption,key){
     add('title',{},caption,dot)
     if(!detail)return
     dot.setAttribute('role','button')
     dot.setAttribute('tabindex',0)
     dot.setAttribute('aria-label',caption)
     dot.style.cursor='pointer'
-    dot.onclick=dot.onfocus=()=>{detail.textContent=caption}
+    dot.setAttribute('data-iui-point',key)
+    const select=()=>{detail.dataset.iuiPointSelection=key;detail.textContent=caption}
+    if(detail.dataset.iuiPointSelection===key)select()
+    dot.onclick=dot.onfocus=select
     dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dot.onclick()}}
   }
   const scale=p.logY?Math.log10:v=>v
@@ -7970,12 +7973,13 @@ function drawPlot(parent,p,children,{element,updates,read,state,set,format,color
         const x=p.xMin+(p.xMax-p.xMin)*(i/240)
         return [x,y(x)]
       })
-      const xs=line.points?.map(pair=>pair[0])
+      const xs=line.points&&points.map(pair=>pair[0])
       graphs.push({...item,points,stroke,y,xs})
     }
     samples=graphs.length && graphs.every(g=>g.xs)?
       [...new Set(graphs.flatMap(g=>g.xs))].filter(x=>x>=p.xMin && x<=p.xMax).sort((a,b)=>a-b):[]
     svg.replaceChildren()
+    if(detail)detail.textContent=''
     svg.setAttribute('viewBox','0 0 '+w+' '+(baseline+45))
     const text=(x,y,value,anchor='middle')=>add('text',{x,y,'text-anchor':anchor},value)
     const grid=(x1,y1,x2,y2)=>add('line',{x1,y1,x2,y2,class:'guide'})
@@ -7998,9 +8002,9 @@ function drawPlot(parent,p,children,{element,updates,read,state,set,format,color
     for(const graph of graphs){
       const {tag,line,points,stroke,index}=graph
       if(tag==='Scatter'){
-        for(const [x,y] of points)if(inside(x,y)){
+        for(const [i,[x,y]] of points.entries())if(inside(x,y)){
           const dot=add('circle',{cx:xpx(x),cy:ypx(y),r:4,fill:stroke,opacity:.78})
-          point(dot,line.label+' · '+x+', '+y)
+          point(dot,line.label+' · '+x+', '+y,index+':'+i)
         }
         continue
       }
@@ -8044,9 +8048,9 @@ function drawPlot(parent,p,children,{element,updates,read,state,set,format,color
       close()
       add('path',{d,fill:'none',stroke,'stroke-width':2.5,'stroke-dasharray':index%2?'6 4':'none'},null,layer)
       if(line.points && points.length<=100)
-        for(const [x,y,low,high] of points)if(inside(x,y)){
+        for(const [i,[x,y,low,high]] of points.entries())if(inside(x,y)){
           const dot=add('circle',{cx:xpx(x),cy:ypx(y),r:3,fill:stroke})
-          if(tag==='ErrorBand')point(dot,line.label+' · '+x+', '+y+' ['+low+', '+high+']')
+          if(tag==='ErrorBand')point(dot,line.label+' · '+x+', '+y+' ['+low+', '+high+']',index+':'+i)
         }
     }
     if(!p.bind){markers=()=>{};return}

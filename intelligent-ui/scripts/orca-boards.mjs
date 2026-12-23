@@ -147,7 +147,10 @@ export function save(board,rev){
     !priorHasKanso&&(!board.sources||board.sources.orcaItems==='ok')
   const unsupportedOrcaGap=board.failed.length>0&&board.failed.every(f=>f==='Orca items (unsupported)')&&
     !priorHasOrca&&board.sources?.kanso==='ok'
-  if((board.failed.length||sourceIncomplete) && prior?.rows?.length && !sameOptionalKansoGap && !unsupportedOrcaGap)throw Error('Partial scan. Previous snapshot retained.')
+  // A verified project still has an identity to preserve after its last task leaves.
+  const verifiedEmptyProject=prior?.kind==='project'&&prior.verifiedKansoProject===true&&prior.rows?.length===0
+  if((board.failed.length||sourceIncomplete)&&(verifiedEmptyProject||(prior?.rows?.length&&!sameOptionalKansoGap&&!unsupportedOrcaGap)))
+    throw Error('Partial scan. Previous snapshot retained.')
   commit(board.key,board,rev)
 }
 const esc=x=>String(x).replace(/[\\|;]/g,'\\$&')
@@ -397,14 +400,14 @@ export function view(b,{en=false,project='',part=0,attention=false}={}){
     lines.push(line);bytes+=line.length+1
     if(ownerKey&&!nameKeys.has(ownerKey)){nameKeys.add(ownerKey);names.push(owner)}
   }
-  const index=Math.max(0,Math.min(part,batches.length-1))
-  const batch=batches[index]
   if(team&&!project&&!attention)for(const bot of rosterList){
     const lower=bot.name.toLowerCase()
     if(batches.some(g=>g.nameKeys.has(lower)))continue
     if(names.length>=64)start()
     nameKeys.add(lower);names.push(bot.name)
   }
+  const index=Math.max(0,Math.min(part,batches.length-1))
+  const batch=batches[index]
   const bots=batch.names.map(n=>esc(n)+(rosterByLower.get(n.toLowerCase())?.paused?'|paused':'')).join(';')
   const filtered=Boolean(project||attention)
   const projected=projectMeta(b,rows,filtered)
@@ -1016,7 +1019,16 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
     if(bot)row.owner=clean(botLabel,26)
     rows.set(row.id,row)
   }
-  if(opts.project&&todos&&!selected.length&&!kansoSkipped&&!kansoInvalidLinks&&!opts.stdin)throw Error('No matching Kanso project tasks. Check the exact project name.')
+  // A complete scan may legitimately clear a previously verified project. A
+  // typo, an input-only label, or a deleted snapshot is not proof of identity.
+  let verifiedKansoProject=kind==='project'&&selected.length>0
+  if(kind==='project'&&todos&&!selected.length&&!kansoSkipped&&!kansoInvalidLinks&&!failed.includes('Todo Kanso (limit)')){
+    let previous
+    try{previous=read(key)}catch{ /* Invalid snapshots do not verify a project. */ }
+    verifiedKansoProject=!!(previous&&!previous.deleted&&previous.kind==='project'&&(
+      previous.verifiedKansoProject===true||previous.rows.some(r=>r.source==='kanso'&&r.project===opts.project)))
+    if(!verifiedKansoProject&&!opts.stdin)throw Error('No matching Kanso project tasks. Check the exact project name.')
+  }
   if(todos)coverage.push('Kanso × '+rows.size)
   if(kansoSkipped)failed.push('Todo Kanso (skipped '+kansoSkipped+')')
   if(kansoInvalidLinks)failed.push('Todo Kanso (invalid links × '+kansoInvalidLinks+')')
@@ -1203,7 +1215,7 @@ export async function scan(mode,opts,config,{runCli=cli,readStdin=()=>readFileSy
       orcaItemsSource?(orcaAnyFailed?'partial':'ok'):
       orcaItemsUnsupported?'unsupported':'unavailable'
   }
-  const b={fullProjects:true,at,key,name,kind,prompt,coverage,failed,sources,rows:sort([...rows.values()]),bots:team?members:[]}
+  const b={fullProjects:true,at,key,name,kind,prompt,coverage,failed,sources,...(verifiedKansoProject?{verifiedKansoProject:true}:{}),rows:sort([...rows.values()]),bots:team?members:[]}
   return {b,rev}
 }
 export async function main(argv=process.argv.slice(2),io={}){

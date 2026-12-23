@@ -530,7 +530,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <p id="tryResult" role="status"></p></details>
 <details id="setup"><summary id="setupTitle"></summary>
 <p id="note"></p><button id="install"></button><p id="next"></p></details>
-<div id="updates"><small>Intelligent UI v4.15.1</small>
+<div id="updates"><small>Intelligent UI v4.15.2-rc.1</small>
 <div class="row"><h3 id="updateTitle"></h3><button id="checkVersion"></button></div>
 <p id="updateResult" role="status"></p><p id="updateChannel" hidden></p>
 <div id="updateRoutes"><button id="releaseNotes" hidden></button><button id="pluginDirectory" hidden></button><button id="manualZip" hidden></button><button id="diagnose" hidden></button><button id="copyRelease" hidden></button></div>
@@ -2697,14 +2697,17 @@ function drawPlot(parent,p,children,{element,updates,read,state,set,format,color
     detail.setAttribute('aria-live','polite')
     svg.setAttribute('role','group')
   }
-  function point(dot,caption){
+  function point(dot,caption,key){
     add('title',{},caption,dot)
     if(!detail)return
     dot.setAttribute('role','button')
     dot.setAttribute('tabindex',0)
     dot.setAttribute('aria-label',caption)
     dot.style.cursor='pointer'
-    dot.onclick=dot.onfocus=()=>{detail.textContent=caption}
+    dot.setAttribute('data-iui-point',key)
+    const select=()=>{detail.dataset.iuiPointSelection=key;detail.textContent=caption}
+    if(detail.dataset.iuiPointSelection===key)select()
+    dot.onclick=dot.onfocus=select
     dot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dot.onclick()}}
   }
   const scale=p.logY?Math.log10:v=>v
@@ -2771,12 +2774,13 @@ function drawPlot(parent,p,children,{element,updates,read,state,set,format,color
         const x=p.xMin+(p.xMax-p.xMin)*(i/240)
         return [x,y(x)]
       })
-      const xs=line.points?.map(pair=>pair[0])
+      const xs=line.points&&points.map(pair=>pair[0])
       graphs.push({...item,points,stroke,y,xs})
     }
     samples=graphs.length && graphs.every(g=>g.xs)?
       [...new Set(graphs.flatMap(g=>g.xs))].filter(x=>x>=p.xMin && x<=p.xMax).sort((a,b)=>a-b):[]
     svg.replaceChildren()
+    if(detail)detail.textContent=''
     svg.setAttribute('viewBox','0 0 '+w+' '+(baseline+45))
     const text=(x,y,value,anchor='middle')=>add('text',{x,y,'text-anchor':anchor},value)
     const grid=(x1,y1,x2,y2)=>add('line',{x1,y1,x2,y2,class:'guide'})
@@ -2799,9 +2803,9 @@ function drawPlot(parent,p,children,{element,updates,read,state,set,format,color
     for(const graph of graphs){
       const {tag,line,points,stroke,index}=graph
       if(tag==='Scatter'){
-        for(const [x,y] of points)if(inside(x,y)){
+        for(const [i,[x,y]] of points.entries())if(inside(x,y)){
           const dot=add('circle',{cx:xpx(x),cy:ypx(y),r:4,fill:stroke,opacity:.78})
-          point(dot,line.label+' · '+x+', '+y)
+          point(dot,line.label+' · '+x+', '+y,index+':'+i)
         }
         continue
       }
@@ -2845,9 +2849,9 @@ function drawPlot(parent,p,children,{element,updates,read,state,set,format,color
       close()
       add('path',{d,fill:'none',stroke,'stroke-width':2.5,'stroke-dasharray':index%2?'6 4':'none'},null,layer)
       if(line.points && points.length<=100)
-        for(const [x,y,low,high] of points)if(inside(x,y)){
+        for(const [i,[x,y,low,high]] of points.entries())if(inside(x,y)){
           const dot=add('circle',{cx:xpx(x),cy:ypx(y),r:3,fill:stroke})
-          if(tag==='ErrorBand')point(dot,line.label+' · '+x+', '+y+' ['+low+', '+high+']')
+          if(tag==='ErrorBand')point(dot,line.label+' · '+x+', '+y+' ['+low+', '+high+']',index+':'+i)
         }
     }
     if(!p.bind){markers=()=>{};return}
@@ -2978,7 +2982,7 @@ const labels={
   importHelp:['Personal → Import a template → Fill example → Save to Personal. Then ask the agent to show 80% using project-progress.','切到「个人」，打开「导入个人组件 → 填入示例 → 存入个人区」。再对 Agent 说「用 project-progress 显示 80% 的项目进度」。'],
   exportHelp:['Choose a local template, then Export template. Review defaults before sharing. Paste the full JSX into Import on the other device.','切到「个人」，从下拉框选本机组件，展开「导出组件」，复制源码或另存为文件。先检查默认值，分享时让对方粘贴完整 JSX 导入。'],
   trouble:['No figure?','聊天里没出现图？'],
-  check:['Refresh and check for Skill 4.15.1. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.15.1。检查内联显示开关，再到新聊天试用上面的提问。'],
+  check:['Refresh and check for Skill 4.15.2-rc.1. Check Inline visuals, then try the prompt in a new chat.','点「刷新」在设置中确认 Skill 4.15.2-rc.1。检查内联显示开关，再到新聊天试用上面的提问。'],
   recoverTitle:['Seeing UI code? Preview it here','聊天显示了代码？粘贴恢复预览'],
   recoverHelp:['Paste a complete <UI>…</UI> or Markdown with up to 8 ui blocks of JSX. Pasting previews locally. Switch figures below. No library save or chat edits.','粘贴完整的 <UI>…</UI>，或包含最多 8 段 ui 围栏 JSX 的 Markdown。粘贴后自动在本机预览，多图可在下方切换。不存入组件库，不改原消息。'],
   recover:['Preview','预览'],clear:['Clear preview','清除临时预览'],
@@ -3012,7 +3016,7 @@ async function localize(){
   $('key').setAttribute('aria-label',t('Template ID','组件名'))
   for(const [k,v] of Object.entries(labels)) $(k).textContent=t(...v)
 }
-let group='overview',catalog,first,dispose,active,serial=0,confirming=false,temporary=[],temporarySource='',attempt=0
+let group='overview',catalog,first,dispose,active,serial=0,confirming=false,temporary=[],attempt=0
 const status=msg=>$('status').textContent=msg
 const run=fn=>async()=>{try{await fn()}catch(e){if($('preferences').hidden)status(e.message);else $('prefError').textContent=e.message}}
 async function request(name,data,options){
@@ -3093,7 +3097,9 @@ async function changeTrackerPreferences(change){
   $('resetTrackerPreferences').disabled=true
   try{
     trackerPreferences=await request('trackerPreferences',{...change,revision:trackerPreferences.revision})
-    await refresh()
+    temporary=[]
+    if(group==='draft')await refresh('basic','')
+    else await refresh()
   }catch(error){
     showTrackerPreferences(trackerPreferences)
     $('prefError').textContent=error.message
@@ -3154,7 +3160,7 @@ $('manualZip').onclick=run(async()=>{
   if(!$('manualZip').hidden)await orca.shell.openExternal(releasePage+'/download/v'+updateState.latest+'/Intelligent-UI-'+updateState.latest+'.zip')
 })
 $('diagnose').onclick=async()=>{
-  const report=['Intelligent UI 4.15.1',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
+  const report=['Intelligent UI 4.15.2-rc.1',updateState.state,updateState.via||'-',updateState.latest||'-'].join(' | ')
   try{
     await navigator.clipboard.writeText(report)
     $('updateFeedback').textContent=t('Diagnostics copied.','已复制诊断信息。')
@@ -3220,8 +3226,8 @@ async function preview(previous){
   const sample=group==='demo'
   $('export').hidden=!local||!id
   if(!id)return
-  const {page,source}=group==='draft'?
-    {page:(await request('recover',{text:temporarySource}))[id]}:
+  const {page,source,dependencies=[],dependencyWarning}=group==='draft'?
+    {page:temporary[id]}:
     await request('preview',{id,sample,basic:group==='basic',lang:t('en','zh')})
   if(n!==serial)return
   dispose=mount(page,evaluate,drawPlot,drawRelation,undefined,false,previous,!zh)
@@ -3234,7 +3240,10 @@ async function preview(previous){
     const use='<Use id="'+id.replace(/^basic:/,'')+'"' + Object.entries(page.defaults)
       .map(([k,v])=>' '+k+'={'+JSON.stringify(v)+'}').join('')+'/>'
     $('params').textContent=local?call:t('Standalone','单独调用')+'\n'+call+'\n\n'+t('Inside UI','组合到 UI 中')+'\n'+use
-    $('exportHint').textContent=id+'.jsx · '+t('Includes template defaults, not live adjustments. Review before sharing.','包含模板默认值，不含预览时的调整。分享前请检查内容。')
+    let hint=id+'.jsx · '+t('Includes template defaults, not live adjustments. Review before sharing.','包含模板默认值，不含预览时的调整。分享前请检查内容。')
+    if(dependencyWarning)hint+=t(' Cannot verify the import order: ','无法核实导入顺序：')+dependencyWarning
+    else if(dependencies.length)hint+=t(' Export and import these personal templates first: ','请先导出、导入这些个人组件：')+dependencies.map(id=>id+'.jsx').join(', ')
+    $('exportHint').textContent=hint
     $('exportBody').hidden=false
     $('code').value=source
     $('download').hidden=!orca.files?.saveAs
@@ -3314,8 +3323,9 @@ function traceActions(row,b,check,title){
       if(!feedback.isConnected)throw Error('Closed')
       feedback.textContent=''
       return value
-    }catch{
-      feedback.textContent=t('Cannot verify. Refresh the board or check the local session link.','无法核实来源，请刷新看板或检查本机会话绑定。')
+    }catch(error){
+      feedback.textContent=error.message==='sqlite-unavailable'?t('Chat previews and legacy links need Node 22.13+ with SQLite enabled.','预览对话和解析旧版链接需要 Node 22.13+，且必须启用 SQLite。'):
+        t('Cannot verify. Refresh the board or check the local session link.','无法核实来源，请刷新看板或检查本机会话绑定。')
       throw Error(feedback.textContent)
     }
   }
@@ -3700,6 +3710,10 @@ async function refresh(next=group,target=selectedItem(),previous){
   catalog=latest
   showDownloads(catalog.downloads!==false)
   showAnswers(catalog.answerPreferences)
+  if(temporary.length&&trackerPreferences?.revision!==catalog.trackerPreferences?.revision){
+    temporary=[]
+    if(next==='draft')next='basic'
+  }
   showTrackerPreferences(catalog.trackerPreferences)
   $('prefError').textContent=[catalog.retained&&t('Skill upgrade failed. Existing files kept.','技能自动升级失败，已保留原文件。'),catalog.downloadError,answerState?.error&&t(answerState.error,"回答设置需要修复。"),trackerPreferences?.error&&t(trackerPreferences.error,'任务追踪设置需要修复。')].filter(Boolean).join(' ')
   $('downloads').disabled=false
@@ -3707,7 +3721,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   first=await orca.settings.get('sample')
   if(n!==serial)return
   const {version,node}=catalog
-  const ready=version==='4.15.1'
+  const ready=version==='4.15.2-rc.1'
   const nodeOK=Number(node?.match(/^v(\d+)/)?.[1])>=22
   $('readiness').textContent=(nodeOK?'✓ ':'⚠ ')+(node?'Node '+node:t('Node 22+ not found','未检测到 Node 22+'))+
     (!nodeOK && node?t(' (22+ required)','（需 22+）'):'')+(ready?' · ✓ Skill':' · ⚠ Skill')+t(' · Check inline visuals',' · 检查内联显示')
@@ -3715,7 +3729,7 @@ async function refresh(next=group,target=selectedItem(),previous){
   $('warning').textContent=ready&&nodeOK?'':t('Check chat setup →','检查聊天接入 →')
   $('skill').textContent=version?'Skill '+version:t('Skill not installed','技能未安装')
   if(!version)$('help').open=true
-  $('setup').open=version!=='4.15.1'
+  $('setup').open=version!=='4.15.2-rc.1'
   const guideOpen=!$('guide').hidden
   await show(next,target || (next==='basic'?'interval-relation':''),previous,screen==='gear'||(screen==='learn'&&next!=='draft'))
   if(guideOpen&&next!=='draft')$('learn').click()
@@ -3742,7 +3756,6 @@ $('recover').onclick=async()=>{
     const pages=await request('recover',{text})
     if(n!==attempt)return
     temporary=pages
-    temporarySource=text
     await refresh('draft','0')
     $('content').scrollTop=0
     if(n===attempt)$('result').textContent=t('Local previews · ','已恢复预览 · ')+pages.length
@@ -3758,7 +3771,6 @@ $('draft').oninput=e=>{
 $('clear').onclick=run(async()=>{
   ++attempt
   temporary=[]
-  temporarySource=''
   $('draft').value=''
   $('result').textContent=''
   await refresh('basic','')

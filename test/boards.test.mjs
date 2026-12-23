@@ -1,4 +1,4 @@
-import {deploy,files as deployFiles} from '../deploy.mjs'
+import {deploy,releases,files as deployFiles} from '../deploy.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -13,7 +13,10 @@ import {scan,task,orcaItem,itemLink,unwrapItemPage,view,aggregate} from '../inte
 // Old releases have their own file lists. Read the original blobs without line-ending conversion.
 function seedFromGit(ref,destDir){
   const git=(...args)=>execFileSync('git',args,{stdio:'pipe'})
-  try{git('cat-file','-e',ref+':intelligent-ui/package.json')}catch{return false}
+  try{git('cat-file','-e',ref+':intelligent-ui/package.json')}catch{
+    if(process.env.IUI_REQUIRE_HISTORY==='1')throw Error('Missing mandatory historical fixture '+ref)
+    return false
+  }
   const paths=git('ls-tree','-r','--name-only',ref+':intelligent-ui').toString().trim().split('\n')
   const input=paths.map(f=>ref+':intelligent-ui/'+f+'\n').join('')
   const blobs=execFileSync('git',['cat-file','--batch'],{input,maxBuffer:16*1024*1024})
@@ -53,6 +56,84 @@ test('large reports split before tracker limits and retain all rows',()=>{
   }
   assert.equal(n,421)
 })
+test('idle bot rosters have reachable final batches',()=>{
+  const bots=Array.from({length:70},(_,i)=>({name:'Bot '+(i+1),paused:i===69}))
+  for(const rows of [[],[{...one,owner:bots[0].name}]]){
+    const board={...sample,key:'overview',bots,rows}
+    const first=view(board),last=view(board,{part:1})
+    assert.equal(first.count,2)
+    assert.equal(last.index,1)
+    const roster=v=>compile(v.source).ui.children[0].p.roster
+    assert.equal(roster(first).length,64)
+    assert.deepEqual(roster(last),bots.slice(64))
+  }
+})
+test('a verified Kanso project can become empty without accepting typos or erasing a populated partial scan',t=>{
+  const home=mkdtempSync(join(tmpdir(),'boards-cleared-project-'))
+  t.after(()=>rmSync(home,{recursive:true,force:true}))
+  execFileSync(process.execPath,['--input-type=module','-'],{
+    env:{...process.env,HOME:home,USERPROFILE:home,ORCA_ENVIRONMENT:'local',ORCA_PAIRING_CODE:''},
+    input:`
+      import assert from 'node:assert/strict'
+      import {scan,save,panel} from './intelligent-ui/scripts/orca-boards.mjs'
+      const opts={project:'Example Exact'}, config={save:true,kanso:true,orca:false}
+      let records=[{id:'a',status:'ready',title:'Example',project:opts.project}]
+      const io={runCli:async()=>records}
+      const run=x=>scan('scope',{...opts,...x},config,io)
+      const store=({b,rev})=>save(b,rev)
+      const first=await run()
+      assert.equal(first.b.rows.length,1)
+      // Verify migration for historical boards that don't yet have the new marker.
+      delete first.b.verifiedKansoProject
+      store(first)
+      records=[null]
+      const partial=await run()
+      assert.throws(()=>store(partial),/Partial scan/)
+      assert.equal(panel({}).total,1)
+      records=[{id:'a',status:'ready',title:'Moved',project:'Other Project'}]
+      const cleared=await run()
+      assert(cleared.b.verifiedKansoProject)
+      assert.equal(cleared.b.rows.length,0)
+      store(cleared)
+      assert.equal(panel({}).total,0)
+      records=[]
+      assert.equal((await run({'no-save':true})).b.rows.length,0)
+      await assert.rejects(run({project:'Example Excat'}),/exact project name/)
+    `,encoding:'utf8'})
+})
+for(const [label,response,warning] of [
+  ['invalid record',[null],'Todo Kanso (skipped 1)'],
+  ['truncated list',{result:[],truncated:true},'Todo Kanso (limit)']
+]){
+  test('a verified empty Kanso project survives a partial refresh: '+label,t=>{
+    runIsolated(t,`
+      const project='Example Exact'
+      let records=[{id:'a',status:'ready',title:'Example',project}]
+      const io={runCli:async()=>records,log:()=>{},err:()=>{},write:()=>{}}
+      const refresh=(name=project)=>main(['scope','--project',name],io)
+      await main(['configure','orca','off'],io)
+      assert.equal((await refresh()).summary.total,1)
+      records=[{...records[0],project:'Other Project'}]
+      const empty=await refresh()
+      assert.equal(empty.saved,true)
+      assert.equal(empty.summary.total,0)
+      const rev=panel({}).rev
+
+      records=${JSON.stringify(response)}
+      const partial=await refresh()
+      assert(partial.board.failed.includes(${JSON.stringify(warning)}))
+      assert.equal(partial.saved,false,'A partial scan must retain the verified empty snapshot')
+      assert.equal(panel({}).rev,rev)
+
+      records=[]
+      const next=await refresh()
+      assert.equal(next.saved,true)
+      assert.equal(next.summary.total,0)
+      assert.deepEqual(next.board.failed,[])
+      await assert.rejects(refresh('Example Excat'),/exact project name/)
+    `)
+  })
+}
 test('settings, independent saves, stale writes, preview, archive and tombstones',t=>{
   const home=mkdtempSync(join(tmpdir(),'boards-test-'))
   t.after(()=>rmSync(home,{recursive:true,force:true}))
@@ -2125,6 +2206,11 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
   const skillPkg=JSON.parse(readFileSync('intelligent-ui/package.json','utf8'))
   const manifestPkg=JSON.parse(readFileSync('orca-plugin.json','utf8'))
   const deploySrc=readFileSync('deploy.mjs','utf8')
+  const fingerprint=(root,files=deployFiles)=>{
+    const hash=f=>createHash('sha256').update(readFileSync(join(root,f))).digest('hex')
+    const entries=files.map(file=>[file,hash(file)]).sort()
+    return createHash('sha256').update(JSON.stringify(entries)).digest('hex')
+  }
 
   await t.test('automatic upgrade version ordering and manifest fingerprint registration',()=>{
     assert.equal(skillPkg.version,manifestPkg.version)
@@ -2143,10 +2229,9 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     const [major,minor]=manifestPkg.version.split('.').map(Number)
     assert(newer([major,minor+1,0].join('.'),manifestPkg.version))
     assert.equal(newer('4.8.0',manifestPkg.version),false,'Candidate does not downgrade to 4.8.0')
-    const h=f=>createHash('sha256').update(readFileSync(join('intelligent-ui',f))).digest('hex')
-    const liveManifest=Object.fromEntries(deployFiles.map(f=>[f,h(f)]))
-    const liveFingerprint=createHash('sha256').update(JSON.stringify(Object.entries(liveManifest).sort())).digest('hex')
-    assert(deploySrc.includes("'"+skillPkg.version+"':'"+liveFingerprint+"'"),'Current skill manifest fingerprint must be registered in deploy.mjs')
+    assert(newer(skillPkg.version,'4.15.1'))
+    assert.equal(fingerprint('intelligent-ui'),releases[skillPkg.version],
+      'Register the fingerprint of these exact candidate files under their own version')
     assert(deploySrc.includes("'4.8.1-rc.6':'1685fc084d1d16d86024cb882a8416acdd92db8f3736d3971900bac27b0538b9'"),'Previous candidate 4.8.1-rc.6 fingerprint preserved')
     assert(deploySrc.includes("'4.8.1-rc.5':'47daa2548a7bcd19beff8345fe206576c3419a325e5851a5bf26a8cd974cf619'"),'Previous candidate 4.8.1-rc.5 fingerprint preserved')
     assert(deploySrc.includes("'4.8.1-rc.4':'0caacd7b5a0b80e70b3976c5c7be00dedbb539e5ced1ade59fbc3323a6c921dc'"),'Previous candidate 4.8.1-rc.4 fingerprint preserved')
@@ -2156,7 +2241,21 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     assert(deploySrc.includes("'4.8.0':'599cfc4291efc8d65ebc0637fc666c47e6f35642cb9fb7d454f27de45ca29823'"),'Published 4.8.0 fingerprint preserved')
   })
 
-  for(const [ref,ver] of [['34bfe32','4.15.0-rc.2'],['c0f9e9a','4.15.0-rc.1'],['f22035b','4.14.0'],['34332d3','4.14.0-rc.7'],['4268814','4.14.0-rc.4'],['b3f22f6','4.14.0-rc.2'],['e6f21a4','4.14.0-rc.1'],['9e20b41','4.12.0-rc.1'],['2e94ca7','4.10.0'],['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
+  await t.test('published 4.15.1 tag retains its original fingerprint independently of the candidate',st=>{
+    const root=mkdtempSync(join(tmpdir(),'boards-released-4151-'))
+    st.after(()=>rmSync(root,{recursive:true,force:true}))
+    if(!seedFromGit('v4.15.1',root)){
+      st.skip('Published v4.15.1 tag is unavailable in this checkout')
+      return
+    }
+    const files=execFileSync('git',['ls-tree','-r','--name-only','v4.15.1:intelligent-ui'],{encoding:'utf8'}).trim().split('\n')
+    const published='1524e07178c0f1ab791aab0983e349c3a017cac0b6aad67829158b4d648053ca'
+    assert.equal(releases['4.15.1'],published)
+    assert.equal(fingerprint(root,files),published)
+    assert.notEqual(fingerprint('intelligent-ui'),published)
+  })
+
+  for(const [ref,ver] of [['a655bfc','4.15.1'],['34bfe32','4.15.0-rc.2'],['c0f9e9a','4.15.0-rc.1'],['f22035b','4.14.0'],['34332d3','4.14.0-rc.7'],['4268814','4.14.0-rc.4'],['b3f22f6','4.14.0-rc.2'],['e6f21a4','4.14.0-rc.1'],['9e20b41','4.12.0-rc.1'],['2e94ca7','4.10.0'],['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
     await t.test('legacy upgrade and restore from '+ver+' ('+ref+')',st=>{
       const home=mkdtempSync(join(tmpdir(),'boards-upgrade-'+ver+'-'))
       st.after(()=>rmSync(home,{recursive:true,force:true}))
@@ -2183,24 +2282,70 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     })
   }
 
-  await t.test('simulated next release upgrade and backup from installed candidate',st=>{
+  await t.test('install the current candidate, upgrade to distinct next bytes, then restore candidate and preferences',st=>{
+    const repo=process.cwd()
     const home=mkdtempSync(join(tmpdir(),'boards-next-home-'))
     st.after(()=>rmSync(home,{recursive:true,force:true}))
-    assert.equal(deploy(home),'Installed V4')
+    const plan={plan:{homeDirectory:home,skills:[{name:'orca-cli',ops:[]}]}}
+    writeFileSync(join(home,'skills'),'process.stdout.write(process.env.IUI_TEST_ORCA_PLAN)\n')
+    const env={...process.env,HOME:home,USERPROFILE:home,ORCA_CLI_COMMAND:process.execPath,IUI_TEST_ORCA_PLAN:JSON.stringify(plan)}
+    const run=(root,...flags)=>execFileSync(process.execPath,[join(root,'install.mjs'),...flags],{
+      cwd:home,env,windowsHide:true,encoding:'utf8',stdio:'pipe'
+    }).trim()
+    const shared=join(home,'.agents','skills','intelligent-ui')
+    const candidate=skillPkg.version
+    assert.match(run(repo),/^Installed V4/)
+    assert.equal(fingerprint(shared),releases[candidate])
+    assert.equal(JSON.parse(readFileSync(join(shared,'package.json'),'utf8')).version,candidate)
+
+    const prefs=join(home,'.agents','intelligent-ui')
+    const boardPrefs=join(prefs,'boards','settings.json')
+    const answers=join(prefs,'answer-preferences.json')
+    const trackers=join(prefs,'orca-preferences.json')
+    const boardsProgram=join(shared,'scripts','orca-boards.mjs')
+    for(const field of ['orca','save'])execFileSync(process.execPath,[boardsProgram,'configure',field,'off'],{env,windowsHide:true})
+    writeFileSync(answers,JSON.stringify({organizeAnswers:false,answerOutline:true,designFirst:false}))
+    writeFileSync(trackers,JSON.stringify({singleTaskTracker:true,teamTaskTracker:false}))
+    const expectedPrefs=[boardPrefs,answers,trackers].map(file=>[file,readFileSync(file,'utf8')])
+    const verifyPrefs=()=>expectedPrefs.forEach(([file,bytes])=>assert.equal(readFileSync(file,'utf8'),bytes))
+
     const nextRepo=mkdtempSync(join(tmpdir(),'boards-next-'))
     st.after(()=>rmSync(nextRepo,{recursive:true,force:true}))
+    const next=join(nextRepo,'intelligent-ui')
     for(const f of deployFiles){
-      const dest=join(nextRepo,'intelligent-ui',f)
+      const dest=join(next,f)
       mkdirSync(dirname(dest),{recursive:true})
       writeFileSync(dest,readFileSync(join('intelligent-ui',f)))
     }
-    writeFileSync(join(nextRepo,'intelligent-ui','SKILL.md'),readFileSync(join('intelligent-ui','SKILL.md'),'utf8')+'\n<!-- next -->\n')
-    writeFileSync(join(nextRepo,'deploy.mjs'),deploySrc)
-    const nextRes=execFileSync(process.execPath,['--input-type=module','-e',
-      "import {deploy} from './deploy.mjs';console.log(deploy("+JSON.stringify(home)+",'--upgrade'))"],
-      {cwd:nextRepo,encoding:'utf8'}).trim()
-    assert.equal(nextRes,'Installed V4','Next release must recognize installed candidate and upgrade cleanly')
-    assert(existsSync(join(home,'.agents','.orca-skill-backups','intelligent-ui-v'+skillPkg.version,'scripts','orca-boards.mjs')))
+    const nextVersion=candidate.replace(/\d+$/,n=>String(Number(n)+1))
+    assert(newer(nextVersion,candidate),'Simulated update is a genuinely newer version')
+    for(const file of ['package.json','package-lock.json']){
+      const path=join(next,file)
+      const json=JSON.parse(readFileSync(path,'utf8'))
+      json.version=nextVersion
+      if(json.packages?.[''])json.packages[''].version=nextVersion
+      writeFileSync(path,JSON.stringify(json,null,2)+'\n')
+    }
+    writeFileSync(join(next,'SKILL.md'),readFileSync(join(next,'SKILL.md'),'utf8')+'\n<!-- next release fixture -->\n')
+    for(const name of ['deploy.mjs','install.mjs'])writeFileSync(join(nextRepo,name),readFileSync(name))
+    assert.notEqual(fingerprint(next),releases[candidate])
+    assert.match(run(nextRepo,'--upgrade'),/^Installed V4/)
+    assert.equal(fingerprint(shared),fingerprint(next))
+    assert.equal(JSON.parse(readFileSync(join(shared,'package.json'),'utf8')).version,nextVersion)
+    verifyPrefs()
+
+    const backup=join(home,'.agents','.orca-skill-backups','intelligent-ui-v'+candidate)
+    assert.equal(fingerprint(backup),releases[candidate],'Candidate backup is byte-identical')
+    const backupDoc=join(backup,'SKILL.md'),bytes=readFileSync(backupDoc)
+    writeFileSync(backupDoc,Buffer.concat([bytes,Buffer.from('\nmodified backup\n')]))
+    assert.throws(()=>run(nextRepo,'--restore-'+candidate),{stderr:/Verify backup before restoring/})
+    assert.equal(fingerprint(shared),fingerprint(next),'Invalid backup leaves installed next build in place')
+    verifyPrefs()
+    writeFileSync(backupDoc,bytes)
+    assert.match(run(nextRepo,'--restore-'+candidate),new RegExp('^Restored V'+candidate.replaceAll('.','\\.')))
+    assert.equal(fingerprint(shared),releases[candidate])
+    verifyPrefs()
+    assert.match(run(repo,'--upgrade'),/^Kept/)
   })
 
   await t.test('modified-file tamper refusal',st=>{

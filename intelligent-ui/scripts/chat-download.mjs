@@ -93,6 +93,7 @@ function chatDownload(base){
   const controls=[...document.querySelectorAll('main input,main select,main details,main button[aria-pressed],main button[role=switch]')]
     .filter(el=>!el.closest('.tracker'))
   const trackerEls=[...document.querySelectorAll('main .tracker')]
+  const plots=[...document.querySelectorAll('main .plot:has(.point-detail)')]
   const maxQuery=200,maxUrl=2048
   const overlongQuery=entry=>Array.isArray(entry) && typeof entry[1]?.q==='string' && entry[1].q.length>maxQuery
   const validStatuses=new Set(['needs_you','in_progress','waiting','planned','done','canceled'])
@@ -143,7 +144,13 @@ function chatDownload(base){
         const st=readTracker(tr)
         if(st)trackers.push([i,st])
       })
-      const payload=trackers.length?[innerWidth,changes,trackers]:[innerWidth,changes]
+      // Send point IDs, never the text, and only when a visible readout exists.
+      const points=[]
+      plots.forEach((plot,i)=>{
+        const detail=plot.querySelector('.point-detail')
+        if(detail?.textContent&&detail.dataset.iuiPointSelection)points.push([i,detail.dataset.iuiPointSelection])
+      })
+      const payload=points.length?[innerWidth,changes,trackers,points]:trackers.length?[innerWidth,changes,trackers]:[innerWidth,changes]
       const hash='#'+encodeURIComponent(JSON.stringify(payload))
       const manual=trackers.some(overlongQuery)
       for(const link of links){
@@ -171,7 +178,7 @@ function chatDownload(base){
   let parsed
   try{parsed=JSON.parse(decodeURIComponent(location.hash.slice(1)||'[0,[]]'))}catch{return}
   if(!Array.isArray(parsed))return
-  const [width,changes,trackers]=parsed
+  const [width,changes,trackers,points]=parsed
   if(!Number.isInteger(width)||!Array.isArray(changes))return
   if(Array.isArray(trackers)&&trackers.some(overlongQuery))return manual()
   if(width>0 && width<=16000)document.querySelector('main').style.width=width+'px'
@@ -226,7 +233,17 @@ function chatDownload(base){
     }
   }
   note.textContent=en?'Download requested. If blocked, select PNG or SVG again.':'已请求下载。如果浏览器拦截，请再点图上的 PNG 或 SVG。'
-  requestAnimationFrame(()=>requestAnimationFrame(()=>buttons.find(b=>b.textContent===format)?.click()))
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    // Layout may have rebuilt the SVG after control changes or browser resizing.
+    if(Array.isArray(points))for(const entry of points.slice(0,plots.length)){
+      if(!Array.isArray(entry))continue
+      const [i,key]=entry
+      if(!Number.isSafeInteger(i)||typeof key!=='string'||!/^\d{1,2}:\d{1,4}$/.test(key))continue
+      const dot=[...plots[i]?.querySelectorAll('[data-iui-point]')??[]].find(el=>el.dataset.iuiPoint===key)
+      dot?.dispatchEvent(new MouseEvent('click'))
+    }
+    buttons.find(b=>b.textContent===format)?.click()
+  }))
 }
 
 export function withDownloads(html,file,{port,key,chat}){

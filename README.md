@@ -82,6 +82,7 @@ All three plugins include English instructions and an [English JSX guide](intell
 - Plot snaps to nearby samples and reuses unchanged paths when the cursor moves. Try [Graph, Sequence, Bar, Area, Table, Toggle and linked Use inputs](test/fixtures/interactive.jsx). Dynamic numeric display inputs are read-only. Initial values and ranges remain static.
 - In Orca, open Settings → Setup & maintenance. It checks Node and the installed skill, points you to the Inline visuals setting and lets you copy a test prompt. The Inline visuals setting must be checked manually.
 - **PNG / SVG** exports the current view. Native cards show buttons when downloads are enabled and the host supports saving files. Orca HTML figures use a signed local link in your browser. Keep this link private. If buttons are missing or a link expires, open the Intelligent UI sidebar to start the download service and regenerate the figure.
+- SVG exports embed styled HTML using `foreignObject`. Use a modern browser to view them, or choose **PNG** for Word, slides, or SVG editors that do not support embedded HTML.
 - **Show PNG / SVG download buttons** is on by default. In Orca settings it controls the sidebar preview and new chat figures. Turning it off stops the download service. In DSH, use the switch in the installed plugin details.
 
 ## Updates
@@ -183,7 +184,7 @@ Open the printed file in a browser. For a shared skill install with links for ot
 
 ## Design a figure once
 
-Choose **Import a template → Fill example → Save to Personal**, or run the commands below. Select the local template under **Export template** to copy or save JSX. Review defaults before sharing. Slider changes are temporary.
+Choose **Import a template → Fill example → Save to Personal**, or run the commands below. Select the local template under **Export template** to copy or save JSX. Review defaults before sharing. For a composed personal template, export and import the listed personal dependencies first, in the shown order. The library prevents archiving components still used by a saved template. Slider changes are temporary.
 
 ```sh
 node intelligent-ui/scripts/render.mjs --save project-progress examples/project-progress.jsx
@@ -217,7 +218,7 @@ npm test
 npm run validate
 ```
 
-Regenerate the committed panel after changing its template, CSS or runtime. With Orca running, `npm run test:browser` runs `test/browser-check.mjs` against narrow and wide layouts in a temporary browser tab. All tests live under `test/` (plus `dsh/test.mjs`), with zero runtime dependencies in the root `package.json`. GitHub Actions runs offline tests on Windows and Linux and packages the tracked tree.
+For PR #9 testing, this branch carries an unpublished Orca/Skill candidate, `4.15.2-rc.1`. The v4.15.1 download links above still point to the published stable release. Regenerate the committed panel after changing its template, CSS or runtime. Before releasing an Orca UI change, run `npm run test:browser` with the local Orca app running and its CLI available (set `ORCA_CLI_COMMAND` to the CLI path if needed). It runs `test/browser-check.mjs` against narrow and wide layouts in a temporary browser tab. All tests live under `test/` (plus `dsh/test.mjs`), with zero runtime dependencies in the root `package.json`. GitHub Actions runs offline tests on Windows and Linux, requires the release migration fixtures, and packages the tracked tree. It does not run the Orca desktop browser smoke.
 
 Independent community project, unaffiliated with Orca, DeepSeek or OpenAI. [MIT](LICENSE). The offline parser includes Acorn 8.15.0 and acorn-jsx 5.3.2, with local CommonJS import paths. See [Acorn license](intelligent-ui/vendor/LICENSE-acorn) and [acorn-jsx license](intelligent-ui/vendor/LICENSE-jsx).
 

@@ -74,6 +74,129 @@ test('worker can install, preview, import and archive, preserving a backup',t=>{
     assert.deepEqual((await methods.preview({id})).value,preview)
   `],{env,windowsHide:true})
 })
+test('personal exports list dependencies in import order and archive does not break composed templates',t=>{
+  const env=fixture(t)
+  execFileSync(process.execPath,['--input-type=module','-e',`
+    import activate from './plugin/worker.mjs'
+    import assert from 'node:assert/strict'
+    const methods={}
+    activate({panels:{handle:(name,fn)=>methods[name]=fn}})
+    const parts={
+      piece:'<UI title="Piece"><Param name="label" value="Sample"/><Text>{label}</Text></UI>',
+      layer:'<UI title="Layer"><Param name="label" value="Sample"/><Use id="personal:piece" label={label}/></UI>',
+      panel:'<UI title="Panel"><Param name="label" value="Sample"/><Use id="personal:layer" label={label}/><Use id="piece" label={label}/><Use id="heading"/></UI>'
+    }
+    const add=id=>methods.add({id,source:parts[id]})
+    const remove=id=>methods.archive({id,source:parts[id]})
+    assert.equal((await add('panel')).ok,false)
+    for(const id of Object.keys(parts))assert.equal((await add(id)).ok,true)
+    const p=(await methods.preview({id:'panel'})).value
+    assert.equal(p.source,parts.panel)
+    assert.deepEqual(p.dependencies,['piece','layer'])
+    const blocked=await remove('piece')
+    assert.equal(blocked.ok,false)
+    assert.match(blocked.error,/layer, panel/)
+    assert((await methods.preview({id:'panel'})).ok)
+    assert.equal((await remove('panel')).ok,true)
+    assert.equal((await remove('layer')).ok,true)
+    assert.equal((await remove('piece')).ok,true)
+  `],{env,windowsHide:true})
+})
+// Run each side against its own HOME; no source-library files can satisfy an import.
+function personalWorker(env,fn,data){
+  const program=`
+    import activate from './plugin/worker.mjs'
+    import assert from 'node:assert/strict'
+    import {readFileSync} from 'node:fs'
+    const m={}
+    activate({panels:{handle:(name,fn)=>m[name]=fn}})
+    const result=await (${fn})(m,JSON.parse(readFileSync(0,'utf8')))
+    console.log(JSON.stringify(result??null))
+  `
+  return JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',program],{
+    env,input:JSON.stringify(data),encoding:'utf8',windowsHide:true
+  }))
+}
+test('exported dependency order imports into a blank personal library with nested default and overridden IDs',t=>{
+  const leaf=name=>'<UI title="'+name+'"><Param name="label" value="Sample"/><Text>{label}</Text></UI>'
+  const parts={
+    'seed-a':leaf('Seed A'),'seed-b':leaf('Seed B'),
+    router:'<UI title="Router"><Param name="which" value="personal:seed-a"/><Use id={which}/></UI>',
+    'piece-a':'<UI title="Piece A"><Param name="label" value="A"/><Use id="router" which="personal:seed-b"/></UI>',
+    'piece-b':leaf('Piece B'),'piece-c':leaf('Piece C'),
+    layer:'<UI title="Layer"><Param name="which" value="personal:piece-a"/><Use id={which}/></UI>',
+    panel:'<UI title="Panel"><Param name="which" value="personal:piece-b"/><Use id="personal:layer" which={which}/><Use id="layer" which={which}/><Use id="heading"/></UI>',
+    unused:leaf('Unused')
+  }
+  const files=personalWorker(fixture(t),async(m,parts)=>{
+    for(const [id,source] of Object.entries(parts))assert.equal((await m.add({id,source})).ok,true,id)
+    const filesFor=async params=>{
+      const {value:{dependencies,dependencyWarning,source}}=await m.preview({id:'panel',params})
+      assert.equal(dependencyWarning,undefined)
+      assert.equal(new Set(dependencies).size,dependencies.length)
+      const files=[]
+      for(const id of dependencies)files.push({id,source:(await m.preview({id})).value.source})
+      return [...files,{id:'panel',source}]
+    }
+    return [await filesFor(),await filesFor({which:'personal:piece-c'})]
+  },parts)
+  for(const [i,order] of files.entries()){
+    const ids=order.map(x=>x.id)
+    const expected=['router','seed-a','seed-b','piece-a','piece-b','layer','panel',...(i?['piece-c']:[])]
+    assert.deepEqual([...ids].sort(),expected.sort())
+    for(const [first,last] of [['seed-a','router'],['router','piece-a'],['seed-b','piece-a'],['piece-a','layer'],[i?'piece-c':'piece-b','layer'],['layer','panel']]){
+      // Independent leaves need no particular ordering.
+      assert(ids.indexOf(first)<ids.indexOf(last),first+' before '+last)
+    }
+    personalWorker(fixture(t),async(m,{order,i})=>{
+      for(const file of order){
+        const added=await m.add(file)
+        assert.equal(added.value?.status,'saved',file.id+': '+added.error)
+      }
+      const preview=async which=>(await m.preview({id:'panel',params:which?{which}:undefined})).value.page.ui.children[0].page.ui.children[0].page.ui.p.title
+      assert.equal(await preview(),'Piece B')
+      if(i)assert.equal(await preview('personal:piece-c'),'Piece C')
+      const {page}= (await m.preview({id:'layer'})).value
+      assert.equal(page.ui.children[0].page.ui.p.title,'Piece A')
+    },{order,i})
+  }
+})
+test('archive names unverified files as well as confirmed dependents and does not move the target',t=>{
+  personalWorker(fixture(t),async(m)=>{
+    const {mkdirSync,writeFileSync,readdirSync}=await import('node:fs')
+    const {dir}=await import('./intelligent-ui/engine/component-files.mjs')
+    const {join}=await import('node:path')
+    const source='<UI title="Leaf"><Param name="name" value="A"/><Text>{name}</Text></UI>'
+    assert((await m.add({id:'leaf',source})).ok)
+    assert((await m.add({id:'uses-leaf',source:'<UI title="Uses"><Param name="name" value="A"/><Use id="leaf" name={name}/></UI>'})).ok)
+    writeFileSync(join(dir,'broken.jsx'),'<UI')
+    mkdirSync(join(dir,'unreadable.jsx')) // not a readable component, independent of OS permissions
+    const before=readdirSync(dir)
+    const blocked=await m.archive({id:'leaf',source})
+    assert.equal(blocked.ok,false)
+    assert.match(blocked.error,/still used by: uses-leaf/)
+    assert.match(blocked.error,/Cannot verify dependencies of: broken, unreadable/)
+    assert.deepEqual(readdirSync(dir),before)
+    assert((await m.preview({id:'leaf'})).ok)
+  },null)
+})
+test('mutually dependent standalone defaults report an unverifiable order without hiding a valid preview',t=>{
+  personalWorker(fixture(t),async(m)=>{
+    const {writeFileSync}=await import('node:fs')
+    const {dir}=await import('./intelligent-ui/engine/component-files.mjs')
+    const {join}=await import('node:path')
+    assert((await m.add({id:'leaf',source:'<UI title="Leaf"><Param name="which" value="A"/><Text>Leaf</Text></UI>'})).ok)
+    for(const [id,other] of [['first','second'],['second','first']]){
+      // These existing local files compile separately when both are present.
+      writeFileSync(join(dir,id+'.jsx'),'<UI title="Choice"><Param name="which" value="personal:'+other+'"/><Use id={which} which="personal:leaf"/></UI>')
+    }
+    assert((await m.add({id:'parent',source:'<UI title="Parent"><Param name="name" value="A"/><Use id="first" which="personal:leaf"/></UI>'})).ok)
+    const {value:{page,dependencyWarning,dependencies}}=await m.preview({id:'parent'})
+    assert.equal(page.ui.p.title,'Parent')
+    assert.match(dependencyWarning,/Circular import dependencies: first -> second -> first/)
+    assert.deepEqual(dependencies,[])
+  },null)
+})
 test('manifest MCP command isolates chats, refuses paths and works without the source tree',t=>{
   const env=fixture(t)
   deploy(env.HOME)
