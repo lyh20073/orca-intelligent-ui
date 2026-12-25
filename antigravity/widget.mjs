@@ -4,7 +4,8 @@ import {evaluate} from '../intelligent-ui/engine/expressions.mjs'
 import {drawPlot} from '../intelligent-ui/engine/plot.mjs'
 import {drawRelation} from '../intelligent-ui/engine/relations.mjs'
 
-export const info={name:'intelligent-ui',version:'0.1.1'}
+const {name,version}=JSON.parse(readFileSync(new URL('./plugin.json',import.meta.url),'utf8'))
+export const info={name,version}
 const css=readFileSync(new URL('../intelligent-ui/engine/theme.css',import.meta.url),'utf8')
 
 function connect(appInfo){

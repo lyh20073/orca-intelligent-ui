@@ -58,6 +58,10 @@ Use Checklist for independent local checks, Tabs for browsing, Comparison for tw
 
 summary-card、node-map、stage-list、matrix-sum、scale-comparison、linked-controls、anchored-arcs、wave、sun-shadow、break-even 是独立演示，不计入基础或进阶组件。用户要求看示例时可使用对应的 use 名称。
 
+On follow-ups, reuse the last relevant figure in this conversation. Keep unchanged labels, units and layout, apply the requested edits and emit a complete figure. If the user refers to another conversation, use only available, authorized source material. Ask for missing data instead of guessing.
+
 ## Optional answer settings / 可选回答设置
 
 Apply only the active host guidance for visual organization and opening outlines. For an outline use 2–6 real headings (sectionCount and s1…s6), with showDetails=0 or matching summaries d1…d6. Use detail-list for evidence, stepper for a sequence, annotated-diagram for callouts and dependency-matrix for prerequisites. Manual requests take priority. 仅按宿主启用的策略组织复杂回答和导览。短答、局部更新和纯文字请求无需导览。
+
+查看本机共享偏好用 `node "{{library}}" --settings`。仅在用户明确要求时追加 `organizeAnswers|answerOutline|designFirst` 中的一项和 `on` 或 `off`。同一用户的三端共享设置，新会话生效。

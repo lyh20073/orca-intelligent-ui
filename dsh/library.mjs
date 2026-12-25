@@ -3,11 +3,20 @@ import {listArgs,load,save} from './engine/library.mjs'
 import {compile} from './engine/compiler.mjs'
 
 import {componentSource} from './engine/component-files.mjs'
-import {answerPolicy} from './scripts/orca-preferences.mjs'
+import {answers,answerPolicy} from './scripts/orca-preferences.mjs'
 
 const [action,id,file]=process.argv.slice(2)
 let result
-if(action==='--list') result=listArgs(process.argv.slice(3))
+if(action==='--settings'){
+  const current=answers.readPreferences()
+  if(current.error)throw Error(current.error)
+  if(!id)result=current.values
+  else{
+    if(!['on','off'].includes(file)||process.argv.length!==5)throw Error('Expected --settings organizeAnswers|answerOutline|designFirst on|off')
+    result=answers.writePreferences({key:id,value:file==='on',revision:current.revision}).values
+  }
+}
+else if(action==='--list') result=listArgs(process.argv.slice(3))
 else if(action==='--save'||action==='--save-designed'){
   const automatic=action==='--save-designed'
   if(automatic&&!answerPolicy().designFirst)throw Error('Automatic personal library saves are disabled')
