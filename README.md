@@ -1,203 +1,280 @@
-# Intelligent UI · Orca · DeepSeek Harness · Antigravity
+<div align="center">
 
-[简体中文](README.zh-CN.md) · [Orca](#orca) · [DeepSeek Harness](#deepseek-harness) · [Antigravity](#antigravity) · [v4.15.1](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.1) · [JSX reference](intelligent-ui/references/jsx.en.md)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/hero-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/hero-banner-light.png">
+  <img alt="Intelligent UI · Turn AI explanations into interactive visuals, and command your bots, decisions & workspaces in Orca" src="docs/gallery/en/hero-banner-light.png" width="100%">
+</picture>
 
-Put interactive diagrams next to the explanation in chat. Drag a slider to compare three outcomes at once, or follow a task as it branches across a network.
+<br>
 
-**New in Orca 4.15.1 · Locate linked chats**
+# Intelligent UI
 
-Under **Tasks → Linked chats**, choose **Locate chat** to copy a session ID. A verified live terminal can be focused when Orca supplies a handle. For a supported worktree, open the workspace and select the chat tab yourself. Closed, ambiguous or unsupported targets never start an agent. Preview, question, progress and evidence bookmarks remain available for verified local records. [Local files and trust](#local-files-and-trust)
+**Turn any agent's chat reply into interactive visuals — and command your bots, decisions, and workspace health inside Orca.**
 
-**Design visuals and grow my library**
+[![Release](https://img.shields.io/badge/release-v4.15.1-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.1)
+[![Orca](https://img.shields.io/badge/Orca-4.15.1%20%7C%2044%20built--ins-c25915?style=flat-square)](#2-orca-exclusive--bot--project-command-center)
+[![DeepSeek Harness](https://img.shields.io/badge/DSH-4.5.0-3474ce?style=flat-square)](#3-quick-start-in-one-minute)
+[![Antigravity](https://img.shields.io/badge/Antigravity-0.1.1-5855be?style=flat-square)](#3-quick-start-in-one-minute)
+[![License](https://img.shields.io/badge/license-MIT-6e7781?style=flat-square)](LICENSE)
 
-Choose **Settings → Agent replies → Design visuals and grow my library**. This switch is on by default and works independently of visual answer organization and opening outlines.
+[简体中文](README.zh-CN.md) ·
+[Visual Chat Replies](#1-any-agent--interactive-visual-replies) ·
+[Orca Command Center](#2-orca-exclusive--bot--project-command-center) ·
+[Quick Start](#3-quick-start-in-one-minute) ·
+[Expandable Details](#4-more-details-on-demand) ·
+[Demo Video](https://www.bilibili.com/video/BV1RMU9zjEjR/) ·
+[QQ Group 425540944](#acknowledgments--community)
 
-| Setting | How figures are made | What to expect |
-| --- | --- | --- |
-| **Off** | The agent can still draw and reuse either library. Automatic saves stop. | Existing styles tend to be more consistent, though individual figures may still look awkward. |
-| **On (default)** | The agent designs the figure first, searches both libraries together and creates missing reusable pieces one at a time. | Styles can vary considerably across models and conversations. As your personal library grows and the agent reuses familiar components, similar figures tend to look more consistent. |
+<sub>Rendered with Intelligent UI for GitHub light and dark themes.</sub>
 
-For example, when explaining a process with an error branch, the agent first decides which paths to show together and which details to reveal on click. If a preset falls short, the guidance asks the agent to preserve the design and build the missing pieces separately. New components use fictional defaults and stay in your local personal library at `~/.agents/intelligent-ui/components`. The built-in library stays unchanged. Results depend on model behavior, local write access and subsequent reuse.
+</div>
 
-This release also adds selectable section cards to the outline and a `pipeline` swimlane diagram with route selection and node details, bringing the total to **44 built-ins**. Upgrades preserve saved switches, including board preferences during manual skill upgrades.
+<br>
 
-- **Dependencies and evidence**　See prerequisites above downstream tasks. Edge markers show state. Select a connection to inspect all prerequisites for the task in a linked matrix with expandable sources. Thanks to @Wabull for suggestions on graph and schedule readability in [PR #7](https://github.com/lyh20073/orca-intelligent-ui/pull/7).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/dual-pillars-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/dual-pillars-light.svg">
+  <img alt="Intelligent UI dual-pillar architecture: interactive visual replies for any agent on the left, Orca-exclusive bot and project command center on the right" src="docs/gallery/en/dual-pillars-light.svg" width="100%">
+</picture>
 
-**Orca · Native Items and workspace analysis**　Overview and Current bot can now show open Orca Items without Todo Kanso. Three dropdowns organize 28 general components, 2 task trackers and 14 workspace views. The views use supplied evidence such as logs, permissions and usage reports. They do not monitor the machine or fetch billing data. Preview values are examples. Thanks to @Wabull for [Workspace Checkup](https://github.com/lyh20073/orca-intelligent-ui/pull/4) and [native Items](https://github.com/lyh20073/orca-intelligent-ui/pull/5). Choose a task tracker or workspace view and click **Copy prompt** to paste its question into chat.
+---
 
-**Orca · Task boards**　Open **Tasks → Overview** for local projects. In **Scopes**, copy either the current workspace or current bot prompt into the relevant Orca chat to request a fresh scan. Local completion marks follow the same task across views and scans. Uncheck to restore the latest source status.
+## 1. Any Agent · Interactive Visual Replies
 
-**Library** holds built-in and personal components. **Help** contains demos and preview recovery. **Settings** controls theme, language, downloads, setup and updates. Thanks to [@Wabull for PR #3](https://github.com/lyh20073/orca-intelligent-ui/pull/3), which contributed the single-agent and team trackers.
+![Any Agent](https://img.shields.io/badge/Any_Agent-Codex%20%7C%20Claude%20%7C%20Antigravity%20%7C%20DeepSeek-087a77?style=flat-square)
 
-**Local data**　Upgrades and reinstalls preserve existing preferences. A new installation without saved preferences enables snapshot saving, read-only Todo Kanso queries and Orca activity and native Item queries. [Disable them from the installation guide](#turn-off-task-board-features). Opening the sidebar reads saved snapshots. A task query checks available local sources and returns a summary to the current chat. Kanso requires access to `todos.list`. If a source is unavailable, you can supply verified tasks. Snapshots under `~/.agents/intelligent-ui/boards` include titles, status, next steps and brief evidence. You can archive or delete snapshots. Completion marks are stored separately and never written back to the source. Ask for a preview without saving to skip a single snapshot.
+**Not just static pictures — turn dense, calculation-heavy explanations into interactive figures placed right beside the paragraph they explain.**
 
-**Orca 4.15.1** puts diagrams in the final reply by default. Codex and Claude can generate 1–8 independent figures in one batch and place each beside the paragraph it explains.
+### Same question: plain text vs interactive visual
 
-- Upgrade the shared skill, enable **Inline visuals** and start a new chat. Orca keeps the title bar above each figure.
-- Native MCP Apps cards are off by default. For testing, set `INTELLIGENT_UI_NATIVE_CARDS=1` in the MCP server environment and restart the server. A compatible client is required.
-- **Antigravity inside Orca** uses that HTML path on Orca 1.4.316. The standalone [Antigravity App plugin](#antigravity) has its own card support.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/before-after-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/before-after-light.png">
+  <img alt="Side-by-side comparison between a plain-text wall and an Intelligent UI reply" src="docs/gallery/en/before-after-light.png" width="100%">
+</picture>
 
-[▶ Watch the demo on Bilibili](https://www.bilibili.com/video/BV1RMU9zjEjR/) · [See the full conversation](#deepseek-harness-chat-example)
+### Interactive highlights (rendered live by the engine)
 
-| Summary card | Layered grids | Linked controls |
-| --- | --- | --- |
-| [![Card](docs/example-0.png)](examples/summary-card.jsx) | [![Matrix](docs/example-2.png)](examples/matrix-sum.jsx) | [![Controls](docs/example-5.png)](examples/linked-controls.jsx) |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4 align="center">Linked sliders &amp; plots · Explore live</h4>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/chat-break-even-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/chat-break-even-light.png">
+        <img alt="Animated break-even slider moving from 2 to 10 visits" src="docs/gallery/en/chat-break-even-light.png" width="100%">
+      </picture>
+      <p><sub>Drag sliders to update curves, readouts, formulas, and takeaways together. In Orca replies, agents can batch <b>1–8 independent figures</b> beside matching paragraphs.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <h4 align="center">Multi-path swimlane · <code>pipeline</code></h4>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/chat-pipeline-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/chat-pipeline-light.png">
+        <img alt="Animated pipeline swimlane switching between three routes" src="docs/gallery/en/chat-pipeline-light.png" width="100%">
+      </picture>
+      <p><sub>Compare normal and fallback paths by stage with route highlighting and node details. Multi-part replies can also open with a selectable <code>outline</code> section guide.</sub></p>
+    </td>
+  </tr>
+</table>
 
-Orca 4.15.1 includes [44 components](intelligent-ui/basic). The published DeepSeek Harness 4.5.0 and Antigravity 0.1.1 packages include 18. Orca and DeepSeek Harness also offer [10 demos](examples) and personal templates.
+### 44 built-in components × Personal library (Design-first)
 
-| Host | Current version | Download / Index | Host range |
-| --- | --- | --- | --- |
-| Orca | **4.15.1** | [Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui) · [ZIP](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.1/Intelligent-UI-4.15.1.zip) | Orca 1.4.314+ |
-| DeepSeek Harness | **4.5.0** | [TGZ](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.5.0/dsh-intelligent-ui-4.5.0.tgz) · [Index](#deepseek-harness) | DSH `>=0.2.2-rc.2 <0.4.0-0` |
-| Antigravity | **0.1.1** | [Plugin ZIP](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.6.1/intelligent-ui-antigravity-0.1.1.zip) · [Setup](#antigravity) | Antigravity App 2.34+ |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/chat-components-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/chat-components-light.png">
+  <img alt="Collage of general components: playable sine wave, matrix decomposition, heatmap and comparison" src="docs/gallery/en/chat-components-light.png" width="100%">
+</picture>
 
-> Try “Use Intelligent UI to show two intervals of length 4. Let me slide the second one to see the overlap and gap.”
+- **Design visuals and grow your library (on by default)**: Toggle independently under **Settings → Agent replies**. When on, the agent designs the layout first, searches both libraries together, and saves missing reusable pieces with fictional defaults to `~/.agents/intelligent-ui/components`. Turning it off stops automatic additions while keeping both libraries usable.
+- **Broad visual vocabulary**: Beyond sliders, tables, checklists, tabs, and `pipeline`, compose `Heatmap`, `Scatter`, `ErrorBand`, `Timeline`, `Graph`, and `Sequence` for science, systems, and architecture.
+- **Try this prompt**:
+  > “Use Intelligent UI to compare $30 per visit with a $180 monthly pass. Let me change prices and visits.”
 
-## DeepSeek Harness chat example
+### Host compatibility
 
-This example uses six inline diagrams to explain arithmetic tensor geometry, from tensor slices to the cost of matrix multiplication.
+| Host | Current version | Built-ins | Rendering path | Host range |
+| --- | --- | --- | --- | --- |
+| **Orca** | **4.15.1** | 44 (incl. boards & checkup) | Inline HTML, 1–8 figures beside paragraphs | Orca `1.4.314+` |
+| **DeepSeek Harness** | **4.5.0** | 18 | Declarative block rendered inside message | DSH `>=0.2.2-rc.2 <0.4.0-0` |
+| **Antigravity App** | **0.1.1** | 18 | Local MCP Apps cards (text summary in CLI/IDE) | Antigravity App `2.34+` |
+| **Standalone CLI** | Bundled | All | Zero-dependency self-contained HTML | Node.js `22+` |
 
-![An English DeepSeek Harness conversation illustrating tensor slices, rank, secant varieties, number fields and multiplication counts.](docs/deepseek-harness-chat-en.png)
+---
 
-## Choose a visual by the question
+## 2. Orca Exclusive · Bot & Project Command Center
 
-The [agent use-case guide](intelligent-ui/references/use-cases/README.md) covers comparisons, processes, changes, status, plans, diagnosis, scenarios and evidence. Each entry shows what information you need, when a visual helps and a small example.
+![Orca Exclusive](https://img.shields.io/badge/Orca_Exclusive-Workspace%20%26%20Bot%20Command%20Center-c25915?style=flat-square)
 
-Thanks to [Wabull](https://github.com/Wabull) for the optional guide in [PR #2](https://github.com/lyh20073/orca-intelligent-ui/pull/2). Orca and DeepSeek Harness can draw directly when the design is clear or a guide is missing.
+**When multiple bots and projects run in parallel inside Orca, stop digging through chat logs.** These read-only views gather task status, decision bottlenecks, and workspace diagnostics into one interactive surface:
 
-Version 4.5 adds Checklist, Tabs and Comparison. See the [combined example](test/fixtures/components.jsx). In Orca, the bundled `task-tracker` and `team-tracker` templates (backed by `<TaskTracker>`) add compact single-bot and whole-team task snapshots with status filters, distribution bars, expandable next steps/evidence, and team search, roster, and paging. Checking items or filtering is local to the figure, counts each task once, and cannot submit approvals or modify live tasks.
+### ① Track progress: multi-bot task boards & linked chat locator
 
-For **"Show me my workspace"** checks, the [workspace checkup guide](intelligent-ui/references/workspace-checkup/README.md) organizes 14 read-only templates across Understanding and Optimization (`workspace-checkup` plus 13 focused `workspace-*` views).
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/orca-team-tracker-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/orca-team-tracker-light.png">
+    <img alt="Orca multi-bot team task board example (fictional data)" src="docs/gallery/en/orca-team-tracker-light.png" width="660">
+  </picture>
+</div>
 
-## Language
+- **Native Orca Items without Todo Kanso**: **Overview** and **Current bot** read open native Orca bot Items directly; if Todo Kanso is installed, project progress rolls in automatically.
+- **Single-bot & team trackers**: `task-tracker` and `team-tracker` support member/status filters, search, and paging. Each task counts once while active worker counts aggregate separately. Local checkmarks persist across scans without writing back to the source.
+- **Locate linked chats (new in v4.15.1)**: Under **Tasks → Linked chats → Locate chat**, copy a session ID, focus a verified live terminal when a handle is supplied, or open a supported worktree. Local records support excerpt preview and bookmarks for original prompts, progress, and proof.
 
-Use **Auto / 中文 / English** in Settings at the bottom of the Orca sidebar. Auto follows Orca. The selection updates the panel UI, help text, controls, available basic previews, and **10 bundled demos**.
+### ② See what needs you: decision backlog & dependency evidence
 
-Orca has separate **Single task tracker** and **Team task tracker** switches in Settings. Both start enabled. You get 44 basic components with both on, 43 with either off, and 42 with both off. The sidebar and newer shared Skill, CLI, and MCP tools running as the same local user apply these settings to new figures and recompilation. Existing self-contained figures keep their controls and the existing download rules. Check the live catalog before choosing a tracker, and use a plain list if the needed mode is off.
+<table>
+  <tr>
+    <td width="42%" valign="top">
+      <ul>
+        <li><b>Decisions above, blocked tasks below</b>: Select any pending decision to highlight every downstream task it blocks alongside its linked evidence rows, with shared tasks deduplicated automatically.</li>
+        <li><b>Focus fast with <code>--attention</code></b>: Ask what waits on you to show only <code>needs_you</code> rows without overwriting the saved full board.</li>
+        <li><b>Verified link ≠ satisfied prerequisite</b>: Edges and matrices share one set of source, timestamp, and evidence metadata. Clicking only highlights locally — <b>never submits approvals or mutates external tasks</b>.</li>
+      </ul>
+      <blockquote><p><sub>Try asking: “What decisions are waiting on me, and what downstream tasks do they block?”</sub></p></blockquote>
+    </td>
+    <td width="58%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/orca-decision-backlog-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/orca-decision-backlog-light.png">
+        <img alt="Animated decision backlog dependency graph and evidence matrix (fictional example)" src="docs/gallery/en/orca-decision-backlog-light.png" width="100%">
+      </picture>
+    </td>
+  </tr>
+</table>
 
-All three plugins include English instructions and an [English JSX guide](intelligent-ui/references/jsx.en.md). The longer Chinese reference, reply examples, DSH developer notes and raw bundled template labels remain in Chinese. For English chat labels, request custom JSX in English.
+### ③ Optimize your workspace: 14 read-only checkup views + 6 diagnostics
 
-## Previews and image exports
+<table>
+  <tr>
+    <td width="58%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/gallery/en/orca-workspace-checkup-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="docs/gallery/en/orca-workspace-checkup-light.png">
+        <img alt="Animated workspace checkup overview switching between Understanding and Optimization (fictional example)" src="docs/gallery/en/orca-workspace-checkup-light.png" width="100%">
+      </picture>
+    </td>
+    <td width="42%" valign="top">
+      <ul>
+        <li><b>Understanding (6 views)</b>: Workflow hierarchy, context audit, dependency map, permission map, completion evidence, and last good run diff.</li>
+        <li><b>Optimization (7 views)</b>: Resource monitor, automation timeline, work history, handoff delays, cost &amp; model usage, decision backlog, and cleanup candidates.</li>
+        <li><b>One-click prompt copy</b>: Three dropdowns organize general (28), task trackers (2), and workspace views (14) — click <b>Copy prompt</b> to paste directly into chat. Pair with the <a href="intelligent-ui/references/workspace-audit.md">workspace diagnosis guide</a> for targeted read-only audits.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-- Plot snaps to nearby samples and reuses unchanged paths when the cursor moves. Try [Graph, Sequence, Bar, Area, Table, Toggle and linked Use inputs](test/fixtures/interactive.jsx). Dynamic numeric display inputs are read-only. Initial values and ranges remain static.
-- In Orca, open Settings → Setup & maintenance. It checks Node and the installed skill, points you to the Inline visuals setting and lets you copy a test prompt. The Inline visuals setting must be checked manually.
-- **PNG / SVG** exports the current view. Native cards show buttons when downloads are enabled and the host supports saving files. Orca HTML figures use a signed local link in your browser. Keep this link private. If buttons are missing or a link expires, open the Intelligent UI sidebar to start the download service and regenerate the figure.
-- SVG exports embed styled HTML using `foreignObject`. Use a modern browser to view them, or choose **PNG** for Word, slides, or SVG editors that do not support embedded HTML.
-- **Show PNG / SVG download buttons** is on by default. In Orca settings it controls the sidebar preview and new chat figures. Turning it off stops the download service. In DSH, use the switch in the installed plugin details.
+> [!TIP]
+> **Read-only by design**: Workspace views render strictly from authorized logs, manifests, snapshots, or receipts you supply. Missing evidence stays **Unknown** — nothing monitors your machine, fetches billing data, deletes files, or grants approvals. All task-board collection can be disabled with one command (see [Local files and trust](#4-more-details-on-demand) below).
 
-## Updates
+---
 
-Intelligent UI's automatic checks are **off by default**. Manual checks are always available.
+## 3. Quick start in one minute
 
-- **In the Orca panel** · Use **Settings → Version & updates** to check the stable GitHub release. If the API is rate-limited or unavailable, the panel can read GitHub's official release-page redirect; it will say that it did not verify the download with the API. With automatic checks on, the open panel checks daily after a normal check and retries after an hour if GitHub or the local CLI could not be verified. If you had this switch on before, it now checks for updates only. The panel does not install plugin code.
-- **Install a catalog update** · Use [Orca Settings → Plugins → Updates](https://orca.dev/docs/plugins/overview#manage-installed-plugins) to review the version offered by the catalog, then choose **Update**. To let Orca apply eligible catalog updates, use **Settings → Plugins → ⋯ → Update plugins automatically**. That is Orca's catalog-wide option, separate from the Intelligent UI toggle. The catalog may lag GitHub. If Orca requests new access, keep the current version until you finish reviewing permissions there.
-- **Review a version from Git or ZIP** · For a Git install, keep the existing reference or copy the release URL into Orca's **Add plugin → From a Git URL** and review the exact version, commit and permissions before installing. The panel cannot tell whether an existing Git source tracks a tag, branch, or pinned commit, and Orca's CLI update does not accept a target version. If you use a local copy, you can also download and extract the official release ZIP, then select the folder containing `orca-plugin.json` via **From a folder**. Never overwrite Orca's managed install directory. Keep the source and version shown by Orca if you did not intend to change them.
-- **Shared skill** · After the plugin updates, reopen the panel. Under **Set up chat**, review the shared skill version and upgrade it if needed. Auto-upgrade shared skill is a separate opt-in. It upgrades recognized older copies and preserves board preferences. Copy diagnostics without paths or account details, or download the ZIP after the API confirms the asset. The [task board settings instructions](#turn-off-task-board-features) apply after any shared-skill upgrade.
-- **DeepSeek Harness** · Open **Plugins → Installed → dsh-intelligent-ui**. In **Version** below the source information, check for updates and expand the release history to see compatibility. Enable Custom Plugin Index and add the index below if needed. Confirm a manual update in place. DSH handles installation for compatible stable releases pinned to commits in this repository. Automatic updates are local to the client. Local links and TGZ files need a one-time switch to the indexed Git source. Older DSH builds without detail sections or the update API can still use the TGZ.
+These links point to stable releases. To disable local task queries and snapshots, see [Local files and trust](#local-files-and-trust).
 
-## Antigravity
+These links point to stable releases. To disable local task queries and snapshots, see [Local files and trust](#local-files-and-trust).
 
-Check off items, switch categories and filter differences directly in [Antigravity App](https://antigravity.google/docs/mcp-apps/) replies. The CLI and IDE receive a text summary. The bundled MCP server runs locally without a public endpoint or Orca.
+<a id="orca"></a>
+<a id="orca"></a>
+<details open>
+<summary><b>Orca (recommended · all 44 built-ins, task boards &amp; workspace checkup)</b></summary>
 
-**Install** [Antigravity 0.1.1](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.6.1/intelligent-ui-antigravity-0.1.1.zip). Extract the ZIP into `intelligent-ui-antigravity-0.1.1` with `plugin.json` at its root. From the parent directory, run these commands with the Antigravity CLI.
+1. Requires **Orca `1.4.314+`** and **Node.js `22+`** on the same machine. Install from the [Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui), or via Git:
+   ```sh
+   orca plugin install lyh20073/orca-intelligent-ui@v4.15.1
+   ```
+   You can also extract the [Orca ZIP v4.15.1](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.1/Intelligent-UI-4.15.1.zip) and pick it via **From a folder**.
+2. Open the **Intelligent UI** sidebar and choose **Settings → Set up chat → Install / upgrade skill**. Confirm **Skill 4.15.1**.
+3. Enable **Settings → Chat UI → Inline visuals**, start a new native chat, and ask directly.
 
+</details>
+
+<a id="deepseek-harness"></a>
+<a id="deepseek-harness"></a>
+<details>
+<summary><b>DeepSeek Harness (desktop · 18 built-ins)</b></summary>
+
+Enable **Custom Plugin Index** under experimental plugins. In **Discover**, add this index:
+```text
+https://raw.githubusercontent.com/lyh20073/orca-intelligent-ui/main/dsh-index.json
+```
+Search for `dsh-intelligent-ui`, review source and permissions, and install. Or download the [DSH TGZ v4.5.0](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.5.0/dsh-intelligent-ui-4.5.0.tgz) and run:
+```sh
+dsh plugin --profile desktop add ./dsh-intelligent-ui-4.5.0.tgz
+```
+Restart the desktop app and open a new chat. See [DSH build notes](dsh/README.md).
+
+</details>
+
+<a id="antigravity"></a>
+<a id="antigravity"></a>
+<details>
+<summary><b>Antigravity App (MCP Apps cards · 18 built-ins)</b></summary>
+
+Extract [Antigravity ZIP v0.1.1](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.6.1/intelligent-ui-antigravity-0.1.1.zip) into `intelligent-ui-antigravity-0.1.1` and run from its parent folder:
 ```sh
 agy plugin validate ./intelligent-ui-antigravity-0.1.1 --strict
 agy plugin install ./intelligent-ui-antigravity-0.1.1
 ```
-
-Start a new chat and ask “Use Intelligent UI for a packing checklist. I have my ticket and still need my ID and charger.” Checking ID should move progress from 1/3 to 2/3.
-
-When you use Antigravity inside Orca, Orca handles the figure. The Antigravity plugin hides its tools and rejects direct calls when it detects an Orca session. If an older server is still running after an update, restart `figures` in the plugin manager. [Build from source or uninstall](antigravity/README.md)
-
-## DeepSeek Harness
-
-Diagrams center within the message and resize with the available space. The declared range includes DSH 0.3.0-rc.4 and later 0.3.x builds, including prereleases. The bundle registers its own skill and renders completed `intelligent-ui` blocks in chat. The declaration stays in the message with no per-figure HTML file. Personal library commands require Node.js 22+.
-
-Enable Custom Plugin Index under experimental plugins. In Discover, add the following index, search for `dsh-intelligent-ui` and review the source and version before installing.
-
-```text
-https://raw.githubusercontent.com/lyh20073/orca-intelligent-ui/main/dsh-index.json
-```
-
-Alternatively, download the [DSH package](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.5.0/dsh-intelligent-ui-4.5.0.tgz), run the command in the download folder, then restart the desktop app and open a new chat.
-
-```sh
-dsh plugin --profile desktop add ./dsh-intelligent-ui-4.5.0.tgz
-```
-
-[DSH build notes](dsh/README.md) · [Index guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.md)
-
-## Orca
-
-Users whose earlier version cannot check for updates can install `lyh20073/orca-intelligent-ui@v4.15.1` from Git in Orca settings, then upgrade the shared skill.
-
-[Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui) · [Download Orca ZIP](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.1/Intelligent-UI-4.15.1.zip)
-
-> After installing or updating, choose **Settings → Set up chat → Install / upgrade skill** in the sidebar. Check for Skill 4.15.1. New chat figures have responsive padding on all sides. Existing HTML stays unchanged. Sidebar previews work without the skill.
-
-1. Use Orca 1.4.314+ and Node.js 22+ on the same machine. Enable plugins. In Settings → Plugins, install a published version from Git, e.g. `lyh20073/orca-intelligent-ui@v4.15.1`. Review the publisher and full-access worker before approving. CLI alternative:
-
-   ```sh
-   orca plugin install lyh20073/orca-intelligent-ui@v4.15.1
-   ```
-
-2. Open **Intelligent UI** in the sidebar. Open Help for a guided walkthrough, then choose **Settings → Set up chat → Install / upgrade skill**. The shared skill is an explicit, separate install. Existing recognized versions are backed up. The plugin leaves global agent prompts alone. Pick the opening example in plugin settings.
-3. Enable **Settings → Chat UI → Inline visuals**. Start a new native chat with a local agent that can read shared skills and run commands. Try “Use intelligent-ui to compare 30 per visit with a 180 monthly pass. Let me change prices and visits.” After setup you can ask directly without opening the sidebar. Automatic use depends on the agent. Use **Auto / 中文 / English** in the sidebar for UI, help, controls, 44 basic components, and 10 demo previews; the raw `.jsx` source files and detailed skill reference docs remain in Chinese (see [Language](#language)).
-4. Optionally enable Intelligent UI in **Settings → Skills & MCP → From plugins**. Inline batch rendering works without MCP.
-
-### Turn off task board features
-
-Upgrades and reinstalls preserve existing preferences. A new installation without saved preferences enables local snapshot saving, Todo Kanso queries and Orca activity queries. To turn all three off after installation, run this in PowerShell or bash.
-
-```sh
-node "$HOME/.agents/skills/intelligent-ui/scripts/orca-boards.mjs" configure all off
-```
-
-Replace `all` with `save`, `kanso` or `orca` to disable one feature. Use `on` to enable it again. Automatic skill upgrades and opening the panel keep your choices. Disabling features leaves existing snapshots intact without exposing disabled source rows as a fallback.
-
-**Todo Kanso is optional.** Without its `todos.list` endpoint, live Kanso tasks are unavailable. **Overview** and **Current bot** queries still read open native Orca bot items when `orca` queries are enabled. Turning `orca` off disables Orca activity, bot chat ID matching, and native bot item queries. Workspace and project scopes without Kanso can still use supplied verified tasks (`--stdin`), and **Overview** can summarize saved scopes (`cached`). With no available source, the query reports missing data. Diagrams work independently.
-
-<a id="recovery"></a>
-
-## Seeing raw UI code on a follow-up?
-
-Open **Seeing UI code? Preview it here** and paste one complete JSX figure or Markdown with 1–8 top-level ui fences containing JSX. Switch temporary previews in the dropdown. Clear them when done. This local preview neither saves templates nor changes chat history. JSON, scripts and HTML are unsupported here.
-
-For visual replies, run `node intelligent-ui/scripts/render.mjs --reply --compact draft.md` once to get only the ordered directives. Omit `--compact` to keep prose. The local check processes the supplied draft without polling history or calling a model. It cannot intercept a final answer that bypasses the renderer.
-
-<details><summary>See the multi-figure recovery preview</summary>
-
-<img src="docs/recovery.png" alt="JSX preview / 恢复预览" width="350">
+When Antigravity runs inside Orca, Orca handles rendering automatically to avoid duplicate tools. See [Antigravity setup](antigravity/README.md).
 
 </details>
 
-## Standalone and skill-only use
+<details>
+<summary><b>Standalone / skill-only use (no Orca required)</b></summary>
 
-Download and extract the release ZIP. From its root, try a preview with no Orca connection or npm install:
-
+Extract the release ZIP and render a self-contained HTML preview with no `npm install`:
 ```sh
 node intelligent-ui/scripts/render.mjs --standalone examples/wave.jsx
 ```
+To link the shared skill into other detected local agents, run `node install.mjs` (or `node install.mjs --upgrade` for supported older releases).
 
-Open the printed file in a browser. For a shared skill install with links for other detected agents, use `node install.mjs` with the local Orca CLI available. For an earlier supported release, run `node install.mjs --upgrade`. To restore a backed-up v4.4.0 skill, disable the MCP server and run `node install.mjs --restore-4.4.0`.
+</details>
 
-## Design a figure once
+---
 
-Choose **Import a template → Fill example → Save to Personal**, or run the commands below. Select the local template under **Export template** to copy or save JSX. Review defaults before sharing. For a composed personal template, export and import the listed personal dependencies first, in the shown order. The library prevents archiving components still used by a saved template. Slider changes are temporary.
+## 4. More details (on demand)
 
-```sh
-node intelligent-ui/scripts/render.mjs --save project-progress examples/project-progress.jsx
-node intelligent-ui/scripts/render.mjs --list progress
-```
+<details>
+<summary><b>What’s new in v4.15.1 &amp; full chat example</b></summary>
 
-Use the following JSON inside a top-level `ui` fence in a draft. Set done from 0 to 100.
+- **Locate linked chats**: Copy verified session IDs, focus live terminals when handles are supplied, open supported worktrees, and pin local prompt/progress/proof bookmarks.
+- **Design visuals &amp; grow my library**: Independent switch under **Settings → Agent replies** (on by default); turn off to stop automatic saves.
+- **Selectable outline cards &amp; `pipeline` swimlanes**: Brings Orca’s built-in catalog to **44 components** with unified dependency &amp; evidence metadata.
+- **DeepSeek Harness conversation screenshot**: [English (six inline figures on arithmetic tensor geometry)](docs/deepseek-harness-chat-en.png) · [Chinese](docs/deepseek-harness-chat.png)
 
-```json
-{"use":"project-progress","params":{"done":80}}
-```
+</details>
 
-In a writable Orca chat, pass the draft to `node intelligent-ui/scripts/render.mjs --reply draft.md`. Return the resulting directives between the matching paragraphs. Up to eight independent pages per answer. See the [sample draft](intelligent-ui/references/reply.md), [JSX syntax](intelligent-ui/references/jsx.md) and [examples](examples). Native inline HTML is used after generation. No streaming interception.
+<details>
+<summary><b>Catalog overview: 44 built-ins &amp; 14 workspace views</b></summary>
+
+- **General (28)**: heading, badge, entry, metric, progress, stars, icon, interval, interval-relation, ratio-product, plane, layers, hub, matrix, steps, stepper, detail-list, annotated-diagram, checklist, tabs, comparison, dependency-matrix, outline, pipeline, heatmap, scatter, error-band, timeline.
+- **Task trackers (2)**: `task-tracker` and `team-tracker`, each toggled independently in Orca Settings.
+- **Workspace checkup (14)**: `workspace-checkup` overview plus 6 understanding and 7 optimization views — see the [workspace checkup guide](intelligent-ui/references/workspace-checkup/README.md).
+- **References**: [English JSX reference](intelligent-ui/references/jsx.en.md) · [Use-case guide](intelligent-ui/references/use-cases/README.md) · [Chinese JSX reference](intelligent-ui/references/jsx.md)
+
+</details>
+
+<details>
+<summary><b>Recovery preview, language, PNG/SVG export &amp; updates</b></summary>
+
+- **Seeing raw UI code on a follow-up?** Expand **Seeing UI code? Preview it here** in the sidebar and paste JSX or Markdown with 1–8 top-level `ui` fences for local temporary preview.
+- **Language**: Choose **Auto / 中文 / English** at the bottom of the Orca sidebar for UI, help, controls, built-in previews, and 10 demos. Raw bundled template labels remain in Chinese; pass English labels (or ask in English) for custom JSX.
+- **PNG / SVG export**: On by default; Orca HTML figures use a signed loopback link (keep it private). Turning the toggle off stops the download service.
+- **Updates**: Automatic checks are **off by default**. Manual checks read GitHub releases (falling back to redirect verification if rate-limited); the panel never installs plugin code itself.
+
+</details>
+
+<details>
+<summary><b>Local files, trust &amp; turning off task boards</b></summary>
+
+- **Disable task board queries and snapshots** (replace `all` with `save`, `kanso`, or `orca` to turn off one feature):
+  ```sh
+  node "$HOME/.agents/skills/intelligent-ui/scripts/orca-boards.mjs" configure all off
+  ```
 
 ## Local files and trust
 
@@ -210,7 +287,10 @@ In a writable Orca chat, pass the draft to `node intelligent-ui/scripts/render.m
 - Installed files live under `~/.agents/skills/intelligent-ui`. Backups are in `~/.agents/.orca-skill-backups`. Local templates in `~/.agents/intelligent-ui/components` are shared across chats under your OS account. Archive keeps a .bak copy. Uninstalling the plugin leaves these files and any separately installed skill links in place. Remove only your own links and copies if desired.
 - Import only reviewed, generic JSX with Param defaults. Never include personal data, chat history, keys or private examples. Validation cannot identify every sensitive string. The renderer only interprets supported expressions. Generated pages run locally and may travel with shared conversations. Interacting with them does not send messages or grant approval.
 
-## Development
+</details>
+
+<details>
+<summary><b>Development, tests &amp; license</b></summary>
 
 ```sh
 npm run build
@@ -218,14 +298,17 @@ npm test
 npm run validate
 ```
 
-For PR #9 testing, this branch carries an unpublished Orca/Skill candidate, `4.15.2-rc.1`. The v4.15.1 download links above still point to the published stable release. Regenerate the committed panel after changing its template, CSS or runtime. Before releasing an Orca UI change, run `npm run test:browser` with the local Orca app running and its CLI available (set `ORCA_CLI_COMMAND` to the CLI path if needed). It runs `test/browser-check.mjs` against narrow and wide layouts in a temporary browser tab. All tests live under `test/` (plus `dsh/test.mjs`), with zero runtime dependencies in the root `package.json`. GitHub Actions runs offline tests on Windows and Linux, requires the release migration fixtures, and packages the tracked tree. It does not run the Orca desktop browser smoke.
+Zero runtime dependencies in the root `package.json`. Includes Acorn 8.15.0 and acorn-jsx 5.3.2 offline. Independent community project unaffiliated with Orca, DeepSeek, or OpenAI. [MIT License](LICENSE).
 
-Independent community project, unaffiliated with Orca, DeepSeek or OpenAI. [MIT](LICENSE). The offline parser includes Acorn 8.15.0 and acorn-jsx 5.3.2, with local CommonJS import paths. See [Acorn license](intelligent-ui/vendor/LICENSE-acorn) and [acorn-jsx license](intelligent-ui/vendor/LICENSE-jsx).
+</details>
 
-## Attribution
+---
 
-If you fork, integrate, or write about Intelligent UI, a link back to [lyh20073/orca-intelligent-ui](https://github.com/lyh20073/orca-intelligent-ui) and credit are appreciated. Code reuse remains governed by the [MIT License](LICENSE).
+<a id="acknowledgments--community"></a>
 
-## Intelligent UI discussion group
+## Acknowledgments &amp; community
 
-Join the QQ group **425540944** to share examples, ask questions and discuss new features.
+Thanks to [@Wabull](https://github.com/Wabull) for [PR #2](https://github.com/lyh20073/orca-intelligent-ui/pull/2) (use-case guide), [PR #3](https://github.com/lyh20073/orca-intelligent-ui/pull/3) (task trackers), [PR #4](https://github.com/lyh20073/orca-intelligent-ui/pull/4) (workspace checkup), [PR #5](https://github.com/lyh20073/orca-intelligent-ui/pull/5) (native Items), and [PR #7](https://github.com/lyh20073/orca-intelligent-ui/pull/7) (dependency graph readability).
+
+- **QQ discussion group**: `425540944` (share components, ask questions, suggest features)
+- **Attribution**: If you fork, integrate, or write about Intelligent UI, a link back to [lyh20073/orca-intelligent-ui](https://github.com/lyh20073/orca-intelligent-ui) is appreciated.
