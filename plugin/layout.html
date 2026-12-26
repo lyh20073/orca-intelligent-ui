@@ -953,6 +953,7 @@ function showBasic(items,target){
   })
 }
 async function show(next,target,previous,stay=false){
+  if(!catalog)return
   observer.disconnect()
   group=next
   const {samples,items}=catalog
@@ -1004,6 +1005,7 @@ async function show(next,target,previous,stay=false){
   await preview(previous)
 }
 async function refresh(next=group,target=selectedItem(),previous){
+  status('')
   const n=++serial
   await localize()
   updateText()
@@ -1143,7 +1145,7 @@ $('remove').onclick=run(async()=>{
   await refresh()
 })
 run(async()=>{
-  await refresh()
+  await run(refresh)()
   $('autoSkill').checked=await orca.settings.get('autoSkill')===true
   $('autoSkill').onchange=run(async()=>{
     const box=$('autoSkill')

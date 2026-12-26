@@ -451,9 +451,11 @@ async function checkTrackerSettings(page,dir){
     const snapshot=()=>({values:{...values},revision:'test',error:null})
     let language='en',theme='auto'
     window.recoverCalls=0
+    window.catalogErrors=['Catalog unavailable','Retry failed']
     window.orca={locale:'en',settings:{get:async key=>key==='language'?language:key==='theme'?theme:false,
       set:async(key,value)=>{if(key==='language')language=value;if(key==='theme')theme=value}},plugin:{request:async(name,data)=>{
       let value
+      if(name==='catalog'&&window.catalogErrors.length)return {ok:false,error:window.catalogErrors.shift()}
       if(name==='catalog')value={node:'v22.0.0',version:${JSON.stringify(JSON.parse(readFileSync('orca-plugin.json','utf8')).version)},samples:[],enumLabels:[],trackerPreferences:snapshot(),answerPreferences:answers,
         items:items.filter(item=>item.example.use==='team-tracker'?values.teamTaskTracker:item.example.use==='task-tracker'?values.singleTaskTracker:true)}
       if(name==='boards'&&Object.values(data).includes(undefined))throw Error('input: Invalid input')
@@ -474,6 +476,20 @@ async function checkTrackerSettings(page,dir){
     if(${expression})return 'passed';await new Promise(r=>setTimeout(r,25))
   }throw Error('Tracker settings did not update')})()`)
   orca('goto','--page',page,'--url',pathToFileURL(fixture).href)
+  assert.equal(evalWait("document.querySelector('#status').textContent==='Catalog unavailable'"),'passed')
+  const retry=async()=>{
+    const status=document.getElementById('status')
+    await document.getElementById('caption').onclick()
+    const original=status.textContent
+    const pending=document.getElementById('reload').onclick()
+    const during=status.textContent
+    await pending
+    return JSON.stringify([original,during,status.textContent])
+  }
+  assert.deepEqual(JSON.parse(evalPage('('+retry+')()')),['Catalog unavailable','','Retry failed'])
+  assert.deepEqual(JSON.parse(evalPage('('+retry+')()')),['Retry failed','',''])
+  assert.equal(evalPage("typeof document.getElementById('autoSkill').onchange"),'function')
+  console.log('Orca panel catalog failure, retry and recovery passed')
   assert.equal(evalWait("document.querySelector('#basic').textContent.endsWith('44')"),'passed')
   assert.equal(evalWait("document.querySelector('#boardInfo').textContent.includes('No snapshot')"),'passed')
   evalPage("document.getElementById('caption').click()")
