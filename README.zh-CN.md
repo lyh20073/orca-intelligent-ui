@@ -12,8 +12,8 @@
 
 **让任意 Agent 的聊天回答一眼看懂，并在 Orca 中掌控你的 Bot 进度、待决事项与项目体检。**
 
-[![Release](https://img.shields.io/badge/release-v4.15.2-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.2)
-[![Orca](https://img.shields.io/badge/Orca-4.15.2%20%7C%2044%20组件-c25915?style=flat-square)](#2-orca-专属--bot-与项目工作掌控中心)
+[![Release](https://img.shields.io/badge/release-v4.15.3-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.3)
+[![Orca](https://img.shields.io/badge/Orca-4.15.3%20%7C%2044%20组件-c25915?style=flat-square)](#2-orca-专属--bot-与项目工作掌控中心)
 [![DeepSeek Harness](https://img.shields.io/badge/DSH-4.15.2-3474ce?style=flat-square)](#3-一分钟快速开始)
 [![Antigravity](https://img.shields.io/badge/Antigravity-0.2.0-5855be?style=flat-square)](#3-一分钟快速开始)
 [![DSH Go](https://img.shields.io/badge/DSH_Go-4.15.2--go.1-33647c?style=flat-square)](#dsh-go)
@@ -97,7 +97,7 @@
 
 | 宿主 | 当前版本 | 内置组件 | 呈现方式 | 宿主版本范围 |
 | --- | --- | --- | --- | --- |
-| **Orca** | **4.15.2** | 44 个（含看板与体检） | 回复正文内联 HTML，1–8 张分段落插图 | Orca `1.4.314+` |
+| **Orca** | **4.15.3** | 44 个（含看板与体检） | 回复正文内联 HTML，1–8 张分段落插图 | Orca `1.4.314+` |
 | **DeepSeek Harness** | **4.15.2** | 44 个 | 消息内声明式渲染，随消息保存 | DSH `>=0.2.2-rc.2 <0.4.0-0` |
 | **DSH Go** | **4.15.2-go.1** 预览 | 44 个 | 15 个默认模板可原生预览，全部可在离线画布打开 | v2.3.3 协议验证，真机待测 |
 | **Antigravity App** | **0.2.0** | 44 个 | 桌面端 MCP Apps 交互卡片（CLI/IDE 输出摘要） | Antigravity App `2.34+` |
@@ -183,10 +183,10 @@ DSH Go 为预览版，其他三个包为正式版。需要关闭任务看板的�
 
 1. 要求 **Orca `1.4.314+`** 与同机 **Node.js `22+`**。前往 [Orca 插件中心](https://orca.dev/plugins/lyh20073/orca-intelligent-ui) 安装，或在设置 → 插件中从 Git 安装：
    ```sh
-   orca plugin install lyh20073/orca-intelligent-ui@v4.15.2
+   orca plugin install lyh20073/orca-intelligent-ui@v4.15.3
    ```
-   也可下载 [Orca ZIP 包 v4.15.2](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.2/Intelligent-UI-4.15.2.zip) 通过「从文件夹」安装。
-2. 打开右侧 **Intelligent UI** 面板，进入 **设置 → 聊天接入 → 安装或升级共享技能**，确认显示 Skill `4.15.2`。
+   也可下载 [Orca ZIP 包 v4.15.3](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.3/Intelligent-UI-4.15.3.zip) 通过「从文件夹」安装。
+2. 打开右侧 **Intelligent UI** 面板，进入 **设置 → 聊天接入 → 安装或升级共享技能**，确认显示 Skill `4.15.3`。
 3. 开启 **Settings → Chat UI → Inline visuals**，新建支持本地工具的原生聊天，直接提问即可。
 
 </details>
@@ -246,9 +246,10 @@ node intelligent-ui/scripts/render.mjs --standalone examples/wave.jsx
 ## 4. 更多细节（按需展开）
 
 <details>
-<summary><b>v4.15.2 更新亮点 & 长对话实战案例</b></summary>
+<summary><b>v4.15.3 更新亮点 & 长对话实战案例</b></summary>
 
-- **四平台发布**。修正散点读数与导出重放，桌面 DSH 和 Antigravity 新增回答偏好与追问指引，DSH Go 首次提供预览包。
+- **Orca v4.15.3** 修复个人库中有 JSX 组件时侧栏列表空白的问题。已有组件可直接保留。
+- **v4.15.2 四平台发布**。修正散点读数与导出重放，桌面 DSH 和 Antigravity 新增回答偏好与追问指引，DSH Go 首次提供预览包。
 - **定位关联对话**：任务详情中支持复制会话 ID、聚焦已核实活动终端、一键打开工作树，并可本机预览及标记原提问、进展与验收依据。
 - **优化图解设计与个人库成长开关**：在「设置 → Agent 回答」独立控制，默认开启；关闭后停止自动保存新组件。
 - **可切换章节导览 & `pipeline` 泳道图**：基础组件扩充至 **44 个**，依赖图与证据矩阵共用同一组来源元数据。

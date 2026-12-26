@@ -117,6 +117,43 @@ function personalWorker(env,fn,data){
     env,input:JSON.stringify(data),encoding:'utf8',windowsHide:true
   }))
 }
+test('catalog is JSON-safe before serialization with existing and newly added personal components',t=>{
+  personalWorker(fixture(t),async m=>{
+    const {mkdirSync,writeFileSync}=await import('node:fs')
+    const {homedir}=await import('node:os')
+    const {list,load}=await import('./intelligent-ui/engine/library.mjs')
+    const dir=homedir()+'/.agents/intelligent-ui/components/'
+    const read=async(lang='zh')=>{
+      const reply=await m.catalog({lang})
+      assert.equal(reply.ok,true)
+      // Compare the raw worker reply, including properties JSON.stringify would silently drop.
+      assert.deepEqual(reply,JSON.parse(JSON.stringify(reply)))
+      return reply.value.items
+    }
+    const basic=await read()
+    assert.equal(basic.length,44)
+    assert.deepEqual(new Set(basic.map(x=>x.category)),new Set(['general','tracking','workspace']))
+    assert.equal(load('area-ratio'),load('basic:ratio-product'))
+    assert.equal(load('window-overlap'),load('basic:interval-relation'))
+    mkdirSync(dir,{recursive:true})
+    const source=title=>'<UI title="'+title+'"><Param name="label" value="A"/><Text>{label}</Text></UI>'
+    for(const id of ['area-ratio','window-overlap'])writeFileSync(dir+id+'.jsx',source(id))
+    assert.equal((await m.install()).ok,true)
+    const all=await read()
+    assert.deepEqual(all.filter(x=>x.tier==='basic'),basic)
+    const personal=all.filter(x=>x.tier==='advanced')
+    assert.deepEqual(personal.map(x=>x.example.use),['area-ratio','window-overlap'])
+    for(const item of personal){
+      assert(!Object.hasOwn(item,'category'))
+      assert.equal((await m.preview({id:item.example.use})).value.source,source(item.title))
+    }
+    assert.equal((await m.add({id:'new-item',source:source('New item')})).ok,true)
+    const updated=await read('en')
+    assert.equal(updated.length,47)
+    assert(updated.some(x=>x.example.use==='new-item'&&x.title==='New item'))
+    assert(list('',Infinity,undefined,undefined,'general').every(x=>x.tier==='basic'))
+  },null)
+})
 test('exported dependency order imports into a blank personal library with nested default and overridden IDs',t=>{
   const leaf=name=>'<UI title="'+name+'"><Param name="label" value="Sample"/><Text>{label}</Text></UI>'
   const parts={

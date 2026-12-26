@@ -48,7 +48,7 @@ export function list(query='',limit=64,tier,trackerPreferences,category) {
   const bundled=key.startsWith('basic:')
   function add(tier,title,use,params,group,words=''){
     if([use,title,...Object.keys(params),words].some(s=>s.toLowerCase().includes(key)))
-      matches.push({tier,title,category:group,example:{use,params:structuredClone(params)}})
+      matches.push({tier,title,...(group===undefined?{}:{category:group}),example:{use,params:structuredClone(params)}})
   }
   for(const row of index){
     const {id,title,params,requires}=row

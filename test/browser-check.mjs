@@ -443,6 +443,7 @@ async function checkTrackerSettings(page,dir){
   const fixture=join(dir,'tracker-settings.html')
   const ordinary=compile(load('interval-relation'))
   const items=list('',Infinity,'basic')
+  items.push({tier:'advanced',title:'Personal sample',example:{use:'window-overlap',params:{}}})
   const host=`<script>
     const answers={values:{organizeAnswers:true,answerOutline:true,designFirst:true},revision:'a'}
     const values={singleTaskTracker:true,teamTaskTracker:true}
@@ -478,6 +479,9 @@ async function checkTrackerSettings(page,dir){
   evalPage("document.getElementById('caption').click()")
   assert.equal(evalWait("Array.from(document.querySelectorAll('#basicPickers select'),p=>p.length-1).join(',')==='28,2,14'"),'passed')
   assert.equal(evalPage("String(document.getElementById('componentQuestion').hidden)"),'true')
+  evalPage("document.getElementById('advanced').click()")
+  assert.equal(evalWait("document.querySelector('#advanced').textContent.endsWith('1') && document.querySelector('#items').value==='window-overlap' && !document.querySelector('#remove').hidden"),'passed')
+  evalPage("document.getElementById('basic').click()")
   evalPage("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.lastCopy=text}}})")
   const checkPrompts=async()=>{
     const [general,...groups]=document.querySelectorAll('#basicPickers select')

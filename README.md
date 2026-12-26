@@ -12,8 +12,8 @@
 
 **Turn any agent's chat reply into interactive visuals — and command your bots, decisions, and workspace health inside Orca.**
 
-[![Release](https://img.shields.io/badge/release-v4.15.2-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.2)
-[![Orca](https://img.shields.io/badge/Orca-4.15.2%20%7C%2044%20built--ins-c25915?style=flat-square)](#2-orca-exclusive--bot--project-command-center)
+[![Release](https://img.shields.io/badge/release-v4.15.3-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.3)
+[![Orca](https://img.shields.io/badge/Orca-4.15.3%20%7C%2044%20built--ins-c25915?style=flat-square)](#2-orca-exclusive--bot--project-command-center)
 [![DeepSeek Harness](https://img.shields.io/badge/DSH-4.15.2-3474ce?style=flat-square)](#3-quick-start-in-one-minute)
 [![Antigravity](https://img.shields.io/badge/Antigravity-0.2.0-5855be?style=flat-square)](#3-quick-start-in-one-minute)
 [![DSH Go](https://img.shields.io/badge/DSH_Go-4.15.2--go.1-33647c?style=flat-square)](#dsh-go)
@@ -97,7 +97,7 @@
 
 | Host | Current version | Built-ins | Rendering path | Host range |
 | --- | --- | --- | --- | --- |
-| **Orca** | **4.15.2** | 44 (incl. boards & checkup) | Inline HTML, 1–8 figures beside paragraphs | Orca `1.4.314+` |
+| **Orca** | **4.15.3** | 44 (incl. boards & checkup) | Inline HTML, 1–8 figures beside paragraphs | Orca `1.4.314+` |
 | **DeepSeek Harness** | **4.15.2** | 44 | Declarative block rendered inside message | DSH `>=0.2.2-rc.2 <0.4.0-0` |
 | **DSH Go** | **4.15.2-go.1** preview | 44 | 15 default templates preview inline, all 44 open in the offline canvas | v2.3.3 protocol tested, phone testing pending |
 | **Antigravity App** | **0.2.0** | 44 | Local MCP Apps cards (text summary in CLI/IDE) | Antigravity App `2.34+` |
@@ -183,10 +183,10 @@ DSH Go is a preview. The other three packages are stable. To disable local task 
 
 1. Requires **Orca `1.4.314+`** and **Node.js `22+`** on the same machine. Install from the [Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui), or via Git:
    ```sh
-   orca plugin install lyh20073/orca-intelligent-ui@v4.15.2
+   orca plugin install lyh20073/orca-intelligent-ui@v4.15.3
    ```
-   You can also extract the [Orca ZIP v4.15.2](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.2/Intelligent-UI-4.15.2.zip) and pick it via **From a folder**.
-2. Open the **Intelligent UI** sidebar and choose **Settings → Set up chat → Install / upgrade skill**. Confirm **Skill 4.15.2**.
+   You can also extract the [Orca ZIP v4.15.3](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.3/Intelligent-UI-4.15.3.zip) and pick it via **From a folder**.
+2. Open the **Intelligent UI** sidebar and choose **Settings → Set up chat → Install / upgrade skill**. Confirm **Skill 4.15.3**.
 3. Enable **Settings → Chat UI → Inline visuals**, start a new native chat, and ask directly.
 
 </details>
@@ -246,9 +246,10 @@ To link the shared skill into other detected local agents, run `node install.mjs
 ## 4. More details (on demand)
 
 <details>
-<summary><b>What’s new in v4.15.2 &amp; full chat example</b></summary>
+<summary><b>What’s new in v4.15.3 &amp; full chat example</b></summary>
 
-- **Four platforms**. Updated scatter point selection and export replay, shared answer preferences and follow-up guidance for desktop DSH and Antigravity, and a first DSH Go preview.
+- **Orca v4.15.3** fixes a blank sidebar when personal JSX components are present. Existing components stay in place.
+- **Four platforms in v4.15.2**. Updated scatter point selection and export replay, shared answer preferences and follow-up guidance for desktop DSH and Antigravity, and a first DSH Go preview.
 - **Locate linked chats**: Copy verified session IDs, focus live terminals when handles are supplied, open supported worktrees, and pin local prompt/progress/proof bookmarks.
 - **Design visuals &amp; grow my library**: Independent switch under **Settings → Agent replies** (on by default); turn off to stop automatic saves.
 - **Selectable outline cards &amp; `pipeline` swimlanes**: Brings Orca’s built-in catalog to **44 components** with unified dependency &amp; evidence metadata.
