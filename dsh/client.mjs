@@ -1,30 +1,5 @@
 // The DSH loader supplies React. The compiler only produces validated drawing instructions.
 export function client(React,compile,templates,demos,aliases,css,mount,evaluate,drawPlot,drawRelation,registerUpdates,version) {
-  function parse(code) {
-    if (typeof code!=='string' || new TextEncoder().encode(code).length>131072) throw Error('Invalid figure size')
-    const source=code.trim()
-    if (source.startsWith('<')) return compile(source)
-    const spec=JSON.parse(source)
-    if (spec && typeof spec.jsx==='string' && Object.keys(spec).every(k=>['jsx','params','components'].includes(k))){
-      const pieces=spec.components??{}
-      if(typeof pieces!=='object'||Array.isArray(pieces)||Object.keys(pieces).length>16)throw Error('Invalid component snapshot')
-      return compile(spec.jsx,spec.params,false,undefined,{},undefined,{
-        remaining:16,path:[],resolve(id){
-          const name=id.replace(/^basic:/,'')
-          if(Object.hasOwn(templates,name))return templates[name]
-          return !id.startsWith('basic:')&&Object.hasOwn(pieces,id)?pieces[id]:undefined
-        }
-      })
-    }
-    if (!spec || typeof spec.use!=='string' || Object.keys(spec).some(k=>k!=='use' && k!=='params'))
-      throw Error('Unknown template')
-    const id=Object.hasOwn(aliases,spec.use)?aliases[spec.use]:spec.use
-    const key=id.startsWith('basic:')?id.slice(6):id
-    if(Object.hasOwn(templates,key)) return compile(templates[key],spec.params)
-    // Preserve older messages without listing demos as reusable components.
-    if(Object.hasOwn(demos,id)) return compile(demos[id],spec.params)
-    throw Error('Unknown template')
-  }
   const downloads={visible:true,bars:new Set()}
   try{downloads.visible=localStorage.getItem('dsh-intelligent-ui:downloads')!=='off'}catch{}
   function Figure({code,streaming}) {
@@ -38,7 +13,7 @@ export function client(React,compile,templates,demos,aliases,css,mount,evaluate,
       const content=document.createElement('section')
       root.replaceChildren(style,content)
       try {
-        const dispose=mount(parse(code),evaluate,drawPlot,drawRelation,content,false,undefined,en)
+        const dispose=mount(parseFigure(code,compile,templates,demos,aliases),evaluate,drawPlot,drawRelation,content,false,undefined,en)
         const bar=content.querySelector('.iui-export')
         bar.hidden=!downloads.visible
         downloads.bars.add(bar)

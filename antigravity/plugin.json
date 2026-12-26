@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "intelligent-ui",
   "displayName": "Intelligent UI",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Interactive diagrams, task trackers, checklists, comparisons and charts inline in Antigravity conversations. Runs locally with 44 bundled templates.",
   "author": {
     "name": "lyh20073"

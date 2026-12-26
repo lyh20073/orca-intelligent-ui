@@ -2255,7 +2255,7 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     assert.notEqual(fingerprint('intelligent-ui'),published)
   })
 
-  for(const [ref,ver] of [['a655bfc','4.15.1'],['34bfe32','4.15.0-rc.2'],['c0f9e9a','4.15.0-rc.1'],['f22035b','4.14.0'],['34332d3','4.14.0-rc.7'],['4268814','4.14.0-rc.4'],['b3f22f6','4.14.0-rc.2'],['e6f21a4','4.14.0-rc.1'],['9e20b41','4.12.0-rc.1'],['2e94ca7','4.10.0'],['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
+  for(const [ref,ver] of [['0534bb1','4.15.2-rc.1'],['a655bfc','4.15.1'],['34bfe32','4.15.0-rc.2'],['c0f9e9a','4.15.0-rc.1'],['f22035b','4.14.0'],['34332d3','4.14.0-rc.7'],['4268814','4.14.0-rc.4'],['b3f22f6','4.14.0-rc.2'],['e6f21a4','4.14.0-rc.1'],['9e20b41','4.12.0-rc.1'],['2e94ca7','4.10.0'],['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
     await t.test('legacy upgrade and restore from '+ver+' ('+ref+')',st=>{
       const home=mkdtempSync(join(tmpdir(),'boards-upgrade-'+ver+'-'))
       st.after(()=>rmSync(home,{recursive:true,force:true}))

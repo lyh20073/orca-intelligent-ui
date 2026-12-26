@@ -12,10 +12,11 @@
 
 **让任意 Agent 的聊天回答一眼看懂，并在 Orca 中掌控你的 Bot 进度、待决事项与项目体检。**
 
-[![Release](https://img.shields.io/badge/release-v4.15.1-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.1)
-[![Orca](https://img.shields.io/badge/Orca-4.15.1%20%7C%2044%20组件-c25915?style=flat-square)](#2-orca-专属--bot-与项目工作掌控中心)
-[![DeepSeek Harness](https://img.shields.io/badge/DSH-4.5.0-3474ce?style=flat-square)](#3-一分钟快速开始)
-[![Antigravity](https://img.shields.io/badge/Antigravity-0.1.1-5855be?style=flat-square)](#3-一分钟快速开始)
+[![Release](https://img.shields.io/badge/release-v4.15.2-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.2)
+[![Orca](https://img.shields.io/badge/Orca-4.15.2%20%7C%2044%20组件-c25915?style=flat-square)](#2-orca-专属--bot-与项目工作掌控中心)
+[![DeepSeek Harness](https://img.shields.io/badge/DSH-4.15.2-3474ce?style=flat-square)](#3-一分钟快速开始)
+[![Antigravity](https://img.shields.io/badge/Antigravity-0.2.0-5855be?style=flat-square)](#3-一分钟快速开始)
+[![DSH Go](https://img.shields.io/badge/DSH_Go-4.15.2--go.1-33647c?style=flat-square)](#dsh-go)
 [![License](https://img.shields.io/badge/license-MIT-6e7781?style=flat-square)](LICENSE)
 
 [English](README.md) ·
@@ -96,9 +97,10 @@
 
 | 宿主 | 当前版本 | 内置组件 | 呈现方式 | 宿主版本范围 |
 | --- | --- | --- | --- | --- |
-| **Orca** | **4.15.1** | 44 个（含看板与体检） | 回复正文内联 HTML，1–8 张分段落插图 | Orca `1.4.314+` |
-| **DeepSeek Harness** | **4.5.0** | 18 个 | 消息内声明式渲染，随消息保存 | DSH `>=0.2.2-rc.2 <0.4.0-0` |
-| **Antigravity App** | **0.1.1** | 18 个 | 桌面端 MCP Apps 交互卡片（CLI/IDE 输出摘要） | Antigravity App `2.34+` |
+| **Orca** | **4.15.2** | 44 个（含看板与体检） | 回复正文内联 HTML，1–8 张分段落插图 | Orca `1.4.314+` |
+| **DeepSeek Harness** | **4.15.2** | 44 个 | 消息内声明式渲染，随消息保存 | DSH `>=0.2.2-rc.2 <0.4.0-0` |
+| **DSH Go** | **4.15.2-go.1** 预览 | 44 个 | 15 个默认模板可原生预览，全部可在离线画布打开 | v2.3.3 协议验证，真机待测 |
+| **Antigravity App** | **0.2.0** | 44 个 | 桌面端 MCP Apps 交互卡片（CLI/IDE 输出摘要） | Antigravity App `2.34+` |
 | **独立模式（CLI）** | 随包附带 | 全部 | 生成零依赖自包含 HTML 文件 | Node.js `22+` |
 
 ---
@@ -173,51 +175,56 @@
 
 ## 3. 一分钟快速开始
 
-以下链接均为正式版。需要关闭任务看板的本地读取和保存时，请参阅[本地文件与信任](#本地文件与信任)。
+DSH Go 为预览版，其他三个包为正式版。需要关闭任务看板的本地读取和保存时，请参阅[本地文件与信任](#本地文件与信任)。
 
-以下链接均为正式版。需要关闭任务看板的本地读取和保存时，请参阅[本地文件与信任](#本地文件与信任)。
-
-<a id="orca"></a>
 <a id="orca"></a>
 <details open>
 <summary><b>Orca（推荐 · 解锁全部 44 组件、任务看板与工作区体检）</b></summary>
 
 1. 要求 **Orca `1.4.314+`** 与同机 **Node.js `22+`**。前往 [Orca 插件中心](https://orca.dev/plugins/lyh20073/orca-intelligent-ui) 安装，或在设置 → 插件中从 Git 安装：
    ```sh
-   orca plugin install lyh20073/orca-intelligent-ui@v4.15.1
+   orca plugin install lyh20073/orca-intelligent-ui@v4.15.2
    ```
-   也可下载 [Orca ZIP 包 v4.15.1](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.1/Intelligent-UI-4.15.1.zip) 通过「从文件夹」安装。
-2. 打开右侧 **Intelligent UI** 面板，进入 **设置 → 聊天接入 → 安装或升级共享技能**，确认显示 Skill `4.15.1`。
+   也可下载 [Orca ZIP 包 v4.15.2](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.2/Intelligent-UI-4.15.2.zip) 通过「从文件夹」安装。
+2. 打开右侧 **Intelligent UI** 面板，进入 **设置 → 聊天接入 → 安装或升级共享技能**，确认显示 Skill `4.15.2`。
 3. 开启 **Settings → Chat UI → Inline visuals**，新建支持本地工具的原生聊天，直接提问即可。
 
 </details>
 
 <a id="deepseek-harness"></a>
-<a id="deepseek-harness"></a>
 <details>
-<summary><b>DeepSeek Harness（DSH 桌面端 · 18 个内置组件）</b></summary>
+<summary><b>DeepSeek Harness（DSH 桌面端 · 44 个内置组件）</b></summary>
 
 在「插件 → 实验性插件」开启 **自定义插件索引**，进入「发现 → 添加索引源」粘贴：
 ```text
 https://raw.githubusercontent.com/lyh20073/orca-intelligent-ui/main/dsh-index.json
 ```
-搜索 `dsh-intelligent-ui` 核对版本与权限后安装。或下载 [TGZ 安装包 v4.5.0](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.5.0/dsh-intelligent-ui-4.5.0.tgz) 执行：
+搜索 `dsh-intelligent-ui` 核对版本与权限后安装。或下载 [TGZ 安装包 v4.15.2](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.2/dsh-intelligent-ui-4.15.2.tgz) 执行：
 ```sh
-dsh plugin --profile desktop add ./dsh-intelligent-ui-4.5.0.tgz
+dsh plugin --profile desktop add ./dsh-intelligent-ui-4.15.2.tgz
 ```
 重启桌面端并新建聊天即可。详见 [DSH 说明](dsh/README.md)。
 
 </details>
 
-<a id="antigravity"></a>
+<a id="dsh-go"></a>
+<details>
+<summary><b>DSH Go（手机原生聊天、离线画布与网页版 · 预览）</b></summary>
+
+Android 本机引擎可在「设置 → 插件 → 已安装 → 从本地导入」选择 [DSH Go 安装包](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.2/dsh-intelligent-ui-4.15.2-go.1.tgz)，启用后重启引擎。连接 SSH 时在目标主机实际使用的配置中安装。原生预览需要兼容的桥接。
+
+Go 包与桌面包同名，勿在同一配置中同时安装。[安装范围、回退与真机验收](dsh-go/README.md)
+
+</details>
+
 <a id="antigravity"></a>
 <details>
-<summary><b>Antigravity App（桌面端 MCP Apps 卡片 · 18 个内置组件）</b></summary>
+<summary><b>Antigravity App（桌面端 MCP Apps 卡片 · 44 个内置组件）</b></summary>
 
-下载并解压 [Antigravity 插件 ZIP v0.1.1](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.6.1/intelligent-ui-antigravity-0.1.1.zip) 到 `intelligent-ui-antigravity-0.1.1` 目录，在其上级目录运行：
+下载并解压 [Antigravity 插件 ZIP v0.2.0](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.2/intelligent-ui-antigravity-0.2.0.zip) 到 `intelligent-ui-antigravity-0.2.0` 目录，在其上级目录运行：
 ```sh
-agy plugin validate ./intelligent-ui-antigravity-0.1.1 --strict
-agy plugin install ./intelligent-ui-antigravity-0.1.1
+agy plugin validate ./intelligent-ui-antigravity-0.2.0 --strict
+agy plugin install ./intelligent-ui-antigravity-0.2.0
 ```
 在 Orca 内调用 Antigravity 时自动交由 Orca 内联 HTML 渲染，避免工具冲突。详见 [Antigravity 说明](antigravity/README.md)。
 
@@ -239,8 +246,9 @@ node intelligent-ui/scripts/render.mjs --standalone examples/wave.jsx
 ## 4. 更多细节（按需展开）
 
 <details>
-<summary><b>v4.15.1 更新亮点 & 长对话实战案例</b></summary>
+<summary><b>v4.15.2 更新亮点 & 长对话实战案例</b></summary>
 
+- **四平台发布**。修正散点读数与导出重放，桌面 DSH 和 Antigravity 新增回答偏好与追问指引，DSH Go 首次提供预览包。
 - **定位关联对话**：任务详情中支持复制会话 ID、聚焦已核实活动终端、一键打开工作树，并可本机预览及标记原提问、进展与验收依据。
 - **优化图解设计与个人库成长开关**：在「设置 → Agent 回答」独立控制，默认开启；关闭后停止自动保存新组件。
 - **可切换章节导览 & `pipeline` 泳道图**：基础组件扩充至 **44 个**，依赖图与证据矩阵共用同一组来源元数据。

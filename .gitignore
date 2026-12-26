@@ -3,3 +3,5 @@ dist/
 
 .orca/
 .code-review-graph/
+
+.scratch/

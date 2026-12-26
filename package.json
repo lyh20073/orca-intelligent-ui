@@ -1,6 +1,6 @@
 {
   "name": "orca-intelligent-ui",
-  "version": "4.15.2-rc.1",
+  "version": "4.15.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,8 +11,12 @@
     "build:dsh": "node dsh/build.mjs",
     "build:antigravity": "node antigravity/build.mjs",
     "benchmark": "node test/benchmark.mjs",
-    "test": "node --test test/rc5-graph.test.mjs test/rc6-components.test.mjs test/rc7.test.mjs test/figures.test.mjs test/trace.test.mjs test/boards.test.mjs antigravity/test.mjs dsh/test.mjs test/test.mjs test/v2.test.mjs test/v3.test.mjs test/v4.test.mjs test/mcp-app.test.mjs test/updates.test.mjs test/use-cases.test.mjs test/task-tracker.test.mjs test/workspace-checkup.test.mjs",
+    "test": "node --test test/rc5-graph.test.mjs test/rc6-components.test.mjs test/rc7.test.mjs test/figures.test.mjs test/trace.test.mjs test/boards.test.mjs antigravity/test.mjs dsh/test.mjs test/test.mjs test/v2.test.mjs test/v3.test.mjs test/v4.test.mjs test/mcp-app.test.mjs test/updates.test.mjs test/use-cases.test.mjs test/task-tracker.test.mjs test/workspace-checkup.test.mjs dsh-go/host.test.mjs dsh-go/native.test.mjs dsh-go/canvas.test.mjs",
     "test:browser": "node test/browser-check.mjs",
-    "validate": "orca plugin validate . && orca plugin check ."
+    "validate": "orca plugin validate . && orca plugin check .",
+    "build:dsh-go": "node dsh-go/build.mjs",
+    "pack:dsh-go": "node dsh-go/build.mjs && npm pack ./dist/dsh-go-intelligent-ui --ignore-scripts --pack-destination ./dist",
+    "test:dsh-go": "node --test dsh-go/host.test.mjs dsh-go/native.test.mjs dsh-go/canvas.test.mjs",
+    "verify:dsh-go": "node dsh-go/build.mjs && node dsh-go/verify-upstream.mjs"
   }
 }
