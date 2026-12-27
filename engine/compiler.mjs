@@ -8,13 +8,17 @@ import { mount } from './runtime.mjs'
 import { drawPlot } from './plot.mjs'
 import { drawRelation } from './relations.mjs'
 
-const basicSource=id=>readFileSync(new URL('../basic/'+id+'.jsx',import.meta.url),'utf8')
+import {componentSource} from './component-files.mjs'
 const parser = acorn.Parser.extend(jsx())
 const textTags=['Text','Heading','Note','Badge']
 const icons=['desktop','terminal','server','cloud','phone','message','memory','check','clock','layers']
 const tags = {
+  Heatmap:'label rows columns values unit min max color',Timeline:'label items unit',
+  Scatter:'label points color when',ErrorBand:'label points color when',
+  TaskTracker:'scope updated items bots mode pageSize total search labels footnote',
   Checklist:'label items checked',Tabs:'label options panels initial',Comparison:'label columns rows delta',
-  Graph:'label nodes edges active',Sequence:'label nodes edges active',Table:'label columns rows active filter',
+  Guide:'initial details labels options',
+  Graph:'label nodes edges active relations matrixOnly layout labels panels options rows',Sequence:'label nodes edges active',Table:'label columns rows active filter linked',
   Toggle:'bind label',Bar:'label points color stack when',Area:'label points y color when',
   Plane:'bindX bindY label color',Use:'',Row:'',Stack:'',Heading:'',Note:'',Badge:'color',Divider:'',Icon:'name color',Image:'src label',
   Stars:'label value color',Steps:'done',Network:'layout label',Layer:'',Node:'label detail note color',
@@ -30,10 +34,12 @@ const tags = {
   Arc:'from to rise color opacity stroke'
 }
 const shapes = ['Line','Dot','Rect','Label','Trace','Arc']
-const leaves = ['Checklist','Comparison','Graph','Sequence','Table','Toggle','Area','Bar','Plane','Divider','Icon','Image','Stars','Node','Matrix','Slider','Choice','Button','Reset','Metric','Band','Flow','Key',...shapes,'Curve','Series','State','Let']
-const special = {Area:['Plot'],Bar:['Plot'],Layer:['Network'],Node:['Network','Layer'],State:['UI'],Let:['UI'],Curve:['Plot'],Series:['Plot'],Term:['Frac','Sup'],Key:['Legend']}
+const leaves = ['Heatmap','Timeline','Scatter','ErrorBand','TaskTracker','Checklist','Comparison','Graph','Sequence','Table','Toggle','Area','Bar','Plane','Divider','Icon','Image','Stars','Node','Matrix','Slider','Choice','Button','Reset','Metric','Band','Flow','Key',...shapes,'Curve','Series','State','Let']
+const special = {Scatter:['Plot'],ErrorBand:['Plot'],Area:['Plot'],Bar:['Plot'],Layer:['Network'],Node:['Network','Layer'],State:['UI'],Let:['UI'],Curve:['Plot'],Series:['Plot'],Term:['Frac','Sup'],Key:['Legend']}
 const mathTags = ['Math','Term','Sup','Frac']
 const required = {
+  Heatmap:'label rows columns values',Timeline:'label items',Scatter:'label points',ErrorBand:'label points',
+  TaskTracker:'scope updated items',
   Checklist:'label items',Tabs:'label options',Comparison:'label columns rows',
   Graph:'nodes edges label',Sequence:'nodes edges label',Table:'label columns rows',Toggle:'bind label',Bar:'label points',Area:'label',
   Plane:'bindX bindY label',Image:'src label',Icon:'name',Stars:'label value',Network:'layout label',Node:'label',Matrix:'label pattern',
@@ -44,7 +50,7 @@ const required = {
   Line:'x1 y1 x2 y2', Dot:'x y r', Rect:'x y width height',Label:'x y text', Trace:'x y', Arc:'from to rise'
 }
 
-export function compile(source,params={},embedded=false,localize,inputs={}) {
+export function compile(source,params={},embedded=false,localize,inputs={},trackerPreferences,context={remaining:16,path:[],resolve:componentSource}) {
   if (Buffer.byteLength(source)>128*1024) throw Error('JSX exceeds 128 KiB')
   const program = parser.parse(source,{ecmaVersion:2022,locations:true})
   const root = program.body[0]?.expression
@@ -58,7 +64,54 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
   if (!params || typeof params!=='object' || Array.isArray(params)) throw Error('Expected a parameter object')
   const defaults=Object.create(null), values=Object.create(null)
   const budget = {left:4096,values}
-  let count = 0, points = 0, uses=0
+  let count = 0, points = 0
+  // Larger data parameters must feed their designated slot exclusively.
+  const paramUses=new Map()
+  const markUse=(id,slot)=>{
+    let set=paramUses.get(id)
+    if(!set){set=new Set();paramUses.set(id,set)}
+    set.add(slot)
+  }
+  const walkExpr=ast=>{
+    if(!ast||typeof ast!=='object')return
+    if(ast.type==='Identifier')markUse(ast.name,'other')
+    else for(const [k,v] of Object.entries(ast)){
+      if(k==='loc'||k==='start'||k==='end')continue
+      if(Array.isArray(v))for(const item of v)walkExpr(item)
+      else if(v&&typeof v==='object')walkExpr(v)
+    }
+  }
+  const scanNode=(el,isRoot=false)=>{
+    if(!el||el.type!=='JSXElement')return
+    const tag=el.openingElement?.name?.name
+    if(!isRoot && tag==='Param')return
+    for(const attr of el.openingElement?.attributes??[]){
+      const key=attr.name?.name
+      const exprAst=attr.value?.expression
+      if((key==='points'||(tag==='Heatmap'&&key==='values')||(tag==='Timeline'&&key==='items'))&&exprAst?.type==='Identifier'){
+        markUse(exprAst.name,'dataset')
+      }else if(tag==='Graph'&&key==='relations'&&exprAst?.name==='relations'){
+        markUse('relations','Graph.relations')
+      }else if(tag==='TaskTracker' && (key==='items'||key==='bots') && exprAst?.type==='Identifier'){
+        markUse(exprAst.name,'TaskTracker.'+key)
+      }else if(exprAst){
+        walkExpr(exprAst)
+      }
+    }
+    for(const child of el.children??[]){
+      if(child.type==='JSXElement')scanNode(child,false)
+      else if(child.type==='JSXExpressionContainer')walkExpr(child.expression)
+    }
+  }
+  scanNode(root,true)
+  const paramLimit=key=>{
+    const set=paramUses.get(key)
+    if(set?.size===1 && set.has('TaskTracker.items'))return 36864
+    if(set?.size===1 && set.has('TaskTracker.bots'))return 4096
+    if(set?.size===1 && set.has('dataset'))return 65536
+    if(set?.size===1&&set.has('Graph.relations'))return 16384
+    return 512
+  }
   // Resolve template inputs as literal data, never by rewriting source text.
   for (const el of root.children) {
     if(el.openingElement?.name.name!=='Param') continue
@@ -67,11 +120,12 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
     const v=attrs.find(a=>a.name?.name==='value')?.value
     if (!el.openingElement.selfClosing || attrs.length!==2 || typeof key!=='string' ||
         !/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(key) || names.has(key) || ['x','i'].includes(key) ||
-        key in arity || !v || Object.keys(defaults).length>=24) throw Error('Invalid or duplicate Param')
+        key in arity || !v || Object.keys(defaults).length>=24&&!(key==='relations'&&paramLimit(key)===16384)) throw Error('Invalid or duplicate Param')
     const sample=evaluate(expression(v.expression??v,new Set(),{left:32}),{})
     const value=Object.hasOwn(params,key)?params[key]:sample
+    const limit=paramLimit(key)
     if (typeof value!==typeof sample || ![sample,value].every(n=>typeof n==='string'?
-      n.trim() && n.length<=512 : Number.isFinite(n) && Math.abs(n)<=1e100)) throw Error('Invalid parameter '+key)
+      n.trim() && n.length<=limit : Number.isFinite(n) && Math.abs(n)<=1e100)) throw Error('Invalid parameter '+key)
     names.add(key)
     defaults[key]=sample
     if(Object.hasOwn(inputs,key)){
@@ -82,6 +136,53 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
   for(const key of Object.keys(params)) if(!Object.hasOwn(defaults,key)) throw Error('Unknown parameter '+key)
 
   for(const key of Object.keys(inputs)) if(!Object.hasOwn(defaults,key)) throw Error('Unknown dynamic parameter '+key)
+  // Bind workspace records once, before numeric metrics and the three views are compiled.
+  let relation
+  if(paramUses.get('relations')?.has('Graph.relations') && values.relations!=='{}'){
+    const require=(ok,field)=>{if(!ok)throw Error('Invalid relations.'+field)}
+    let data
+    try{data=JSON.parse(values.relations)}catch{require(false,'JSON')}
+    const ids=list=>Array.isArray(list)&&list.every(x=>typeof x==='string'&&/^[\w.:-]{1,80}$/.test(x))&&new Set(list).size===list.length
+    require(data&&ids(data.nodes)&&data.nodes.length>=2&&data.nodes.length<=12,'nodes')
+    const {nodes,choices=[],rows=[],links,decisions,complete=false,allowInferred=false}=data
+    require(ids(choices)&&choices.length<=11,'choices')
+    if(values.showFocus>0||'blockedCount' in values)require(choices.length,'choices')
+    require(Array.isArray(rows)&&rows.length<=80&&rows.every(x=>x===null||ids([x].flat())),'rows')
+    require(typeof complete==='boolean'&&typeof allowInferred==='boolean','flags')
+    require(Array.isArray(links)&&links.length<=32,'links')
+    const pairs=new Set(),verified=[]
+    for(const item of links){
+      require(item&&nodes.includes(item.from)&&nodes.includes(item.to),'endpoints')
+      const key=item.from+'>'+item.to
+      require(!pairs.has(key),'duplicate link')
+      pairs.add(key)
+      require(['verified','inferred','unknown','stale','conflict'].includes(item.status),'status')
+      if('state' in item)require(['blocked','met','running','failed','unknown'].includes(item.state),'state')
+      for(const key of ['source','at','evidence','ref'])if(key in item)
+        require(typeof item[key]==='string'&&item[key].trim()&&item[key].length<=240,key)
+      if(item.status==='verified'){
+        require(item.source&&item.evidence,'verified evidence')
+        verified.push(item)
+      }
+    }
+    relation={nodes,choices,rows:rows.map(row=>row===null?[]:[row].flat()),links,allowInferred}
+    if('blockedCount' in values){
+      require(ids(decisions)&&decisions.length&&decisions.every(id=>nodes.includes(id)||choices.includes(id)),'decisions')
+      require(choices.every(id=>decisions.includes(id))&&links.every(l=>decisions.includes(l.from)&&!decisions.includes(l.to)),'decision direction')
+      relation.decisions=decisions
+      relation.complete=complete&&links.length===verified.length&&links.every(l=>l.state&&l.state!=='unknown')
+      const blocked=new Set(verified.filter(l=>l.state!=='met').map(l=>l.to)).size
+      if(relation.complete){
+        for(const [key,n] of [['waitingCount',decisions.filter(id=>{const out=verified.filter(l=>l.from===id);return !out.length||out.some(l=>l.state!=='met')}).length],['blockedCount',blocked]]){
+          require(values[key]===-1||values[key]===n,key)
+          values[key]=n
+        }
+      }else {
+        require(values.waitingCount===-1||values.waitingCount>=decisions.length,'waitingCount')
+        values.blockedCount=-1
+      }
+    }
+  }
   function node(el,parent,depth) {
     const tag = el.openingElement?.name.name
     const fail = message => { throw Error('Line '+el.loc.start.line+' <'+tag+'> '+message) }
@@ -90,7 +191,7 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
     if (!Object.hasOwn(tags,tag) || (tag==='UI' && parent)) fail('Unsupported component. Allowed: '+Object.keys(tags).join(', '))
     if (Object.hasOwn(special,tag) && !special[tag].includes(parent)) fail('Invalid parent. Allowed parents: '+special[tag].join(', '))
     if (shapes.includes(tag) !== (parent==='Diagram')) fail('Use drawing elements inside Diagram. Allowed children: '+shapes.join(', '))
-    if (parent==='Plot' && !['Curve','Series','Bar','Area'].includes(tag)) fail('Expected Curve, Series, Bar or Area')
+    if (parent==='Plot' && !['Curve','Series','Bar','Area','Scatter','ErrorBand'].includes(tag)) fail('Expected Curve, Series, Bar, Area, Scatter or ErrorBand')
     if (parent==='Legend' && tag!=='Key') fail('Expected Key')
     if (parent==='Layer' && tag!=='Node') fail('Expected Node')
     if (parent==='Network' && !['Layer','Node'].includes(tag)) fail('Expected Layer or Node')
@@ -98,7 +199,7 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
     if (['Sup','Frac'].includes(tag) && !mathTags.includes(parent)) fail('Expected Math parent')
     const p = Object.create(null)
     if (tag==='Use') {
-      if(embedded || !el.openingElement.selfClosing || ++uses>16) fail('Use up to 16 direct basic references')
+      if(!el.openingElement.selfClosing || --context.remaining<0 || context.path.length>=4) fail('Use up to 16 component references and 4 levels')
       const links=Object.create(null)
       const dynamic=t=>Array.isArray(t) && (t[0]==='get' || t.some(dynamic))
       for(const attr of el.openingElement.attributes) {
@@ -109,11 +210,14 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
         else p[key]=evaluate(tree,{})
       }
       const {id,...args}=p
-      if(typeof id!=='string'||/^(con|prn|aux|nul|com\d|lpt\d)$/.test(id)||!/^[a-z][a-z0-9-]{0,47}$/.test(id)) fail('Invalid basic id')
+      if(typeof id!=='string'||!/^(?:(?:basic|personal):)?[a-z][a-z0-9-]{0,47}$/.test(id)||/(?:^|:)(con|prn|aux|nul|com\d|lpt\d)$/.test(id))fail('Invalid component id')
+      if(context.path.includes(id))fail('Circular component reference')
       let template
-      try { template=basicSource(id) } catch { fail('Unknown basic component') }
-      if(typeof template!=='string') fail('Unknown basic component')
-      const page=compile(template,args,true,localize,links)
+      try { template=context.resolve(id) } catch { fail('Unknown component '+id) }
+      if(typeof template!=='string') fail('Unknown component '+id)
+      context.path.push(id)
+      const page=compile(template,args,true,localize,links,trackerPreferences,context)
+      context.path.pop()
       return {tag,page,links}
     }
     const allowed = tags[tag].split(' ')
@@ -125,32 +229,39 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
       const key = attr.name?.name
       if (!allowed.includes(key) || Object.hasOwn(p,key)) fail('Unexpected or duplicate attribute '+key+'. Allowed attributes: '+(tags[tag]||'(none)'))
       const ast = attr.value?.expression ?? attr.value
+      if(key==='relations'&&(ast?.name!=='relations'||!values.relations))fail('Use the static relations Param')
       if (key==='anchor' || (tag==='Arc' && (key==='from' || key==='to'))) {
         if (!ast) fail('Missing '+key)
         const id=evaluate(expression(ast,new Set(),budget),{})
         if (!(Number.isSafeInteger(id) || (typeof id==='string' && id.trim() && id.length<=64))) fail('Invalid anchor')
         p[key]=String(id)
-      } else if (key==='points') {
-        if (ast?.type!=='ArrayExpression' || ast.elements.length<2 || (points+=ast.elements.length)>2500) fail('Expected 2–2500 data pairs')
-        p.points = ast.elements.map(pair=>{
-          if (pair?.type!=='ArrayExpression' || pair.elements.length!==2) fail('Expected [x,y]')
-          return pair.elements.map(n=>{
-            if(!n) fail('Missing value')
-            const value = evaluate(expression(n,new Set(),budget),{})
-            if (!Number.isFinite(value)) fail('Non-finite point')
-            return value
-          })
-        })
-      } else if (['items','checked','panels','nodes','edges','columns','rows','pattern','src','layout','note','detail','rating','title','source','name','bind','bindX','bindY','label','unit','options','xLabel','yLabel','from','to','via','steps','mark'].includes(key)) {
+      } else if (key==='points'||key==='values') {
+        const heat=tag==='Heatmap',size=tag==='ErrorBand'?4:2
+        const raw=ast?.type==='Identifier'?values[ast.name]:ast?.value
+        let rows
+        if(typeof raw==='string'){
+          try{rows=JSON.parse(raw)}catch{fail('Use JSON numeric rows')}
+        }else if(ast?.type==='ArrayExpression'){
+          rows=ast.elements.map(row=>row?.type==='ArrayExpression'?row.elements.map(n=>n?evaluate(expression(n,new Set(),budget),{}):null):null)
+        }
+        if(!Array.isArray(rows)||rows.length<(heat||tag==='Scatter'?1:2))fail('Expected data rows')
+        for(const row of rows){
+          if(!Array.isArray(row)||(!heat&&row.length!==size)||!row.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e100))
+            fail(size===4?'Expected [x,center,lower,upper]':'Expected finite numeric rows')
+          if(size===4&&!(row[2]<=row[1]&&row[1]<=row[3]))fail('Expected lower ≤ center ≤ upper')
+          if((points+=heat?row.length:1)>2500)fail('Too many data points')
+        }
+        p[key]=rows
+      } else if (['relations','scope','updated','bots','mode','labels','footnote','items','checked','panels','nodes','edges','columns','rows','pattern','src','layout','note','detail','rating','title','source','name','bind','bindX','bindY','label','unit','options','xLabel','yLabel','from','to','via','steps','mark'].includes(key)) {
         const text=ast?.type==='Literal'?ast.value:ast?.type==='Identifier' && values[ast.name]
         if (typeof text!=='string' || !text.trim()) fail('Expected text for '+key)
         p[key] = text
-      } else if (['delta','stack','filter','inline','slim','fraction','ticks','play','logY','percent'].includes(key)) {
+      } else if (['matrixOnly','linked','search','delta','stack','filter','inline','slim','fraction','ticks','play','logY','percent'].includes(key)) {
         if (ast) fail('Use bare '+key)
         p[key] = true
       } else {
         if (!ast) fail('Missing '+key)
-        if (tag==='Key' || ['layers','min','max','step','initial','xMin','xMax','yMin','yMax','cells'].includes(key) ||
+        if (tag==='Key' || ['details','pageSize','total','layers','min','max','step','initial','xMin','xMax','yMin','yMax','cells'].includes(key) ||
             (tag==='Diagram' && ['width','height'].includes(key))) {
           const num = evaluate(expression(ast,new Set(),budget),{})
           if (!Number.isFinite(num) || Math.abs(num)>1e100) fail('Invalid constant '+key+'. Use a literal or static Param, not State.')
@@ -164,14 +275,143 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
     }
     for (const key of required[tag]?.split(' ') ?? []) if (!Object.hasOwn(p,key)) fail('Missing '+key)
     if(tag==='Area' && (p.points!==undefined)===(p.y!==undefined))fail('Provide either points or y for Area')
-    if(['Graph','Sequence','Table','Comparison','Tabs','Checklist'].includes(tag)){
+    if(p.matrixOnly&&!relation)fail('Dependency matrix requires structured relations')
+    if(tag==='TaskTracker'){
+      const parseRecords=(text,rowSep)=>{
+        const rows=[]; let row=[],cur='',esc=false
+        for(const ch of text){
+          if(esc){
+            cur+=(ch==='\\'||ch==='|'||(rowSep&&ch===rowSep))?ch:'\\'+ch
+            esc=false
+          }else if(ch==='\\'){
+            esc=true
+          }else if(ch==='|'){
+            row.push(cur);cur=''
+          }else if(rowSep&&ch===rowSep){
+            row.push(cur);rows.push(row);row=[];cur=''
+          }else{
+            cur+=ch
+          }
+        }
+        if(esc)cur+='\\'
+        row.push(cur);rows.push(row)
+        return rows
+      }
+      const statuses=['needs_you','in_progress','waiting','planned','done','canceled']
+      p.key='$'+count
+      p.mode??=p.bots!==undefined?'team':'single'
+      if(!['single','team'].includes(p.mode))fail('Expected mode single or team')
+      const trackerKey=p.mode==='team'?'teamTaskTracker':'singleTaskTracker'
+      const preference=trackerPreferences?.[trackerKey]
+      if(preference===false || preference===null){
+        const label=p.mode==='team'?'Team task tracker':'Single task tracker'
+        try{fail(label+(preference===false?' is disabled. ':' preferences need repair. ')+
+          'Open Intelligent UI settings or use a plain list.')}
+        catch(error){error.code='TRACKER_PREFERENCE';throw error}
+      }
+      p.pageSize??=7
+      if(!Number.isInteger(p.pageSize)||p.pageSize<1||p.pageSize>50)fail('Expected pageSize integer 1–50')
+      if(p.items.length>36864)fail('Task items exceed 36864 characters. Narrow the scope or split snapshots.')
+      if(p.bots!==undefined && p.bots.length>4096)fail('Bot list exceeds 4096 characters.')
+      if(p.labels!==undefined){
+        p.labels=parseRecords(p.labels,'')[0].map(v=>v.trim())
+        if(p.labels.length!==6||p.labels.some(v=>!v))fail('Expected 6 non-empty status labels separated by |')
+      }
+      const seen=new Set()
+      if(p.items.trim()==='none'){
+        p.tasks=[]
+      }else{
+        const rows=parseRecords(p.items,';')
+        if(rows.length>200)fail('Expected up to 200 tasks (got '+rows.length+'). Narrow the scope or split snapshots.')
+        p.tasks=rows.map(rawCells=>{
+          const cells=rawCells.map(v=>v.trim())
+          if(cells.length===1&&!cells[0])fail('Empty task row')
+          if(cells.length<3||cells.length>9)fail('Expected 3–9 fields per task')
+          const [rawId,status,title,outcome='',owner='',ref='',next='',evidence='',workersRaw='']=cells
+          const id=rawId.replace(/^#/,'').trim()
+          if(!id||id.length>16||/[\x00-\x1f\x7f]/.test(id))fail('Invalid task id: '+rawId)
+          if(seen.has(id.toLowerCase()))fail('Duplicate task #'+id)
+          seen.add(id.toLowerCase())
+          if(!statuses.includes(status))fail('Invalid status '+status+'. Allowed: '+statuses.join(', '))
+          if(!title)fail('Missing task title for #'+id)
+          let workers=0
+          if(workersRaw!==''){
+            if(!/^\d+$/.test(workersRaw)||Number(workersRaw)>99)fail('Expected workers 0–99 for #'+id)
+            workers=Number(workersRaw)
+          }
+          return {id,s:status,t:title,o:outcome,b:owner,r:ref,n:next,e:evidence,w:workers}
+        })
+      }
+      if(p.total!==undefined){
+        if(!Number.isInteger(p.total)||p.total<p.tasks.length||p.total>100000)fail('Expected total integer >= listed tasks ('+p.tasks.length+') and <= 100000')
+      }
+      p.roster=[]
+      const botCanonical=new Map()
+      if(p.bots!==undefined && p.bots.trim()!=='none'){
+        const list=parseRecords(p.bots,';')
+        if(list.length>64)fail('Expected up to 64 bots (got '+list.length+').')
+        for(const rawParts of list){
+          const parts=rawParts.map(v=>v.trim())
+          if(parts.length===1&&!parts[0])fail('Empty bot entry')
+          if(parts.length>2||!parts[0])fail('Invalid bot entry')
+          const [name,flag='']=parts
+          if(flag && !['active','paused'].includes(flag))fail('Invalid bot state: '+flag)
+          const lower=name.toLowerCase()
+          if(botCanonical.has(lower))fail('Duplicate bot: '+name)
+          botCanonical.set(lower,name)
+          p.roster.push({name,paused:flag==='paused'})
+        }
+      }
+      for(const task of p.tasks){
+        if(!task.b)continue
+        const lower=task.b.toLowerCase()
+        if(botCanonical.has(lower)){
+          task.b=botCanonical.get(lower)
+        }else{
+          botCanonical.set(lower,task.b)
+          if(p.mode==='team'){
+            if(p.roster.length>=64)fail('Expected up to 64 bots including task owners.')
+            p.roster.push({name:task.b,paused:false})
+          }
+        }
+      }
+      delete p.items
+      delete p.bots
+      initial[p.key+'s']='all'
+      initial[p.key+'b']=-1
+      initial[p.key+'q']=''
+      initial[p.key+'p']=0
+      initial[p.key+'v']='items'
+      initial[p.key+'o']=''
+      points+=p.tasks.length*4+p.roster.length
+      if(points>2500)fail('Too many tasks or cells')
+    }
+    if(['Heatmap','Timeline','Graph','Sequence','Table','Comparison','Tabs','Checklist'].includes(tag)){
       const split=(text,sep,min,max)=>{
         const items=text.split(sep).map(v=>v.trim())
         if(items.length<min || items.length>max || items.some(v=>!v))fail('Expected '+min+'–'+max+' nonempty items separated by '+sep)
         return items
       }
-      if(['Checklist','Tabs','Comparison'].includes(tag)) p.key='$'+count
-      if(tag==='Checklist'){
+      if(['Heatmap','Timeline','Checklist','Tabs','Comparison'].includes(tag)) p.key='$'+count
+      if(tag==='Heatmap'){
+        p.rows=split(p.rows,'|',1,80)
+        p.columns=split(p.columns,'|',1,48)
+        if(p.rows.length!==p.values.length||p.values.some(row=>row.length!==p.columns.length))fail('Match labels to matrix dimensions')
+        const values=p.values.flat()
+        p.min??=Math.min(...values)
+        p.max??=Math.max(...values)
+        if(values.some(v=>v<p.min||v>p.max))fail('Heatmap bounds must cover all values')
+        initial[p.key]=0
+      }else if(tag==='Timeline'){
+        p.items=split(p.items,';',1,80).map(text=>{
+          const [name,a,b]=split(text,'|',3,3)
+          if(![a,b].every(x=>/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(x)&&Math.abs(+x)<=1e100)||+a>+b)
+            fail('Use label|start|end with finite ordered times')
+          return [name,+a,+b]
+        })
+        points+=p.items.length
+        initial[p.key]=0
+      }else if(tag==='Checklist'){
         p.items=split(p.items,'|',1,80)
         const bits=p.checked && p.checked!=='none'?p.checked:'0'.repeat(p.items.length)
         if(bits.length!==p.items.length || /[^01]/.test(bits))fail('Use one 0 or 1 per item')
@@ -196,6 +436,28 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
           if(!match || [match[1],match[2]].some(n=>+n<1||+n>p.nodes.length))fail('Use 1-based edges such as 1>2:request;2>1:reply')
           return [+match[1]-1,+match[2]-1,match[3]?.trim()??'']
         })
+        if(tag==='Graph'&&p.layout!==undefined){
+          if(p.layout!=='pipeline'||p.matrixOnly||p.relations!==undefined)fail('Pipeline requires a plain directed graph')
+          const size=p.nodes.length
+          if(p.panels)p.panels=split(p.panels,';',size,size)
+          if(p.labels)p.labels=split(p.labels,'|',1,12)
+          if(p.options||p.rows){
+            if(!p.options||!p.rows)fail('Provide both route options and rows')
+            p.options=split(p.options,'|',1,8)
+            p.rows=split(p.rows,';',p.options.length,p.options.length).map(row=>{
+              const path=split(row,',',2,size).map(x=>Number(x)-1)
+              if(new Set(path).size!==path.length||path.some((v,i)=>!Number.isInteger(v)||i&&!p.edges.some(([a,b])=>a===path[i-1]&&b===v)))fail('Route must follow existing directed edges')
+              return path
+            })
+          }
+          const rank=p.nodes.map(()=>0)
+          for(let i=0;i<size;i++)for(const [a,b] of p.edges)rank[b]=Math.max(rank[b],rank[a]+1)
+          if(p.edges.some(([a,b])=>rank[b]!==rank[a]+1))fail('Use standard Graph for cycles or edges skipping lanes')
+          if(p.labels&&p.labels.length!==Math.max(...rank)+1)fail('Provide one label per lane')
+          p.key='$'+count
+          initial[p.key]=p.rows?.[0][0]??0
+          initial[p.key+'route']=0
+        }else if(tag==='Graph'&&(p.panels||p.labels||p.options||p.rows))fail('Set layout="pipeline" for lane options')
         points+=p.nodes.length+p.edges.length
       }
       if(points>2500)fail('Too many cells or edges')
@@ -262,7 +524,6 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
       }
       p.step ??= 1
       const steps = (p.max-p.min)/p.step
-      if(p.ticks && steps>7) fail('At most eight tick labels')
       const start = (initial[p.bind]-p.min)/p.step
       if (!(steps>=1 && steps<=1e6 && start>=0 && start<=steps+1e-7) ||
         [steps,start].some(v=>Math.abs(v-Math.round(v))>1e-7)) fail('Invalid range, step or initial value')
@@ -301,6 +562,13 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
         else if (child.type==='JSXExpressionContainer') children.push(expr(child.expression))
         else fail('Invalid child')
       }
+    }
+    if(tag==='Guide'){
+      if(children.length<2||children.length>6||children.some(c=>c.tag!=='Fold'||c.children.length!==1||c.children[0].tag!=='Text'))fail('Use 2–6 Fold sections with one Text each')
+      children.length=Math.min(children.length,Math.max(2,Math.floor(p.initial??children.length)))
+      p.key='$guide'+count
+      initial[p.key]=0
+      for(const key of ['labels','options'])if(p[key])p[key]=p[key].split('|').map(v=>v.trim())
     }
     if(tag==='Tabs'){
       if(p.panels){
@@ -346,19 +614,82 @@ export function compile(source,params={},embedded=false,localize,inputs={}) {
       }
       for (const series of children) {
         const data=series.p.points
-        if (data?.some(([x,y],i)=>(i && x<=data[i-1][0]) || (p.logY && y<=0)))
+        if (data?.some(([x,y,low],i)=>(series.tag!=='Scatter' && i && x<=data[i-1][0]) || (p.logY && (low??y)<=0)))
           fail('Series requires strictly increasing x and positive y on log axes')
       }
     }
     return {tag,p,children}
   }
   const ui = node(root,null,0)
+  const views=[]
+  function collect(item){
+    if(['Graph','Choice','Table'].includes(item.tag))views.push(item)
+    for(const child of item.children??[])if(child?.tag)collect(child)
+  }
+  collect(ui)
+  for(const {p} of views.filter(v=>v.tag==='Graph'&&v.p.relations!==undefined)){
+    delete p.relations
+    const key=p.active?.[0]==='get'?p.active[1]:'$relation'
+    const choice=views.find(v=>v.tag==='Choice'&&v.p.bind===key)?.p
+    if(key!=='$relation'&&!choice)throw Error('Expected a linked Choice')
+    const table=views.find(v=>v.tag==='Table'&&(v.p.linked||v.p.active?.[1]===key))?.p
+    const unique=(items,i)=>items.indexOf(items[i])===items.lastIndexOf(items[i])?items[i]:null
+    const options=choice?.options.slice(1)??[]
+    const choices=relation?(relation.choices.length?relation.choices:options.map(()=>null)):options.map((_,i)=>unique(options,i))
+    if(choices.length!==options.length)throw Error('Invalid relations.choices length')
+    if(relation){
+      if(relation.nodes.length!==p.nodes.length)throw Error('Invalid relations.nodes length')
+      const {links,nodes}=relation
+      const remaining=new Set(links)
+      p.hiddenLinks=[]
+      p.edges=p.edges.flatMap(([a,b,label])=>{
+        const link=links.find(l=>l.from===nodes[a]&&l.to===nodes[b])
+        if(!remaining.delete(link))throw Error('Invalid relations.links endpoints')
+        if(link.status==='verified'||link.status==='inferred'&&relation.allowInferred)return [[a,b,label,link]]
+        p.hiddenLinks.push(link.status)
+        return []
+      })
+      if(remaining.size)throw Error('Invalid relations.links length')
+      if(relation.decisions){
+        p.decisions=relation.decisions
+        p.complete=relation.complete
+      }
+    }
+    const ids=relation?.nodes??p.nodes.map((_,i)=>unique(p.nodes,i))
+    const order=[null,...choices,...ids.filter(id=>id&&!choices.includes(id))]
+    if(!choice){
+      controls[key]={min:0,step:1}
+      initial[key]=0
+    }
+    controls[key].max=order.length-1
+    if(relation){
+      if(relation.rows.flat().some(id=>!order.includes(id)))throw Error('Invalid relations.rows ID')
+      controls[key].ids=order
+    }
+    p.bind=key
+    p.indices=ids.map(id=>id?order.indexOf(id):0)
+    p.ids=ids
+    if(relation){
+      p.edgeKey='$edge:'+key
+      initial[p.edgeKey]=''
+    }
+    if(table){
+      const labels=table.rows.map(row=>row[0].split(' · ')[0].trim())
+      const rows=relation?.rows.length?relation.rows:labels.map((_,i)=>relation?[]:[unique(labels,i)])
+      if(rows.length!==table.rows.length)throw Error('Invalid relations.rows length')
+      table.indices=rows.map(row=>row.map(id=>order.indexOf(id)).filter(i=>i>0))
+      table.active=['get',key]
+    }
+  }
   for (const key of bindings) if (!controls[key]) throw Error('Provide a Slider, Choice or Toggle for '+key)
   return {ui,initial,derived,controls,defaults}
 }
 
-export function render(source,params) {
-  const {defaults,...page}=compile(source,params)
+export function render(source,params,trackerPreferences) {
+  return renderCompiled(compile(source,params,false,undefined,undefined,trackerPreferences))
+}
+
+export function renderCompiled({defaults,...page}) {
   const en=/[A-Za-z]/.test(page.ui.p.title) && !/[\u3400-\u9fff]/.test(page.ui.p.title)
   const data = JSON.stringify(page).replaceAll('<','\\u003c')
   const css = readFileSync(new URL('./theme.css',import.meta.url),'utf8')

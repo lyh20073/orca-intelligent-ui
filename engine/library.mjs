@@ -1,101 +1,196 @@
-import {createHash} from 'node:crypto'
-import {linkSync,unlinkSync,lstatSync,mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs'
-import {homedir} from 'node:os'
-import {join} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {linkSync,unlinkSync,lstatSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {compile,render} from './compiler.mjs'
+import {dir,basic,normalize,original,checkDir,pathFor,entries,read,aliases,load,componentSource} from './component-files.mjs'
+export {aliases,load}
 
-// Keep local components outside both chat scratch and the versioned installation.
-const base=join(homedir(),'.agents','intelligent-ui')
-const dir=join(base,'components')
-const basic=fileURLToPath(new URL('../basic/',import.meta.url))
-const normalize=s=>s.trim().replaceAll('\r\n','\n')
-export const aliases={'window-overlap':'interval-relation','area-ratio':'ratio-product'}
-const originals={'area-ratio':'7ef547cd8df1968623a4fd6f7153d3d6a13832101672664ee540d87d58fb23db','window-overlap':'20560679866125851b267d77e454e49b325cfcd095ea2041c5f48e19e858f87f'}
-const keywords={
+export const keywords={
+  pipeline:'架构 泳道 管线 路由 数据流 pipeline architecture stages routes',
+  outline:'结构 导览 目录 章节 回答 overview agenda sections',
+  'detail-list':'折叠 明细 依据 证据 展开 details evidence disclosure',
+  stepper:'步骤 分步 演示 推导 step by step walkthrough',
+  'annotated-diagram':'标注 示意图 编号 注释 callout annotations',
+  'dependency-matrix':'前置 受阻 依赖矩阵 条件 prerequisite blockers matrix',
+  heatmap:'热力图 矩阵 扫描 matrix heat map grid',
+  scatter:'散点 分布 观测 scatter points observations',
+  'error-band':'置信区间 误差带 不确定性 errorband confidence interval uncertainty',
+  timeline:'时间轴 并行 事件 区间 milestone schedule timeline',
+  'task-tracker':'任务 追踪 进度 机器人 代理 状态 待办 task tracker agent bot status update',
+  'team-tracker':'团队 多机器人 协作 任务 汇总 成员 team tracker fleet bots status summary',
   checklist:'清单 勾选 待办 核对 进度 tasks',tabs:'分类 标签页 切换 browse categories',comparison:'对照 对比 比较 差异 变化 差值 compare diff',
   progress:'进度 评分 量表 条形图 分段 连续 占比',entry:'列表 详情 说明 卡片',hub:'节点 关系图 中心 辐射',layers:'拓扑 层级 分支 汇集 树形',
   stars:'推荐 评分 星级',steps:'阶段 时间线 顺序 流程',matrix:'矩阵 叠层 张量 网格',plane:'坐标 拖动 二维 选取',interval:'位置 偏移 单段',
-  'interval-relation':'滑窗 重叠 步长 间隙 覆盖 window overlap','ratio-product':'面积 占比 矩形 area'}
-function original(id,source) {
-  return Object.hasOwn(aliases,id) &&
-    createHash('sha256').update(normalize(source)).digest('hex')===originals[id]
+  'interval-relation':'滑窗 重叠 步长 间隙 覆盖 window overlap','ratio-product':'面积 占比 矩形 area',
+  'workspace-checkup':'工作区 总览 检查 体检 理解 优化 show me my workspace checkup overview',
+  'workspace-workflow-hierarchy':'协作 层级 汇报 委派 审批 交接 workflow hierarchy owner intent delegation approval',
+  'workspace-context-audit':'指令 上下文 审计 规则 冲突 重复 加载 生效 context audit markdown rules precedence collision',
+  'workspace-dependency-map':'依赖 影响 移除 共享 下游 dependency map impact shared breaks',
+  'workspace-permission-map':'权限 边界 读取 写入 发布 消费 外发 permission map read write publish spend external',
+  'workspace-completion-evidence':'完成 证据 验收 测试 部署 确认 completion evidence done verified user proof',
+  'workspace-run-diff':'上次 成功 对照 差异 变化 排查 run diff last good changed comparison',
+  'workspace-resource-monitor':'资源 监控 磁盘 内存 缓存 进程 resource monitor disk memory cpu cache',
+  'workspace-automation-timeline':'自动化 排程 时间轴 夜间 重叠 时区 automation timeline schedule overnight overlap timezone',
+  'workspace-work-history':'工作 历史 工时 活动 覆盖 返工 work history time week activity coverage rework',
+  'workspace-handoff-delays':'交接 等待 队列 瓶颈 卡顿 耗时 handoff delays stall queue pickup confirmation',
+  'workspace-cost-usage':'模型 额度 成本 费用 估算 限额 cost model usage allowance pool charges estimates',
+  'workspace-decision-backlog':'决策 积压 等待 阻塞 解锁 审批 decision backlog waiting unblock downstream',
+  'workspace-cleanup':'清理 候选 分支 重复 闲置 保留 workspace cleanup abandoned branches duplicate idle preserve'}
+export function reuse(id,params,trackerPreferences) {
+  return render(load(id),params,trackerPreferences)
 }
-function checkDir() {
-  for (const path of [base,dir]) {
-    const info=lstatSync(path,{throwIfNoEntry:false})
-    if (!info) return false
-    assert(info.isDirectory(),'Expected a real component directory')
+// Expand only descriptive terms. A parameter like "capacity" alone does not imply packing.
+const relatedTerms=[
+  [/顺延|装填|装箱|分页|溢出|跨排|\b(?:spillover|packing|pagination|overflow)\b/,'顺延 装填 容量 排布 分页 装箱 跨排 溢出 spillover packing pagination overflow'],
+  [/映射|重排|置换|去向|\b(?:mapping|permutation|reorder)\b/,'映射 重排 置换 来源 去向 排列 mapping permutation reorder placement'],
+  [/传播|扩散|波前|\b(?:propagation|diffusion|wavefront)\b/,'传播 扩散 波前 波及范围 propagation diffusion wavefront'],
+  [/滑窗|滑动窗口|重叠|\b(?:sliding window|overlap)\b/,'滑窗 滑动窗口 重叠 边界 覆盖 sliding window overlap boundary coverage'],
+  [/连通|拓扑|换乘|接点|\b(?:connectivity|topology|junction)\b/,'连通性 拓扑 换乘 接点 路径 connectivity topology junction transfer'],
+  [/反馈|回路|闭环|\b(?:feedback|closed loop)\b/,'反馈 回路 闭环 feedback closed loop'],
+  [/瓶颈|积压|排队|队列|\b(?:bottleneck|backlog|queue|queuing)\b/,'瓶颈 排队 队列 积压 吞吐 bottleneck queue backlog throughput']
+]
+// Keep search hints out of executable inputs, exports and older clients' JSX parsers.
+const hintKeys=['purpose','concepts','contexts','limits']
+const hintFile=(file,source)=>file+'.'+createHash('sha256').update(normalize(source)).digest('hex')+'.json'
+function checkHints(info){
+  assert(info && typeof info==='object' && !Array.isArray(info),'Invalid discovery hints')
+  for(const [key,value] of Object.entries(info)){
+    assert(hintKeys.includes(key) && typeof value==='string' && value.length<=72 &&
+      value.split('|').every(part=>/^[\p{L}\p{N}][\p{L}\p{N} -]*$/u.test(part.trim())) &&
+      !/(?:\d{6}|\d{4}-\d{1,2}-\d{1,2}|[a-z0-9-]{32}|password|secret|token|api[ -]?key|密钥|密码|口令|身份证|客户|手机号|(?:project|meeting|customer|client|会议)\s)/i.test(value),
+      'Use short generic discovery terms separated by |')
   }
-  return true
+  return info
 }
-function pathFor(id,root=dir) {
-  assert(typeof id==='string' && /^[a-z][a-z0-9-]{0,47}$/.test(id) &&
-    !/^(con|prn|aux|nul|com\d|lpt\d)$/.test(id),'Use a short lowercase component id')
-  return join(root,id+'.jsx')
+function readHints(file,source){
+  try{
+    const path=hintFile(file,source)
+    const stat=lstatSync(path,{throwIfNoEntry:false})
+    if(stat?.isFile() && stat.size<=2048)return checkHints(JSON.parse(readFileSync(path,'utf8')))
+  }catch{ /* Bad optional hints must not hide a valid template. */ }
+  return {}
 }
-function entries(root=dir) {
-  if(root===dir && !checkDir()) return []
-  return readdirSync(root).filter(f=>f.endsWith('.jsx')).sort().map(f=>f.slice(0,-4))
-}
-function read(id,root) {
-  const file=pathFor(id,root)
-  const info=lstatSync(file,{throwIfNoEntry:false})
-  assert(info && info.isFile() && info.size<=128*1024,'Missing or invalid component: '+id)
-  return readFileSync(file,'utf8')
-}
-export function load(id) {
-  if(typeof id==='string' && id.startsWith('basic:')) return read(id.slice(6),basic)
-  // Old calls keep their local meaning when a new bundled name collides.
-  const local=checkDir() && lstatSync(pathFor(id),{throwIfNoEntry:false})
-  if(local) {
-    const source=read(id,dir)
-    if(!original(id,source)) return source
+function discover(id,ui,source){
+  const {title}=ui.p
+  const hints=readHints(pathFor(id),source)
+  const {purpose,concepts,contexts}=hints
+  const description=[id,title,purpose,concepts,contexts].join(' ').toLowerCase().replaceAll('-',' ')
+  const related=relatedTerms.filter(([pattern])=>pattern.test(description)).map(([,terms])=>terms)
+  const controls=new Set()
+  function visit(node){
+    if(['Choice','Slider','Toggle','Button','Tabs','Checklist'].includes(node.tag))controls.add(node.tag)
+    if(node.page)visit(node.page.ui)
+    for(const child of node.children??[])if(child?.tag)visit(child)
   }
-  return read(Object.hasOwn(aliases,id)?aliases[id]:id,basic)
+  visit(ui)
+  return {purpose:title,...hints,controls:[...controls],related}
 }
-export function reuse(id,params) {
-  return render(load(id),params)
+const categories=['general','tracking','workspace']
+function readCatalog(){
+  try{
+    const rows=JSON.parse(readFileSync(new URL('./catalog.json',import.meta.url),'utf8'))
+    assert(Array.isArray(rows) && rows.length && rows.every(row=>
+      typeof row?.id==='string' && row.id && typeof row.title==='string' && row.title &&
+      categories.includes(row.category) && Array.isArray(row.requires) &&
+      row.params && typeof row.params==='object' && !Array.isArray(row.params)))
+    return rows
+  }catch{
+    throw Error('Built-in catalog missing or invalid. Reinstall Intelligent UI. 内置组件目录缺失或损坏，请重新安装 Intelligent UI。')
+  }
 }
-export function list(query='',limit=32,tier) {
+let index
+export function list(query='',limit=64,tier,trackerPreferences,category) {
   assert(!tier || tier==='basic' || tier==='advanced','Unknown tier')
-  const matches=[]
-  const personal=new Set(entries())
-  for(const root of [basic,dir]) for(const id of root===basic?entries(basic):personal) {
-    try {
-      const source=read(id,root)
-      if(root===dir && original(id,source)) continue
-      let use=id
-      if(root===basic && personal.has(id)) {
-        use='basic:'+id
-        try {
-          if(normalize(source)===normalize(read(id,dir))) {
-            personal.delete(id)
-            use=id
-          }
-        } catch { /* Invalid local files must not hide the bundled version. */ }
-      }
-      const group=root===basic?'basic':'advanced'
-      if(tier && group!==tier) continue
-      const {ui,defaults}=compile(source)
-      const title=ui.p.title
-      if ([id,title,...Object.keys(defaults),...(root===basic?[keywords[id]??'']:[])].some(s=>s.toLowerCase().includes(query.toLowerCase())))
-        matches.push({tier:group,title,example:{use,params:defaults}})
-    } catch { console.error('Skipped invalid component',JSON.stringify(id)) }
+  assert(!category || categories.includes(category),'Unknown category')
+  index??=readCatalog()
+  const matches=[],personal=new Set(entries())
+  const key=query.trim().toLowerCase()
+  const terms=[...new Set(key.split(/\s+/))]
+  const bundled=key.startsWith('basic:')
+  function add(tier,title,use,params,group,words='',discovery){
+    const fields=[use,title,...Object.keys(params),words]
+    if(discovery)fields.push(discovery.purpose,discovery.concepts,discovery.contexts,...discovery.controls,...discovery.related)
+    const indexText=fields.filter(Boolean).join(' ').toLowerCase()
+    if(terms.every(term=>indexText.includes(term)))
+      matches.push({tier,title,...(group===undefined?{}:{category:group}),...(discovery&&{discovery}),example:{use,params:structuredClone(params)}})
   }
-  if (matches.length>limit) console.error('Showing '+limit+' of '+matches.length+'. Narrow the search with --list keyword.')
+  for(const row of index){
+    const {id,title,params,requires}=row
+    let use=bundled?'basic:'+id:id
+    if(personal.has(id)&&!bundled){
+      use='basic:'+id
+      try{
+        if(normalize(read(id,basic))===normalize(read(id,dir))){
+          personal.delete(id)
+          use=id
+        }
+      }catch{ /* Invalid local files must not hide the bundled version. */ }
+    }
+    if(tier==='advanced'||category&&category!==row.category||requires.some(k=>[false,null].includes(trackerPreferences?.[k])))continue
+    add('basic',title,use,params,row.category,row.keywords)
+  }
+  if(tier!=='basic'&&!category&&!bundled)for(const id of personal){
+    try{
+      const source=read(id,dir)
+      if(original(id,source))continue
+      const {ui,defaults}=compile(source,{},false,undefined,undefined,trackerPreferences)
+      add('advanced',ui.p.title,id,defaults,undefined,'',discover(id,ui,source))
+    }catch(error){
+      if(error.code!=='TRACKER_PREFERENCE')console.error('Skipped invalid component',JSON.stringify(id))
+    }
+  }
+  if(!tier&&!category&&!bundled)matches.sort((a,b)=>a.example.use.localeCompare(b.example.use,'en'))
+  if(matches.length>limit)console.error('Showing '+limit+' of '+matches.length+'. Narrow the search with --list keyword.')
   return matches.slice(0,limit)
 }
-export function save(id,source) {
+
+export function search({query='',tier,category,full=!!query.trim()}={},preferences){
+  const items=list(query.trim(),Infinity,tier,preferences,category)
+  const exact=items.find(x=>x.example.use===query.trim())
+  return (exact?[exact]:items).map(({tier,title,example,discovery})=>full?
+    {tier,title,example,...(discovery&&{discovery})}:{tier,title,use:example.use})
+}
+export function listArgs(args,preferences){
+  const positional=[]
+  let category,full
+  for(let i=0;i<args.length;i++){
+    if(args[i]==='--full')full=true
+    else if(args[i]==='--category'){category=args[++i];assert(category,'Expected category')}
+    else positional.push(args[i])
+  }
+  assert(positional.length<=2,'Expected --list [keyword] [basic|advanced] [--category general|tracking|workspace] [--full]')
+  return search({query:positional[0],tier:positional[1],category,full},preferences)
+}
+export function save(id,source,trackerPreferences,automatic=false) {
   const file=pathFor(id)
   source=normalize(source)
-  const {ui,defaults}=compile(source)
+  const hints={}
+  const {ui,defaults}=compile(source,{},false,root=>{
+    const attrs=root.openingElement.attributes
+    for(let i=attrs.length-1;i>=0;i--){
+      const attr=attrs[i],key=attr.name?.name
+      if(!hintKeys.includes(key))continue
+      assert(!Object.hasOwn(hints,key),'Duplicate discovery field')
+      hints[key]=attr.value?.value
+      source=source.slice(0,attr.start).trimEnd()+source.slice(attr.end)
+      attrs.splice(i,1)
+    }
+    checkHints(hints)
+  },undefined,trackerPreferences)
   assert(Object.keys(defaults).length,'Define reusable Param values first')
+  if(automatic){
+    // Heuristics cannot establish provenance. Reject contextual defaults rather than storing a reply.
+    const generic=/^(?:[A-Z]|Item|Example|Sample|Title|Label|Value|Group|Step|Option|Start|End|示例|项目|标题|标签|数值|步骤|选项|起点|终点)(?: ?[A-Z0-9])?$/i
+    const safe=v=>typeof v==='boolean'||(typeof v==='number'&&Math.abs(v)<=1000)||
+      (typeof v==='string'&&v.split('|').every(x=>generic.test(x.trim())))
+    assert(Object.values(defaults).every(safe)&&
+      !/(?:[a-f0-9]{8}-[a-f0-9]{4}-|\d{6,}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|[A-Za-z0-9_-]{32,}|(?:^|[\s"'=])(?:~?\/(?!>)|\\\\)|(?:project|meeting|customer|client|会议|客户|密钥|口令|密码|身份证|手机号)\s*[:=：\s]|[\u4e00-\u9fff]{16,}|["'][^"'\n]{80,}["'])/i.test(source),
+      'Automatic save skipped. Use generic defaults (A, B, Sample, 示例, small numbers) and pass actual data at render time. Continue in memory.')
+  }
   // The caller must supply a generic template. Never capture a reply or its arguments.
   assert(!ui.p.source && !/<(?:Series|Image|Bar|Table)\b|\bpoints\s*=|[a-z]:[\\/]|\/\/|\/\*|@|(?:api[_-]?key|password|token)\s*[:=]/i.test(source),
     'Remove data series, references, paths, comments and private values before saving')
-  assert(Buffer.byteLength(render(source))<512000,'Template preview too large')
+  assert(Buffer.byteLength(render(source,undefined,trackerPreferences))<512000,'Template preview too large')
   for (const other of entries(basic)) {
     if (normalize(read(other,basic))===source)
       return {status:'kept',use:checkDir() && lstatSync(pathFor(other),{throwIfNoEntry:false})?'basic:'+other:other,params:defaults,tier:'basic'}
@@ -110,14 +205,76 @@ export function save(id,source) {
   mkdirSync(dir,{recursive:true,mode:0o700})
   checkDir()
   writeFileSync(file,source,{flag:'wx',mode:0o600})
+  if(Object.keys(hints).length){
+    try{writeFileSync(hintFile(file,source),JSON.stringify(hints),{flag:'wx',mode:0o600})}
+    catch{console.error('Component saved. Optional discovery hints could not be written.')}
+  }
   return {status:'saved',use:id,params:defaults,tier:'advanced'}
 }
 
+// Resolve real Use inputs, not a static scan of JSX; bare IDs can be bundled.
+export function compilePersonal(source,trackerPreferences,params={}){
+  function inspect(src,args={}){
+    const refs=new Set()
+    const page=compile(src,args,false,undefined,{},trackerPreferences,{
+      remaining:16,path:[],resolve:ref=>componentSource(ref,id=>{
+        // Prefer children before their callers even for repeated references.
+        refs.delete(id)
+        refs.add(id)
+      })
+    })
+    return {page,refs:[...refs].reverse()}
+  }
+  const {page,refs}=inspect(source,params)
+  const ordered=new Set(),visiting=new Set()
+  function visit(id){
+    if(ordered.has(id))return
+    if(visiting.has(id))throw Error('Circular import dependencies: '+[...visiting,id].join(' -> '))
+    // Independent default compilations have their own normal compiler limits.
+    // Bound their combined closure as well.
+    if(visiting.size+ordered.size>=64)throw Error('More than 64 personal import dependencies')
+    visiting.add(id)
+    let required
+    try{required=inspect(read(id,dir)).refs}
+    catch(e){throw Error('Cannot verify '+id+': '+e.message)}
+    for(const dependency of required)visit(dependency)
+    visiting.delete(id)
+    ordered.add(id)
+  }
+  try{
+    // add() validates every pasted file on its own defaults. The current preview
+    // may use different IDs; keep both, and repeat for newly found defaults.
+    for(const id of refs)visit(id)
+    if(Object.keys(params).length)for(const id of inspect(source).refs)visit(id)
+    return {page,dependencies:[...ordered]}
+  }catch(error){
+    // The requested preview still works. Never advertise an incomplete list.
+    return {page,dependencies:[],dependencyWarning:error.message}
+  }
+}
 export function archive(id,expected) {
   const file=pathFor(id)
   assert(checkDir() && read(id,dir)===expected,'Template changed. Refresh first.')
   assert(!original(id,expected) && (!entries(basic).includes(id) || normalize(read(id,basic))!==normalize(expected)),'Built-in component')
+  const dependents=[],uncertain=[]
+  for(const other of entries()){
+    if(other===id)continue
+    try{
+      const {dependencies,dependencyWarning}=compilePersonal(read(other,dir))
+      if(dependencyWarning)uncertain.push(other)
+      else if(dependencies.includes(id))dependents.push(other)
+    }catch{uncertain.push(other)}
+  }
+  const reasons=[]
+  if(dependents.length)reasons.push('Template is still used by: '+dependents.join(', ')+'. Archive those first.')
+  if(uncertain.length)reasons.push('Cannot verify dependencies of: '+uncertain.join(', ')+'. Check those files and retry; nothing was archived.')
+  assert(!reasons.length,reasons.join(' '))
   const backup=file+'.'+Date.now()+'.bak'
   linkSync(file,backup)
+  if(Object.keys(readHints(file,expected)).length){
+    const path=hintFile(file,expected)
+    linkSync(path,backup+'.json')
+    unlinkSync(path)
+  }
   unlinkSync(file)
 }
