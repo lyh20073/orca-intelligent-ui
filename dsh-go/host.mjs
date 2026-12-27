@@ -68,17 +68,18 @@ export function apply(ctx) {
         params={token}
         if(selected.size>=64)selected.delete(selected.keys().next().value)
         selected.set(key,token)
-        subscribers.get(key)?.({source,token})
+        for(const [emit,sessionKey] of subscribers)if(sessionKey===key)emit({source,token})
       }
       return {open:{page:'canvas:preview',params}}
     })
     dshGo.canvas('preview',{data(scope,emit){
       const key=session(scope)
-      subscribers.set(key,emit)
+      // The bridge can keep separate feeds for each locale in the same session.
+      subscribers.set(emit,key)
       const token=selected.get(key)
       const item=figures.get(token)
       if(item)emit({source:item.source,token})
-      return ()=>{if(subscribers.get(key)===emit)subscribers.delete(key)}
+      return ()=>{subscribers.delete(emit)}
     }})
   })
 }

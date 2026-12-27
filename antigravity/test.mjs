@@ -1,14 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {spawnSync} from 'node:child_process'
+import {spawn,spawnSync} from 'node:child_process'
+import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
-import {readFileSync} from 'node:fs'
+import {cpSync,readFileSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import './build.mjs'
 
 const plugin=new URL('../dist/antigravity-intelligent-ui/',import.meta.url)
 const initUI=['initialize',{protocolVersion:'2025-11-25',capabilities:{extensions:{'io.modelcontextprotocol/ui':{}}}}]
+const antigravityEnv={...process.env,ORCA_AGENT_SESSION_ID:'',ORCA_CHAT_SCRATCH_DIR:'',ORCA_STRUCTURED_SESSION:'',INTELLIGENT_UI_ORCA:''}
 function run(requests,markers={}){
-  const env={...process.env,ORCA_AGENT_SESSION_ID:'',ORCA_CHAT_SCRATCH_DIR:'',ORCA_STRUCTURED_SESSION:'',...markers}
+  const env={...antigravityEnv,...markers}
   const {command,args}=JSON.parse(readFileSync(new URL('mcp_config.json',plugin))).mcpServers.figures
   assert.equal(command,'node')
   const input=requests.map(([method,params],id)=>JSON.stringify({jsonrpc:'2.0',id:method.startsWith('notifications/')?undefined:id,method,params})).join('\n')+'\n'
@@ -36,6 +40,57 @@ test('Antigravity discovers an inline resource with a plain-text fallback',()=>{
   assert.equal(figure.result.structuredContent.page.ui.children[0].page.ui.children[0].tag,'Checklist')
   assert.equal(figure.result.content[0].text,'Check tickets and ID before leaving.')
   assert.equal(unknown.error.code,-32602)
+})
+
+test('Antigravity and Orca MCP share personal discovery without exposing metadata in JSX',t=>{
+  const home=mkdtempSync(join(tmpdir(),'iui-discovery-'))
+  t.after(()=>rmSync(home,{recursive:true,force:true}))
+  const env={...process.env,HOME:home,USERPROFILE:home,ORCA_CHAT_SCRATCH_DIR:home}
+  const input='<UI title="Layout" contexts="装填|图册"><Param name="n" value={2}/><Text>{n}</Text></UI>'
+  const save=spawnSync(process.execPath,[fileURLToPath(new URL('library.mjs',plugin)),'--save-designed','layout'],{env,input,encoding:'utf8'})
+  assert.equal(save.status,0,save.stderr)
+  const query={name:'visual_list',arguments:{query:'pagination'}}
+  const [hit]=run([['tools/call',query]],{HOME:home,USERPROFILE:home})
+  const [item]=JSON.parse(hit.result.content[0].text)
+  assert.equal(item.id,'layout')
+  assert.equal(item.discovery.contexts,'装填|图册')
+  const request=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:query})
+  const out=spawnSync(process.execPath,['intelligent-ui/scripts/mcp.mjs'],{env,input:request+'\n',encoding:'utf8'})
+  assert.equal(out.status,0,out.stderr)
+  assert.deepEqual(JSON.parse(JSON.parse(out.stdout).result.content[0].text)[0].discovery,item.discovery)
+  assert(!readFileSync(join(home,'.agents','intelligent-ui','components','layout.jsx'),'utf8').includes('contexts'))
+})
+
+test('visual_list recovers from a missing or damaged catalog without restarting MCP',async t=>{
+  const home=mkdtempSync(join(tmpdir(),'iui-catalog-'))
+  t.after(()=>rmSync(home,{recursive:true,force:true}))
+  const cwd=join(home,'plugin')
+  cpSync(plugin,cwd,{recursive:true})
+  const file=join(cwd,'engine','catalog.json')
+  const valid=readFileSync(file)
+  rmSync(file)
+  const child=spawn(process.execPath,['server.mjs'],{cwd,env:{...antigravityEnv,HOME:home,USERPROFILE:home}})
+  const closed=new Promise(resolve=>child.once('close',resolve))
+  const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]()
+  let id=0
+  async function list(){
+    child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:++id,method:'tools/call',params:{name:'visual_list'}})+'\n')
+    return JSON.parse((await lines.next()).value).result
+  }
+  try{
+    for(const broken of [undefined,'{','{}','[{}]','[]']){
+      if(broken!==undefined)writeFileSync(file,broken)
+      const result=await list()
+      assert.equal(result.isError,true)
+      assert.match(result.content[0].text,/reinstall/i)
+      assert(!result.content[0].text.includes(home))
+    }
+    writeFileSync(file,valid)
+    assert.equal(JSON.parse((await list()).content[0].text).length,44)
+  }finally{
+    child.stdin.end()
+    await closed
+  }
 })
 
 test('the catalog and rendered figures accept only restricted component declarations',()=>{
@@ -72,21 +127,24 @@ test('the catalog and rendered figures accept only restricted component declarat
 })
 
 test('Orca exposes no Antigravity tool, resource or direct call even to a UI client',()=>{
-  for(const env of [{ORCA_CHAT_SCRATCH_DIR:'/chat'},{ORCA_AGENT_SESSION_ID:'abc'},{ORCA_STRUCTURED_SESSION:'1'}]){
+  for(const env of [{ORCA_CHAT_SCRATCH_DIR:'/chat'},{ORCA_AGENT_SESSION_ID:'abc'},{ORCA_STRUCTURED_SESSION:'1'},{INTELLIGENT_UI_ORCA:'1'}]){
     const [init,tools,resources,read,list,figure]=run([initUI,['tools/list'],['resources/list'],
       ['resources/read',{uri:'ui://intelligent-ui/figure.html'}],['tools/call',{name:'visual_list'}],
       render('<UI title="Trip"><Text>Tickets</Text></UI>')],env)
     assert.deepEqual(init.result.capabilities,{})
+    assert.equal(init.result.instructions,undefined)
     assert.deepEqual(tools.result.tools,[])
     assert.deepEqual(resources.result.resources,[])
     for(const denied of [read,list,figure])assert.equal(denied.error.code,-32602)
   }
 })
 
-test('CLI receives the summary without sending the compiled tree',()=>{
-  const [init,resources,figure]=run([['initialize',{capabilities:{}}],['resources/list'],
-    render('<UI title="Trip"><Text>Tickets</Text></UI>')])
-  assert.deepEqual(init.result.capabilities,{tools:{}})
-  assert.deepEqual(resources.result.resources,[])
-  assert.deepEqual(figure.result,{content:[{type:'text',text:'Check tickets and ID before leaving.'}]})
+test('CLI and incompatible UI clients receive only the summary',()=>{
+  for(const ui of [undefined,true,[],{mimeTypes:['text/plain']}]){
+    const [init,resources,figure]=run([['initialize',{capabilities:{extensions:{'io.modelcontextprotocol/ui':ui}}}],['resources/list'],
+      render('<UI title="Trip"><Text>Tickets</Text></UI>')])
+    assert.deepEqual(init.result.capabilities,{tools:{}})
+    assert.deepEqual(resources.result.resources,[])
+    assert.deepEqual(figure.result,{content:[{type:'text',text:'Check tickets and ID before leaving.'}]})
+  }
 })

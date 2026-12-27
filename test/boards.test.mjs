@@ -1066,7 +1066,7 @@ test('fresh installs enable all settings, manual and automatic upgrades preserve
   assert.equal(cfg.save,false)
   assert.equal(cfg.kanso,true,'Unchanged kanso preference preserved')
 
-  // 3. Automatic upgrade via plugin/worker.mjs catalog handler from 4.8.0 preserves opt-outs
+  // 3. Upgrade the existing skill before anyone opens the panel.
   const autoHome=mkdtempSync(join(tmpdir(),'boards-auto-optout-'))
   t.after(()=>rmSync(autoHome,{recursive:true,force:true}))
   const autoEnv={...process.env,USERPROFILE:autoHome,HOME:autoHome,ORCA_CHAT_SCRATCH_DIR:autoHome,ORCA_ENVIRONMENT:'local'}
@@ -1077,7 +1077,6 @@ test('fresh installs enable all settings, manual and automatic upgrades preserve
     seedFromGit('bdd0ba6',shared)
     execFileSync(process.execPath,[mod,'configure','orca','off'],{env:autoEnv,stdio:'pipe'})
     execFileSync(process.execPath,[mod,'configure','save','off'],{env:autoEnv,stdio:'pipe'})
-    // Invoke actual worker.mjs catalog handler with autoSkill=true
     execFileSync(process.execPath,['--input-type=module','-e',`
       import assert from 'node:assert/strict'
       import {readFileSync,existsSync} from 'node:fs'
@@ -1085,14 +1084,23 @@ test('fresh installs enable all settings, manual and automatic upgrades preserve
       import activate from './plugin/worker.mjs'
       import {main} from '${mod}'
       const handlers=new Map()
-      activate({
-        host:true,
+      const current=JSON.parse(readFileSync('orca-plugin.json','utf8')).version
+      const installed=()=>JSON.parse(readFileSync(join(${JSON.stringify(shared)},'package.json'),'utf8')).version
+      const worker={
+        host:{call:async(name,item)=>{assert.equal(name,'statusBar.update');assert.equal(item.visible,false)}},
         panels:{handle:(k,fn)=>handlers.set(k,fn)},
-        settings:{get:async k=>k==='autoSkill'?true:null,set:async()=>{}}
-      })
+        settings:{get:async()=>false}
+      }
+      await activate(worker)
+      assert.equal(installed(),'4.8.0')
+      assert.equal((await handlers.get('catalog')({})).value.version,'4.8.0')
+      worker.settings.get=async key=>{assert.equal(key,'autoSkill');return undefined}
+      await activate(worker)
+      assert.equal(installed(),current,'Upgrade on activation without a catalog request')
+      assert(existsSync(join(${JSON.stringify(autoHome)},'.agents','.orca-skill-backups','intelligent-ui-v4.8.0','package.json')))
       const cat=await handlers.get('catalog')({lang:'en'})
       assert.equal(cat.ok,true)
-      assert.equal(cat.value.version,JSON.parse(readFileSync('orca-plugin.json','utf8')).version)
+      assert.equal(cat.value.version,current)
       assert.equal(cat.value.retained,false,'Auto-upgrade from 4.8.0 succeeded cleanly')
       const cfg=JSON.parse(readFileSync(join(${JSON.stringify(autoHome)},'.agents','intelligent-ui','boards','settings.json'),'utf8'))
       assert.equal(cfg.orca,false,'Auto-upgrade preserved orca=false')
@@ -2255,7 +2263,7 @@ test('upgrade contract: stable 4.8.0 and previous candidates -> current candidat
     assert.notEqual(fingerprint('intelligent-ui'),published)
   })
 
-  for(const [ref,ver] of [['76b6735','4.15.3'],['e25ef5f','4.15.2'],['0534bb1','4.15.2-rc.1'],['a655bfc','4.15.1'],['34bfe32','4.15.0-rc.2'],['c0f9e9a','4.15.0-rc.1'],['f22035b','4.14.0'],['34332d3','4.14.0-rc.7'],['4268814','4.14.0-rc.4'],['b3f22f6','4.14.0-rc.2'],['e6f21a4','4.14.0-rc.1'],['9e20b41','4.12.0-rc.1'],['2e94ca7','4.10.0'],['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
+  for(const [ref,ver] of [['9fb6b5e','4.15.4'],['76b6735','4.15.3'],['e25ef5f','4.15.2'],['0534bb1','4.15.2-rc.1'],['a655bfc','4.15.1'],['34bfe32','4.15.0-rc.2'],['c0f9e9a','4.15.0-rc.1'],['f22035b','4.14.0'],['34332d3','4.14.0-rc.7'],['4268814','4.14.0-rc.4'],['b3f22f6','4.14.0-rc.2'],['e6f21a4','4.14.0-rc.1'],['9e20b41','4.12.0-rc.1'],['2e94ca7','4.10.0'],['05e0e60','4.9.0'],['1a93817','4.9.0-rc.1'],['c18ac59','4.8.1'],['518b30e','4.8.1-rc.7'],['bdd0ba6','4.8.0'],['369eeae','4.8.1-rc.1'],['fa943ca','4.8.1-rc.2'],['94139bf','4.8.1-rc.3'],['1968568','4.8.1-rc.4'],['7e42415','4.8.1-rc.5'],['421aab5','4.8.1-rc.6']]){
     await t.test('legacy upgrade and restore from '+ver+' ('+ref+')',st=>{
       const home=mkdtempSync(join(tmpdir(),'boards-upgrade-'+ver+'-'))
       st.after(()=>rmSync(home,{recursive:true,force:true}))

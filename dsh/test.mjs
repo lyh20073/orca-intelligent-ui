@@ -10,23 +10,36 @@ import {runInNewContext} from 'node:vm'
 import './build.mjs'
 
 const dist=new URL('../dist/dsh-intelligent-ui/',import.meta.url)
-test('the first DSH index entry matches the installable bundle',()=>{
+test('DSH releases match the public index and candidates preserve host compatibility',()=>{
   const manifest=JSON.parse(readFileSync(new URL('package.json',dist),'utf8'))
   const index=JSON.parse(readFileSync(new URL('../dsh-index.json',import.meta.url),'utf8'))
   const [latest]=index.plugins.find(p=>p.name===manifest.name).versions
+  if(manifest.version.includes('-rc.')){
+    assert.match(latest.version,/^\d+\.\d+\.\d+$/)
+    assert.match(latest.source.commit,/^[a-f0-9]{40}$/)
+    assert.equal(latest.engines.dsh,'>=0.2.2-rc.2 <0.4.0-0')
+    assert.equal(manifest.engines.dsh,latest.engines.dsh+' || 0.4.0-rc.1')
+    return
+  }
   assert.equal(latest.version,manifest.version)
   assert.deepEqual(latest.engines,manifest.engines)
 })
 
-function registerHost(host) {
+function registerHost(host,getSectionOrder=()=>9900) {
   let prompt,provider
-  host.apply({systemPrompt:{section:s=>prompt=s,getSectionOrder:()=>9900},
+  host.apply({systemPrompt:{section:s=>prompt=s,getSectionOrder},
     inject:(services,fn)=>{
       assert.deepEqual(services,['skills'])
       fn({skills:{registerProvider:create=>provider=create()}})
     }})
   return {prompt,provider}
 }
+
+test('DSH host keeps its prompt order when STRUCTURED_OUTPUT is removed in 0.4.0-rc.1',async()=>{
+  const host=await import(new URL('host.mjs',dist))
+  assert.equal(registerHost(host,()=>9750).prompt.order,9750)
+  assert.equal(registerHost(host,()=>undefined).prompt.order,9900)
+})
 
 test('host registers DSH-specific guidance and a loadable skill',async()=>{
   const host=await import(new URL('host.mjs',dist))
@@ -214,6 +227,12 @@ test('offline basic pack, legacy aliases and shared personal templates stay sepa
   const piece='<UI title="Label"><Param name="caption" value="Sample"/><Text>{caption}</Text></UI>'
   assert.throws(()=>run(dsh,['--save-designed','other-label'],piece.replace('Sample','Sunshine Yellow')), /Automatic save skipped/)
   assert.equal(run(dsh,['--save-designed','my-label'],piece).tier,'advanced')
+  const link=piece.replace('title="Label"','title="Crossing" concepts="换乘|接点" contexts="rail|circuit"')
+  assert.equal(run(dsh,['--save-designed','crossing'],link).status,'saved')
+  const rail=run(orca,['--list','连通性 rail'])
+  assert.equal(rail[0].discovery.concepts,'换乘|接点')
+  assert.deepEqual(run(dsh,['--list','circuit']),rail)
+  assert.equal(run(dsh,['--use','crossing']).jsx,piece.replace('Label','Crossing'))
   const combined=run(dsh,['--compose'],'<UI title="Demo"><Use id="my-label"/><Use id="heading"/></UI>')
   assert.deepEqual(Object.keys(combined.components),['my-label'])
   const {fences,shown}=registerClient(new URL('client.js',dist))

@@ -27,7 +27,26 @@ function version(){
   try {return JSON.parse(readFileSync(join(homedir(),'.agents','skills','intelligent-ui','package.json'),'utf8')).version}
   catch {return null}
 }
-export default function activate(orca) {
+export default async function activate(orca) {
+  let warning
+  async function syncSkill(){
+    let autoSkill=false,retained=false
+    try{
+      const enabled=orca.settings ? await orca.settings.get('autoSkill') : false
+      autoSkill=enabled==null || enabled===true
+      const installed=version()
+      if(autoSkill && installed && newer(manifest.version,installed))
+        deploy(homedir(),'--upgrade',{preserveBoards:true,automatic:true})
+    }catch{retained=true}
+    if(warning!==retained && orca.host?.call){
+      try{
+        await orca.host.call('statusBar.update',{id:'skill-sync',visible:retained,icon:'warning',tone:'warning',
+          text:'Intelligent UI · Skill',tooltip:'Skill unchanged. See Intelligent UI settings. / 技能未更新，请查看 Intelligent UI 设置。'})
+        warning=retained
+      }catch{orca.log?.('Skill status unavailable')}
+    }
+    return {autoSkill,retained}
+  }
   const handle=(method,fn)=>orca.panels.handle(method,async data=>{
     try { return {ok:true,value:await fn(data)} }
     catch (e) {return {ok:false,error:e.message}}
@@ -50,7 +69,8 @@ export default function activate(orca) {
   let downloads,downloadError
   handle('answerPreferences',data=>data?answers.writePreferences(data):answers.readPreferences())
   handle('trackerPreferences',data=>data?writePreferences(data):readPreferences())
-  const ready=orca.host && configureDownloads().then(value=>{downloads=value},e=>{downloadError=e.message})
+  // Startup sync should not open the download listener before the panel is used.
+  let ready
   handle('downloads',async enabled=>{
     if(typeof enabled!=='boolean')throw Error('Invalid preference')
     await ready
@@ -60,22 +80,14 @@ export default function activate(orca) {
   })
   handle('updates',orcaUpdateHandler(orca.settings,manifest.version))
   handle('catalog',async ({lang}={})=>{
-    await ready
-    if(downloads===undefined){
-      try{downloads=await configureDownloads();downloadError=undefined}
-      catch(e){downloadError=e.message;downloads=false}
-    }
-    const installed=version()
-    let retained=false
-    if(installed && newer(manifest.version,installed) && await orca.settings?.get('autoSkill')===true){
-      try{deploy(homedir(),'--upgrade',{preserveBoards:true})}catch{retained=true}
-    }
+    if(downloads===undefined)await (ready??=configureDownloads().then(value=>{downloads=value},e=>{downloadError=e.message;downloads=false}))
+    const {autoSkill,retained}=await syncSkill()
     const trackerPreferences=readPreferences()
     const items=list('',Infinity,undefined,trackerPreferences.values)
     if(lang==='en')for(const item of items)if(item.tier==='basic')item.title=english[item.title]??item.title
     const node=await promisify(execFile)('node',['--version'],{timeout:3000,windowsHide:true})
       .then(({stdout})=>stdout.trim(),()=>null)
-    return {node,downloads,retained,downloadError:downloadError??null,version:version(),samples,enumLabels,items,trackerPreferences,answerPreferences:answers.readPreferences()}
+    return {node,downloads,autoSkill,retained,downloadError:downloadError??null,version:version(),samples,enumLabels,items,trackerPreferences,answerPreferences:answers.readPreferences()}
   })
   handle('preview',({id,sample,basic,params,lang})=>{
     if(sample && !samples.includes(id)) throw Error('Unknown example')
@@ -94,4 +106,5 @@ export default function activate(orca) {
   handle('add',({id,source})=>save(id,source,readPreferences().values))
   handle('archive',({id,source})=>{archive(id,source);return id})
   handle('install',()=>deploy(homedir(),'--upgrade'))
+  await syncSkill()
 }

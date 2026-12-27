@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
+import { on, once } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
@@ -72,10 +72,10 @@ try {
   }
 
   socket = new WebSocket('ws://' + addr + STREAM_PATH)
-  const next = async () => JSON.parse((await once(socket, 'message', { signal: AbortSignal.timeout(3000) }))[0].data)
   await once(socket, 'open')
   socket.send(JSON.stringify({ t: 'hello', v: [1], features: ['canvas', 'open-params'] }))
-  const welcome = await next()
+  const [hello] = await once(socket, 'message', { signal: AbortSignal.timeout(3000) })
+  const welcome = JSON.parse(hello.data)
   assert.equal(welcome.t, 'welcome')
   assert.ok(welcome.features.includes('canvas'))
   const common = { v: 1, pkg, id: 'figure', scope: { sessionId: 'test' }, locale: 'zh' }
@@ -108,9 +108,14 @@ try {
   assert.equal((await preview(inline)).source, interval)
   const { token } = await preview(fallback)
   assert.ok(token)
+  // A change notification and the first data frame can arrive in the same turn.
+  const frames = on(socket, 'message', { signal: AbortSignal.timeout(3000) })
   socket.send(JSON.stringify({ t: 'sub', sub: 'test', pkg, id: 'preview', scope: common.scope }))
   let msg
-  do { msg = await next() } while (msg.t === 'changed')
+  for await (const [frame] of frames) {
+    msg = JSON.parse(frame.data)
+    if (msg.t !== 'changed') break
+  }
   assert.equal(msg.data?.token, token, JSON.stringify(msg))
   assert.equal(msg.data.source, complex)
   assert.match(JSON.stringify(await render(interval,200,{...common.scope,backend:'codex'})), /"slider"/)

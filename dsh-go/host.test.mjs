@@ -14,7 +14,7 @@ function register() {
   return {
     render:content=>handlers.fence({language:'intelligent-ui',content},scope),
     tap:({view},where=scope)=>handlers.on(where,{action:'show',value:view.children.at(-1).items[0].action.args}),
-    feed:emit=>handlers.canvas.data(scope,emit)
+    feed:(emit,where=scope)=>handlers.canvas.data(where,emit)
   }
 }
 
@@ -51,9 +51,19 @@ test('larger figures use the selected canvas feed with matching token and dispos
   const seen=[]
   const unsubscribe=feed(data=>seen.push(data))
   assert.deepEqual(seen,[{source,token}])
+  const other=[]
+  const close=feed(data=>other.push(data))
+  feed(()=>assert.fail('unrelated session'),{sessionId:'other'})
+  tap(render(source+' '))
+  assert.deepEqual(seen,other)
+  assert.equal(seen.length,2)
+  close()
+  tap(result)
+  assert.equal(seen.length,3)
+  assert.equal(other.length,2)
   unsubscribe()
   tap(render(source+' '))
-  assert.equal(seen.length,1)
+  assert.equal(seen.length,3)
   for(let i=0;i<64;i++) render('{"use":"metric"}')
   assert.ok(tap(result).toast)
 })

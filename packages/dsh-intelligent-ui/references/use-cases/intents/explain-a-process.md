@@ -4,7 +4,7 @@
 
 **Needs** The input, output and verified transformations or decision points. Identify branches or loops explicitly.
 
-**Build** Use `Flow` to show 2–8 stages and name the handoffs in task order. Describe the sequence in words that work when the flow wraps vertically. Use Basic `steps` for a simple completion list.
+**Build** Use `Flow` when the order of 2–8 stages explains the process. If an item splits, moves or changes shape, trace it through the actual before and after layouts with a custom Diagram. Keep the same ID and scale. Use Basic `steps` for a simple completion list.
 
 **Missing data or simpler answer** Mark an unverified transition as unknown in prose. A one-step definition is usually clearer in a sentence.
 

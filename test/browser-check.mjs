@@ -449,14 +449,15 @@ async function checkTrackerSettings(page,dir){
     const values={singleTaskTracker:true,teamTaskTracker:true}
     const items=${JSON.stringify(items)}
     const snapshot=()=>({values:{...values},revision:'test',error:null})
-    let language='en',theme='auto'
+    let language='en',theme='auto',autoSkill=true
     window.recoverCalls=0
-    window.catalogErrors=['Catalog unavailable','Retry failed']
+    window.catalogReplies=[{ok:false,error:'Catalog unavailable'},{ok:false,error:'Retry failed'},
+      {ok:true},{ok:true,value:{items:[],samples:['missing-label'],enumLabels:[]}}]
     window.orca={locale:'en',settings:{get:async key=>key==='language'?language:key==='theme'?theme:false,
-      set:async(key,value)=>{if(key==='language')language=value;if(key==='theme')theme=value}},plugin:{request:async(name,data)=>{
+      set:async(key,value)=>{if(key==='language')language=value;if(key==='theme')theme=value;if(key==='autoSkill')autoSkill=value}},plugin:{request:async(name,data)=>{
       let value
-      if(name==='catalog'&&window.catalogErrors.length)return {ok:false,error:window.catalogErrors.shift()}
-      if(name==='catalog')value={node:'v22.0.0',version:${JSON.stringify(JSON.parse(readFileSync('orca-plugin.json','utf8')).version)},samples:[],enumLabels:[],trackerPreferences:snapshot(),answerPreferences:answers,
+      if(name==='catalog'&&window.catalogReplies.length)return window.catalogReplies.shift()
+      if(name==='catalog')value={autoSkill,node:'v22.0.0',version:${JSON.stringify(JSON.parse(readFileSync('orca-plugin.json','utf8')).version)},samples:[],enumLabels:[],trackerPreferences:snapshot(),answerPreferences:answers,
         items:items.filter(item=>item.example.use==='team-tracker'?values.teamTaskTracker:item.example.use==='task-tracker'?values.singleTaskTracker:true)}
       if(name==='boards'&&Object.values(data).includes(undefined))throw Error('input: Invalid input')
       if(name==='boards')value={stamp:'a',scopes:[],errors:0,enabled:true}
@@ -487,8 +488,16 @@ async function checkTrackerSettings(page,dir){
     return JSON.stringify([original,during,status.textContent])
   }
   assert.deepEqual(JSON.parse(evalPage('('+retry+')()')),['Catalog unavailable','','Retry failed'])
-  assert.deepEqual(JSON.parse(evalPage('('+retry+')()')),['Retry failed','',''])
+  const invalid='Incomplete component catalog. Refresh to retry.'
+  assert.deepEqual(JSON.parse(evalPage('('+retry+')()')),['Retry failed','',invalid])
+  assert.deepEqual(JSON.parse(evalPage('('+retry+')()')),[invalid,'',invalid])
+  assert.deepEqual(JSON.parse(evalPage('('+retry+')()')),[invalid,'',''])
   assert.equal(evalPage("typeof document.getElementById('autoSkill').onchange"),'function')
+  assert.equal(evalPage("document.getElementById('autoSkill').checked"),'true')
+  for(const enabled of [false,true]){
+    assert.equal(evalPage(`(async()=>{const box=document.getElementById('autoSkill')
+      box.checked=${enabled};await box.onchange();return box.checked})()`),String(enabled))
+  }
   console.log('Orca panel catalog failure, retry and recovery passed')
   assert.equal(evalWait("document.querySelector('#basic').textContent.endsWith('44')"),'passed')
   assert.equal(evalWait("document.querySelector('#boardInfo').textContent.includes('No snapshot')"),'passed')

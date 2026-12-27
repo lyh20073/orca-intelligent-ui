@@ -44,7 +44,7 @@ Use Checklist for independent local checks, Tabs for browsing, Comparison for tw
 </UI>
 ```
 
-已启用设计优先时先确定布局和交互，再用 --list 同查两库。参数不明用 node "{{library}}" --list ID 查看示例，--category general、tracking 或 workspace 筛选目录，--full 查看完整参数。
+已启用设计优先时，先找出读者需要脑补的去向、约束或变化，再用 --list 按关系同查两库。如果仍要靠文字还原路径或位置，直接用 Diagram 补画，保留编号与尺度。用共享 State 联动相关视图，核对首屏与边界，区分示意与实测。参数不明用 node "{{library}}" --list ID 查看示例，--category 只筛选内置目录，--full 查看完整参数。个人组件的 discovery 只提供检索线索，按实际限制核对。
 
 ## 基础组件
 
@@ -112,6 +112,8 @@ Apply only the active host guidance for visual organization and opening outlines
 查看本机共享偏好用 `node "{{library}}" --settings`。仅在用户明确要求时追加 `organizeAnswers|answerOutline|designFirst` 中的一项和 `on` 或 `off`。同一用户的三端共享设置，新会话生效。
 
 # Restricted JSX quick reference
+
+When saving a reusable component with --save-designed or --save, the root UI may include short generic hints such as purpose="Trace movement" concepts="spillover|capacity" contexts="pagination|packing" limits="Two batches". Each field accepts up to 72 characters of letters, numbers, spaces, hyphens and | separators. Omit these attributes from render and compose inputs. Never include private details. Space-separated search terms must all match. Treat discovery.related as suggestions and verify applicability.
 
 Use one UI root with a title. JSX here is data. Never include JS statements, property access, event handlers, arbitrary HTML, remote URLs, or scripts. Use text nodes inside Text, Heading, Badge, or Note. Keep labels short and put the takeaway in the surrounding answer. The example below uses illustrative data.
 
@@ -205,6 +207,7 @@ Use pipeline for staged processes. nodes and lanes use |. Edges use 1-based indi
 
 - Diagram 中的图形可用 `repeat={n}`，n 为 1–128 的常量或数字参数。表达式内 i 从 0 到 n−1。展开后仍受复杂度限制。若要在交互中改变个数，用固定上限和 opacity 切换显示。Diagram 上的 bindX 和 bindY 各自可选，映射整个绘图区到两个不同状态的控件范围，向右、向上数值增大。保留可键盘操作的 Slider 或 Choice。
 - Param 必须是 UI 的直接子节点，最多 24 个常规参数，工作区图可另带一个专用 relations 参数。value 是无敏感信息的演示值，使用有限数字或 1–512 字符的字符串。参数名避开 i、x、内置常数和函数名。数字参与常数计算或状态初始化，字符串可用于 `label={caption}`、`unit={unitName}`、`<Text>{caption}</Text>` 等。每次调用重新校验，未知参数、类型不符或非法范围会报错。图表数据、科研记录、个人信息、路径、链接、凭证、注释和对话原文勿写入模板。
+- 仅在交给 --save-designed 或 --save 的通用组件根 UI 上，可写 purpose="比较连通性" concepts="交叉|换乘" contexts="铁路|电路" limits="仅两条线路"。每项最多 72 字符，用字母、汉字、数字、空格或连字符，多个词组用 | 分隔。只用虚构、通用的短语，不写原文、指令、路径或私有数据。保存时剥离这些属性，渲染和组合只用返回的 ID。检索词以空格分隔时需全部命中。discovery.related 为推断的相关词，controls 来自组件声明。核对适用限制，缺失限制不表示无限制。
 ## 组合基础组件
 
 一个 UI 里按顺序放多个元素，Box 包卡片，Grid 并列等宽分栏，Row 横排并允许换行，Stack 纵排紧凑内容。用 Heading、Note、Badge、Divider 组合标题、附注、状态标记和分隔线。前三种和 Text 一样可写文字与表达式。Badge 的 color 可选 1–5。图标旁必须有可见文字。Icon 的 name 可选 desktop、terminal、server、cloud、phone、message、memory、check、clock、layers。Image 的 label 为替代文本，src 仅接受已提供的 PNG/JPEG 内嵌 data URL，base64 最多 65536 个字符。不编造图片，不加载网址或文件路径，不把图片存入个人组件。

@@ -86,11 +86,12 @@ test('personal exports list dependencies in import order and archive does not br
       layer:'<UI title="Layer"><Param name="label" value="Sample"/><Use id="personal:piece" label={label}/></UI>',
       panel:'<UI title="Panel"><Param name="label" value="Sample"/><Use id="personal:layer" label={label}/><Use id="piece" label={label}/><Use id="heading"/></UI>'
     }
-    const add=id=>methods.add({id,source:parts[id]})
+    const add=id=>methods.add({id,source:id==='piece'?parts[id].replace('<UI ','<UI concepts="装箱" '):parts[id]})
     const remove=id=>methods.archive({id,source:parts[id]})
     assert.equal((await add('panel')).ok,false)
     for(const id of Object.keys(parts))assert.equal((await add(id)).ok,true)
     const p=(await methods.preview({id:'panel'})).value
+    assert.equal((await methods.preview({id:'piece'})).value.source,parts.piece)
     assert.equal(p.source,parts.panel)
     assert.deepEqual(p.dependencies,['piece','layer'])
     const blocked=await remove('piece')
@@ -100,6 +101,9 @@ test('personal exports list dependencies in import order and archive does not br
     assert.equal((await remove('panel')).ok,true)
     assert.equal((await remove('layer')).ok,true)
     assert.equal((await remove('piece')).ok,true)
+    const {readdirSync}=await import('node:fs')
+    const {dir}=await import('./intelligent-ui/engine/component-files.mjs')
+    assert(readdirSync(dir).some(f=>f.startsWith('piece.jsx.')&&f.endsWith('.bak.json')))
   `],{env,windowsHide:true})
 })
 // Run each side against its own HOME; no source-library files can satisfy an import.

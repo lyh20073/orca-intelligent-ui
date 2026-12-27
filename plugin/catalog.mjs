@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {files} from '../deploy.mjs'
 import {keywords} from '../intelligent-ui/engine/library.mjs'
@@ -21,6 +21,8 @@ function catalog(){
 }
 export function buildCatalog(){
   const rows=catalog()
-  writeFileSync(new URL('engine/catalog.json',root),JSON.stringify(rows,null,2)+'\n')
+  // Parallel host builds share this file. Avoid taking a write lock on an up-to-date catalog.
+  const path=new URL('engine/catalog.json',root),data=JSON.stringify(rows,null,2)+'\n'
+  if(!existsSync(path)||readFileSync(path,'utf8')!==data)writeFileSync(path,data)
   return rows
 }

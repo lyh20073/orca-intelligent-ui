@@ -2,6 +2,19 @@
 
 Consider a visual when it helps the user see a difference, relationship, exception or consequence. Lead with the answer. Keep exact lookups in tables and simple answers in prose.
 
+## Check what a preset would hide
+
+Choose a question the reader should be able to answer from the figure. These are examples, not a required sequence. Keep identity, orientation and units stable across linked views. Use the simplest faithful representation.
+
+| Reader question | What to draw if the preset loses information | A useful check |
+| --- | --- | --- |
+| Where did this item go? | Pair the original items with their actual placement. Trace the same ID through packing, pagination or memory allocation. | Increase the first item. Can the reader see why a later one moves? |
+| Can these objects interact? | Distinguish physical proximity from a logical connection. Mark a transfer station or a wire junction explicitly. | Remove the connection while leaving the crossing in place. |
+| How far can a change travel? | Keep the whole path visible and enlarge the active region or stopping boundary. | Move the boundary past one fixed object. Does the valid path change? |
+| Which effect is supported? | Place a measured baseline beside the changed state. Label a proposed mechanism as hypothetical. | Without measurements, show direction or conditions only when justified. |
+
+If the answer is already clear, skip the extra view. When needed, combine the useful parts of an example with a custom Diagram. Keep separate questions beside their own paragraphs.
+
 ## Choose what to open
 
 This guide is optional. If the design is clear, draw it directly. If no entry fits or a file is missing, continue with the host skill. When useful, scan the family questions below or search this file for a short phrase from the question, such as `where are we stuck`, `what changed` or `打平`. Search by meaning when wording differs. Read only relevant entries. Combine, adapt or skip examples to explain the actual question.

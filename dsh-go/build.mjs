@@ -8,7 +8,7 @@ import {buildCanvas} from './canvas.mjs'
 const dest=new URL('../dist/dsh-go-intelligent-ui/',import.meta.url)
 const file=name=>new URL(name,dest)
 const {private:unused,...manifest}=desktop
-manifest.version='4.15.2-go.1'
+manifest.version='4.15.5-go.1'
 manifest.description='Intelligent UI · DSH Go 原生图解、离线画布与 Harness 网页版'
 manifest.dshGo={
   v:1,title:'Intelligent UI',icon:'chart',capabilities:['canvas'],

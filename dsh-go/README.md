@@ -1,11 +1,11 @@
-# Intelligent UI for DSH Go · 4.15.2-go.1
+# Intelligent UI for DSH Go · 4.15.5-go.1
 
 这个预览包为 DSH Go v2.3.3 提供原生聊天图解、离线画布和 Harness 网页渲染。沿用 `dsh-intelligent-ui` 包名、`intelligent-ui` 代码块和同一套受限 JSX。无需重编译 App。桌面版和 Go 包在同一 profile 中只能保留一个。Go 包不接入桌面自动更新源，避免被普通包覆盖。
 
 ## 安装
 
-- **Android 本机**　启动本机引擎，确认插件页顶部目标为本机。进入「设置 → 插件 → 已安装 → 从本地导入」，选 `dsh-intelligent-ui-4.15.2-go.1.tgz`，核对名称、来源和画布权限，安装并启用。重启引擎后新建对话。同名包存在时 App 拒绝覆盖，先保留原包和配置，再决定是否替换。
-- **SSH 主机**　需使用具备兼容 dsh-go-bridge 的主机和可达的 HTTP、WebSocket 通道。在主机实际运行的 profile 中安装。例如运行 `dsh plugin --profile web add ./dsh-intelligent-ui-4.15.2-go.1.tgz`，重启对应引擎。单独安装在电脑 desktop profile 不会同步到 web。按该主机要求选择 Node 和 DSH 版本。
+- **Android 本机**　启动本机引擎，确认插件页顶部目标为本机。进入「设置 → 插件 → 已安装 → 从本地导入」，选 `dsh-intelligent-ui-4.15.5-go.1.tgz`，核对名称、来源和画布权限，安装并启用。重启引擎后新建对话。同名包存在时 App 拒绝覆盖，先保留原包和配置，再决定是否替换。
+- **SSH 主机**　需使用具备兼容 dsh-go-bridge 的主机和可达的 HTTP、WebSocket 通道。在主机实际运行的 profile 中安装。例如运行 `dsh plugin --profile web add ./dsh-intelligent-ui-4.15.5-go.1.tgz`，重启对应引擎。单独安装在电脑 desktop profile 不会同步到 web。按该主机要求选择 Node 和 DSH 版本。
 - **iOS、鸿蒙**　没有 Android 同款本地 TGZ 导入入口。可连接已安装插件的兼容主机。**DSH Remote 中转**不提供原生插件桥接，能打开主机网页版时用「设置 → 界面 → 打开网页版」。若仅有无桥接原生端，请用该端已启用的 dsh-ui 可视化回复，不能直接解析 Intelligent UI。
 - **回退**　在安装目标的插件详情停用，按需移除该包并恢复原包。原始会话仍保留声明，缺少渲染器时可能显示代码。不要删除个人组件目录。
 

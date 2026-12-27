@@ -183,7 +183,37 @@ test('Orca serializes concurrent update checks and respects disabling while a ch
   assert.equal(values.lastAutoSuccess,undefined)
 })
 
-test('Opening the catalog leaves older Skill and board settings intact with legacy auto opt-in',t=>{
+test('Orca startup sync is local, upgrade-only and independent from release checks',t=>{
+  const home=mkdtempSync(join(tmpdir(),'skill-startup-'))
+  t.after(()=>rmSync(home,{recursive:true,force:true}))
+  const {settings,statusBarItems}=JSON.parse(readFileSync(new URL('../orca-plugin.json',import.meta.url))).contributes
+  assert.equal(settings.find(x=>x.key==='autoSkill').default,true)
+  assert.equal(settings.find(x=>x.key==='autoUpdate').default,false)
+  assert(statusBarItems.some(x=>x.id==='skill-sync'))
+  execFileSync(process.execPath,['--input-type=module','-e',`
+    import activate from './plugin/worker.mjs'
+    import assert from 'node:assert/strict'
+    import {existsSync,mkdirSync,writeFileSync,readFileSync} from 'node:fs'
+    import {homedir} from 'node:os'
+    const root=homedir()+'/.agents'
+    const notices=[]
+    const worker={panels:{handle(){}},settings:{get:async()=>true},
+      host:{call:async(name,item)=>notices.push(item.visible)}}
+    await activate(worker)
+    assert(!existsSync(root),'Activation must not install a skill or start the download service')
+    const dir=root+'/skills/intelligent-ui'
+    mkdirSync(dir,{recursive:true})
+    const path=dir+'/package.json'
+    const future='{"version":"999.0.0"}'
+    writeFileSync(path,future)
+    await activate(worker)
+    assert.equal(readFileSync(path,'utf8'),future)
+    assert.deepEqual(notices,[false,false])
+    assert(!existsSync(root+'/.orca-skill-backups'))
+  `],{env:{...process.env,HOME:home,USERPROFILE:home},timeout:10000})
+})
+
+test('Orca startup sync preserves opt-outs and modified skills, and recovers after a settings error',t=>{
   const home=mkdtempSync(join(tmpdir(),'intelligent-ui-updates-'))
   t.after(()=>rmSync(home,{recursive:true,force:true}))
   const scratch=join(home,'.agents','intelligent-ui')
@@ -201,13 +231,25 @@ test('Opening the catalog leaves older Skill and board settings intact with lega
   execFileSync(process.execPath,['--input-type=module','-e',`
     import assert from 'node:assert/strict'
     import activate from ${JSON.stringify(worker)}
-    const methods={}
-    activate({panels:{handle:(key,fn)=>methods[key]=fn},settings:{
-      get:key=>{assert.equal(key,'autoSkill');return false}
-    }})
+    const methods={},warnings=[]
+    let choice=false
+    const plugin={panels:{handle:(key,fn)=>methods[key]=fn},
+      settings:{get:()=>{if(choice==='error')throw Error('Settings unavailable');return choice}},
+      host:{call:async(name,item)=>warnings.push([name,item.id,item.visible])}}
+    await activate(plugin)
+    assert.deepEqual(warnings.at(-1),['statusBar.update','skill-sync',false])
     const result=await methods.catalog({lang:'en'})
     assert.equal(result.ok,true,result.error)
     assert.equal(result.value.version,'4.6.1')
+    assert.equal(result.value.retained,false)
+    choice='error'
+    assert.equal((await methods.catalog()).value.retained,true)
+    choice=true
+    assert.equal((await methods.catalog()).value.retained,true,'A local edit blocks automatic replacement')
+    assert.deepEqual(warnings.at(-1),['statusBar.update','skill-sync',true])
+    choice=false
+    assert.equal((await methods.catalog()).value.retained,false)
+    assert.equal(warnings.at(-1)[2],false)
     assert.equal(typeof methods.install,'function')
   `],{env:{...process.env,HOME:home,USERPROFILE:home},timeout:10000})
   assert.equal(readFileSync(prefs,'utf8'),boardSettings)

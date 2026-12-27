@@ -1,5 +1,6 @@
 import {linkSync,unlinkSync,lstatSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {compile,render} from './compiler.mjs'
 import {dir,basic,normalize,original,checkDir,pathFor,entries,read,aliases,load,componentSource} from './component-files.mjs'
 export {aliases,load}
@@ -38,17 +39,80 @@ export const keywords={
 export function reuse(id,params,trackerPreferences) {
   return render(load(id),params,trackerPreferences)
 }
+// Expand only descriptive terms. A parameter like "capacity" alone does not imply packing.
+const relatedTerms=[
+  [/顺延|装填|装箱|分页|溢出|跨排|\b(?:spillover|packing|pagination|overflow)\b/,'顺延 装填 容量 排布 分页 装箱 跨排 溢出 spillover packing pagination overflow'],
+  [/映射|重排|置换|去向|\b(?:mapping|permutation|reorder)\b/,'映射 重排 置换 来源 去向 排列 mapping permutation reorder placement'],
+  [/传播|扩散|波前|\b(?:propagation|diffusion|wavefront)\b/,'传播 扩散 波前 波及范围 propagation diffusion wavefront'],
+  [/滑窗|滑动窗口|重叠|\b(?:sliding window|overlap)\b/,'滑窗 滑动窗口 重叠 边界 覆盖 sliding window overlap boundary coverage'],
+  [/连通|拓扑|换乘|接点|\b(?:connectivity|topology|junction)\b/,'连通性 拓扑 换乘 接点 路径 connectivity topology junction transfer'],
+  [/反馈|回路|闭环|\b(?:feedback|closed loop)\b/,'反馈 回路 闭环 feedback closed loop'],
+  [/瓶颈|积压|排队|队列|\b(?:bottleneck|backlog|queue|queuing)\b/,'瓶颈 排队 队列 积压 吞吐 bottleneck queue backlog throughput']
+]
+// Keep search hints out of executable inputs, exports and older clients' JSX parsers.
+const hintKeys=['purpose','concepts','contexts','limits']
+const hintFile=(file,source)=>file+'.'+createHash('sha256').update(normalize(source)).digest('hex')+'.json'
+function checkHints(info){
+  assert(info && typeof info==='object' && !Array.isArray(info),'Invalid discovery hints')
+  for(const [key,value] of Object.entries(info)){
+    assert(hintKeys.includes(key) && typeof value==='string' && value.length<=72 &&
+      value.split('|').every(part=>/^[\p{L}\p{N}][\p{L}\p{N} -]*$/u.test(part.trim())) &&
+      !/(?:\d{6}|\d{4}-\d{1,2}-\d{1,2}|[a-z0-9-]{32}|password|secret|token|api[ -]?key|密钥|密码|口令|身份证|客户|手机号|(?:project|meeting|customer|client|会议)\s)/i.test(value),
+      'Use short generic discovery terms separated by |')
+  }
+  return info
+}
+function readHints(file,source){
+  try{
+    const path=hintFile(file,source)
+    const stat=lstatSync(path,{throwIfNoEntry:false})
+    if(stat?.isFile() && stat.size<=2048)return checkHints(JSON.parse(readFileSync(path,'utf8')))
+  }catch{ /* Bad optional hints must not hide a valid template. */ }
+  return {}
+}
+function discover(id,ui,source){
+  const {title}=ui.p
+  const hints=readHints(pathFor(id),source)
+  const {purpose,concepts,contexts}=hints
+  const description=[id,title,purpose,concepts,contexts].join(' ').toLowerCase().replaceAll('-',' ')
+  const related=relatedTerms.filter(([pattern])=>pattern.test(description)).map(([,terms])=>terms)
+  const controls=new Set()
+  function visit(node){
+    if(['Choice','Slider','Toggle','Button','Tabs','Checklist'].includes(node.tag))controls.add(node.tag)
+    if(node.page)visit(node.page.ui)
+    for(const child of node.children??[])if(child?.tag)visit(child)
+  }
+  visit(ui)
+  return {purpose:title,...hints,controls:[...controls],related}
+}
+const categories=['general','tracking','workspace']
+function readCatalog(){
+  try{
+    const rows=JSON.parse(readFileSync(new URL('./catalog.json',import.meta.url),'utf8'))
+    assert(Array.isArray(rows) && rows.length && rows.every(row=>
+      typeof row?.id==='string' && row.id && typeof row.title==='string' && row.title &&
+      categories.includes(row.category) && Array.isArray(row.requires) &&
+      row.params && typeof row.params==='object' && !Array.isArray(row.params)))
+    return rows
+  }catch{
+    throw Error('Built-in catalog missing or invalid. Reinstall Intelligent UI. 内置组件目录缺失或损坏，请重新安装 Intelligent UI。')
+  }
+}
 let index
 export function list(query='',limit=64,tier,trackerPreferences,category) {
   assert(!tier || tier==='basic' || tier==='advanced','Unknown tier')
-  assert(!category || ['general','tracking','workspace'].includes(category),'Unknown category')
-  index??=JSON.parse(readFileSync(new URL('./catalog.json',import.meta.url),'utf8'))
+  assert(!category || categories.includes(category),'Unknown category')
+  index??=readCatalog()
   const matches=[],personal=new Set(entries())
-  const key=query.toLowerCase()
+  const key=query.trim().toLowerCase()
+  const terms=[...new Set(key.split(/\s+/))]
   const bundled=key.startsWith('basic:')
-  function add(tier,title,use,params,group,words=''){
-    if([use,title,...Object.keys(params),words].some(s=>s.toLowerCase().includes(key)))
-      matches.push({tier,title,...(group===undefined?{}:{category:group}),example:{use,params:structuredClone(params)}})
+  function add(tier,title,use,params,group,words='',discovery){
+    const fields=[use,title,...Object.keys(params),words]
+    if(discovery)fields.push(discovery.purpose,discovery.concepts,discovery.contexts,...discovery.controls,...discovery.related)
+    const indexText=fields.filter(Boolean).join(' ').toLowerCase()
+    if(terms.every(term=>indexText.includes(term)))
+      matches.push({tier,title,...(group===undefined?{}:{category:group}),...(discovery&&{discovery}),example:{use,params:structuredClone(params)}})
   }
   for(const row of index){
     const {id,title,params,requires}=row
@@ -70,7 +134,7 @@ export function list(query='',limit=64,tier,trackerPreferences,category) {
       const source=read(id,dir)
       if(original(id,source))continue
       const {ui,defaults}=compile(source,{},false,undefined,undefined,trackerPreferences)
-      add('advanced',ui.p.title,id,defaults)
+      add('advanced',ui.p.title,id,defaults,undefined,'',discover(id,ui,source))
     }catch(error){
       if(error.code!=='TRACKER_PREFERENCE')console.error('Skipped invalid component',JSON.stringify(id))
     }
@@ -83,7 +147,8 @@ export function list(query='',limit=64,tier,trackerPreferences,category) {
 export function search({query='',tier,category,full=!!query.trim()}={},preferences){
   const items=list(query.trim(),Infinity,tier,preferences,category)
   const exact=items.find(x=>x.example.use===query.trim())
-  return (exact?[exact]:items).map(({tier,title,example})=>full?{tier,title,example}:{tier,title,use:example.use})
+  return (exact?[exact]:items).map(({tier,title,example,discovery})=>full?
+    {tier,title,example,...(discovery&&{discovery})}:{tier,title,use:example.use})
 }
 export function listArgs(args,preferences){
   const positional=[]
@@ -99,7 +164,19 @@ export function listArgs(args,preferences){
 export function save(id,source,trackerPreferences,automatic=false) {
   const file=pathFor(id)
   source=normalize(source)
-  const {ui,defaults}=compile(source,{},false,undefined,undefined,trackerPreferences)
+  const hints={}
+  const {ui,defaults}=compile(source,{},false,root=>{
+    const attrs=root.openingElement.attributes
+    for(let i=attrs.length-1;i>=0;i--){
+      const attr=attrs[i],key=attr.name?.name
+      if(!hintKeys.includes(key))continue
+      assert(!Object.hasOwn(hints,key),'Duplicate discovery field')
+      hints[key]=attr.value?.value
+      source=source.slice(0,attr.start).trimEnd()+source.slice(attr.end)
+      attrs.splice(i,1)
+    }
+    checkHints(hints)
+  },undefined,trackerPreferences)
   assert(Object.keys(defaults).length,'Define reusable Param values first')
   if(automatic){
     // Heuristics cannot establish provenance. Reject contextual defaults rather than storing a reply.
@@ -128,6 +205,10 @@ export function save(id,source,trackerPreferences,automatic=false) {
   mkdirSync(dir,{recursive:true,mode:0o700})
   checkDir()
   writeFileSync(file,source,{flag:'wx',mode:0o600})
+  if(Object.keys(hints).length){
+    try{writeFileSync(hintFile(file,source),JSON.stringify(hints),{flag:'wx',mode:0o600})}
+    catch{console.error('Component saved. Optional discovery hints could not be written.')}
+  }
   return {status:'saved',use:id,params:defaults,tier:'advanced'}
 }
 
@@ -190,5 +271,10 @@ export function archive(id,expected) {
   assert(!reasons.length,reasons.join(' '))
   const backup=file+'.'+Date.now()+'.bak'
   linkSync(file,backup)
+  if(Object.keys(readHints(file,expected)).length){
+    const path=hintFile(file,expected)
+    linkSync(path,backup+'.json')
+    unlinkSync(path)
+  }
   unlinkSync(file)
 }

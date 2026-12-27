@@ -1,6 +1,6 @@
-# Intelligent UI · DeepSeek Harness 4.15.2
+# Intelligent UI · DeepSeek Harness 4.15.5
 
-声明的 DSH 宿主范围为 `>=0.2.2-rc.2 <0.4.0-0`，包含 0.3.x 预发布版。下限取自 [DSH 首次声明聊天代码块插槽的版本](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.2/packages/client/ui-chat/src/client/apply.ts)。未来版本仍需保留该接口。与 Orca 共用受限 JSX 编译器、表达式、图例和绘图引擎。两个宿主的安装包各自独立。
+4.15.5 在原有 DSH 范围 `>=0.2.2-rc.2 <0.4.0-0` 上新增对 `0.4.0-rc.1` 的支持。该宿主移除了 `STRUCTURED_OUTPUT`，插件会在该键缺失时使用固定的提示词顺序。公开索引中的 4.15.2 仍沿用原范围。下限取自 [DSH 首次声明聊天代码块插槽的版本](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.2/packages/client/ui-chat/src/client/apply.ts)。与 Orca 共用受限 JSX 编译器、表达式、图例和绘图引擎。两个宿主的安装包各自独立。
 
 [安装说明](../README.zh-CN.md#deepseek-harness) · [可安装的组合包](../packages/dsh-intelligent-ui)
 
@@ -16,7 +16,7 @@
 
 ## 对话图解
 
-4.15.2 发布包包含 44 个基础组件和 10 个演示。手机用户请选用 [DSH Go 专用包](../dsh-go/README.md)。可在已安装插件的详情页切换「显示 PNG / SVG 下载按钮」。
+4.15.5 发布包包含 44 个基础组件和 10 个演示。手机用户请选用 [DSH Go 专用包](../dsh-go/README.md)。可在已安装插件的详情页切换「显示 PNG / SVG 下载按钮」。
 
 图解支持 Graph、Sequence、Bar、Area、Table、Toggle 和 Use 的只读数值输入。可以直接在对话里要求「画一张任务分支与汇合图，下面用可筛选表格列出各节点状态」。图解右上角 PNG 和 SVG 可保存当前画面，详见[语法](../intelligent-ui/references/jsx.md)和[英文速查](../intelligent-ui/references/jsx.en.md)。组件库仍通过已有命令访问，未增加试玩页。
 

@@ -149,7 +149,7 @@ body[data-theme=light]{color-scheme:light;--bg:#fafbfd;--fg:#19212c;--accent:#03
 <p id="updateResult" role="status"></p><p id="updateChannel" hidden></p>
 <div id="updateRoutes"><button id="releaseNotes" hidden></button><button id="pluginDirectory" hidden></button><button id="manualZip" hidden></button><button id="diagnose" hidden></button><button id="copyRelease" hidden></button></div>
 <code id="switchSource" hidden></code><p id="updateFeedback" role="status"></p>
-<label class="setting"><span><span id="skillAutoLabel"></span><small id="skillAutoHint"></small></span><input type="checkbox" role="switch" id="autoSkill"></label>
+<label class="setting"><span><span id="skillAutoLabel"></span><small id="skillAutoHint"></small></span><input type="checkbox" role="switch" id="autoSkill" disabled></label>
 <label class="setting"><span><span id="autoLabel"></span><small id="autoHint"></small></span><input type="checkbox" role="switch" id="automatic"></label>
 </div></div>
 <div id="guide" hidden>
@@ -251,7 +251,7 @@ const labels={
   designLabel:['Design visuals and grow my library','优化图解设计并积累个人组件'],
   privacyLabel:['Privacy and local data','隐私与本地数据'],
   privacyInfo:['Linked chats may read local session mappings from agent-session-domain.db. Previewing or bookmarking reads visible excerpts (12 per page, 160 characters each). Only references are bookmarked. Explicit cross-chat imports read figures in chat-scratch. Personal templates are shared across local chats and survive uninstall. Review or archive them in Library → Personal. See README for data and cleanup details.','关联对话可能只读查询本机 agent-session-domain.db。预览或标记时读取可见消息摘录，每页最多 12 条，每条最多 160 字，标记仅存引用。明确跨会话导入时读取 chat-scratch 中的图解。个人模板在本机跨会话共享，卸载后仍保留，可在组件库的个人区查看或移出。详见主页的数据与清理说明。'],
-  designHint:['Design first. Search both libraries, then save missing reusable pieces locally. Turn off to stop automatic saves.','先设计，再查两库。缺少的通用组件逐个保存到本机个人库。关闭后不再自动入库。'],
+  designHint:['Identify what needs explaining, search both libraries by purpose and draw missing relationships. Turn off to stop automatic saves.','先找出需要图解的难点，按用途查两库。模板表达不全时原创补图，通用组件保存在本机。关闭后不再自动入库。'],
   answersHint:['Shared by supported local hosts. Start a new chat to reload guidance. Manual figures stay available.','同一用户的新版插件共享。新对话加载最新指引，关闭后仍可手动作图。'],
   resetAnswers:['Back up and reset answer settings','备份并重置回答设置'],
   downloadsLabel:['Show PNG / SVG buttons','显示 PNG / SVG 下载按钮'],
@@ -266,8 +266,8 @@ const labels={
   checkVersion:['Check for updates','检查更新'],
   releaseNotes:['Release notes & downloads','发行说明与下载'],pluginDirectory:['Orca plugin directory','Orca 插件目录'],copyRelease:['Copy Git release URL','复制 Git 发行链接'],
   manualZip:['Download ZIP','下载安装包'],diagnose:['Copy diagnostics','复制诊断信息'],
-  skillAutoLabel:['Auto-upgrade shared skill','自动升级共享技能'],
-  skillAutoHint:['Upgrade recognized older copies on panel load. Keep board settings.','打开面板时仅升级已识别的旧版，保留看板设置。'],
+  skillAutoLabel:['Update shared skill with plugin','随插件更新共享技能'],
+  skillAutoHint:['On by default. When the plugin starts, it backs up and updates recognized older versions. Local edits and board settings are preserved.','默认开启。插件启动时备份并升级已识别的旧版，保留本地修改和看板设置。'],
   autoLabel:['Check stable releases automatically','自动检查正式版'],
   autoHint:['Checks while this panel is open. For automatic catalog installation, use Orca Settings → Plugins → ⋯. Shared skill upgrades are separate.','面板打开时检查版本。目录版自动安装由 Orca「设置 → 插件 → ⋯」管理。共享技能自动升级使用独立开关。'],
   helpTitle:['Help · Setup and everyday use','使用帮助 · 首次接入与日常使用'],
@@ -294,7 +294,7 @@ const labels={
   example:['Fill example','填入示例'],exportTitle:['Export template','导出组件'],
   copy:['Copy JSX','复制 JSX'],download:['Save .jsx file','另存为 .jsx'],
   save:['Save to Personal','存入个人区'],setupTitle:['Set up chat','聊天接入'],
-  note:['Install once to use visuals in native chat. Upgrade only when the skill is older. Known releases are backed up. Upgrades keep your board preferences.','让 Agent 在原生聊天里插图。首次使用或技能版本较旧时点击下方按钮即可，已有同版无需重装。已知旧版会备份。升级保留已有看板设置。'],
+  note:['Install once for native chat. The skill follows plugin updates by default. Use the button below for manual upgrades. Start a new chat after updating.','首次接入时安装一次。此后共享技能默认随插件更新，也可用下方按钮手动升级。更新后请新建聊天。'],
   install:['Install / upgrade skill','安装或升级共享技能'],
   next:['Use Node 22+. Enable Inline visuals and start a new chat.','需要 Node 22+。开启内联可视化后新建聊天。']
 }
@@ -1011,7 +1011,12 @@ async function refresh(next=group,target=selectedItem(),previous){
   updateText()
   const latest=await request('catalog',{lang:t('en','zh')})
   if(n!==serial)return
+  if(!Array.isArray(latest?.items)||!Array.isArray(latest.samples)||!Array.isArray(latest.enumLabels)||
+     latest.samples.length!==latest.enumLabels.length||latest.enumLabels.some(label=>typeof label!=='string'))
+    throw Error(t('Incomplete component catalog. Refresh to retry.','组件目录不完整，请点击右上角刷新重试。'))
   catalog=latest
+  $('autoSkill').checked=catalog.autoSkill===true
+  $('autoSkill').disabled=false
   showDownloads(catalog.downloads!==false)
   showAnswers(catalog.answerPreferences)
   if(temporary.length&&trackerPreferences?.revision!==catalog.trackerPreferences?.revision){
@@ -1145,13 +1150,14 @@ $('remove').onclick=run(async()=>{
   await refresh()
 })
 run(async()=>{
-  await run(refresh)()
-  $('autoSkill').checked=await orca.settings.get('autoSkill')===true
   $('autoSkill').onchange=run(async()=>{
     const box=$('autoSkill')
+    box.disabled=true
     try{await orca.settings.set('autoSkill',box.checked)}catch(e){box.checked=!box.checked;throw e}
-    if(box.checked)await refresh()
+    finally{box.disabled=false}
+    await refresh()
   })
+  await run(refresh)()
   $('automatic').checked=await orca.settings.get('autoUpdate')===true
   if($('automatic').checked)void checkUpdates('auto')
   setInterval(()=>{if($('automatic').checked && !$('automatic').disabled)void checkUpdates('auto')},900000)

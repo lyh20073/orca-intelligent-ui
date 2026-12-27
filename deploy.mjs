@@ -27,6 +27,10 @@ export const files=[...Object.keys(legacy),
 const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex')
 // Fingerprints include the bundled parsers. Do not trust a version number alone.
 export const releases={
+  '4.15.5':'5f86a7dc14471dcdbba8295872e93e241f847129fef0d3758836f4a087610403',
+  '4.15.5-rc.3':'a5cadfca566d9573e3bd92004a2eb2ad0f4a3c82ed9267cfc2eb7594b46ca6ed',
+  '4.15.5-rc.2':'9570b717c2b328e01c7198b4e6dea76c68ca7339d25a9ec046f95d331cc80092',
+  '4.15.5-rc.1':'6c2fb79b7c0c7aff90beea0d6246a28ca8cd2e43b16924aa0b4f00ba6b163d93',
   '4.15.4':'6b8d4c12bec4eb34d697780ef050451fa7f6a912e6a36c94353a500c8101d668',
   '4.15.3':'12976ae41042b3ec9cd389d6f6dbb93f9770428070122459deba36f2e9e9b9bf',
   '4.15.2':'e54293f0599cb77a24d0db634cacedadb93f9499c449a9527b25c39b4a80ca39',
@@ -107,12 +111,13 @@ function inventory(dir,prefix='',result={}) {
   return result
 }
 
-export function deploy(home,action,{preserveBoards=false}={}) {
+export function deploy(home,action,{preserveBoards=false,automatic=false}={}) {
   const shared=join(home,'.agents','skills','intelligent-ui')
   const backups=join(home,'.agents','.orca-skill-backups')
   const release=Object.fromEntries(files.map(f=>[f,hash(join(source,f))]))
   const current=lstatSync(shared,{throwIfNoEntry:false}) ? inventory(shared) : null
   const from=current && version(current)
+  if(automatic)assert(from && version(release),'Unrecognized skill. Original retained.')
   const restore=action?.startsWith('--restore-') ? action.slice(10) : null
   if (restore!==null) assert(Object.hasOwn(releases,restore),'Unknown backup version')
   const rollback=action==='--rollback' || !!restore

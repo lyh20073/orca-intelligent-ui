@@ -44,7 +44,7 @@ Use Checklist for independent local checks, Tabs for browsing, Comparison for tw
 </UI>
 ```
 
-已启用设计优先时先确定布局和交互，再用 --list 同查两库。参数不明用 node "{{library}}" --list ID 查看示例，--category general、tracking 或 workspace 筛选目录，--full 查看完整参数。
+已启用设计优先时，先找出读者需要脑补的去向、约束或变化，再用 --list 按关系同查两库。如果仍要靠文字还原路径或位置，直接用 Diagram 补画，保留编号与尺度。用共享 State 联动相关视图，核对首屏与边界，区分示意与实测。参数不明用 node "{{library}}" --list ID 查看示例，--category 只筛选内置目录，--full 查看完整参数。个人组件的 discovery 只提供检索线索，按实际限制核对。
 
 ## 基础组件
 

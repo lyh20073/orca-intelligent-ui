@@ -1,5 +1,7 @@
 # Restricted JSX quick reference
 
+When saving a reusable component with --save-designed or --save, the root UI may include short generic hints such as purpose="Trace movement" concepts="spillover|capacity" contexts="pagination|packing" limits="Two batches". Each field accepts up to 72 characters of letters, numbers, spaces, hyphens and | separators. Omit these attributes from render and compose inputs. Never include private details. Space-separated search terms must all match. Treat discovery.related as suggestions and verify applicability.
+
 Use one UI root with a title. JSX here is data. Never include JS statements, property access, event handlers, arbitrary HTML, remote URLs, or scripts. Use text nodes inside Text, Heading, Badge, or Note. Keep labels short and put the takeaway in the surrounding answer. The example below uses illustrative data.
 
 ```jsx

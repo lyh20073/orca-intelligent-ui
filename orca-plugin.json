@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "intelligent-ui",
   "name": "Intelligent UI",
-  "version": "4.15.4",
+  "version": "4.15.5",
   "description": "Interactive diagrams in Orca chat with independent inline figures beside each explanation. Compose 44 reusable components, try 10 demos and share local templates with DeepSeek Harness. Track tasks in Overview and Scopes. Install the shared skill from Settings.",
   "license": "MIT",
   "homepage": "https://orca.dev/plugins/lyh20073/orca-intelligent-ui",
@@ -39,6 +39,13 @@
   "pluginApi": 1,
   "main": "plugin/worker.mjs",
   "contributes": {
+    "statusBarItems": [
+      {
+        "id": "skill-sync",
+        "icon": "refresh",
+        "tooltip": "Intelligent UI · Skill"
+      }
+    ],
     "panels": [
       {
         "id": "library",
@@ -89,6 +96,12 @@
           "linked controls · 参数联动与覆盖"
         ],
         "default": "sun-shadow"
+      },
+      {
+        "key": "autoSkill",
+        "title": "Update installed skill with plugin / 随插件更新已安装的共享技能",
+        "type": "boolean",
+        "default": true
       },
       {
         "key": "autoUpdate",

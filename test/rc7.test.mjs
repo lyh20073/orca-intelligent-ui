@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
-import {mkdtempSync,readFileSync,rmSync,mkdirSync,writeFileSync} from 'node:fs'
+import {mkdtempSync,readFileSync,readdirSync,rmSync,mkdirSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {load} from '../intelligent-ui/engine/library.mjs'
@@ -28,6 +28,8 @@ test('answer settings independently gate the agent guidance and program, with ma
     const policy=JSON.parse(run('','--policy').stdout)
     assert.equal(policy.designFirst,designFirst)
     assert.equal(policy.instructions.includes('--save-designed'),designFirst)
+    assert.equal(policy.instructions.includes('trace one object'),designFirst)
+    assert.equal(policy.instructions.includes('reconstruct'),designFirst)
     assert.equal(policy.instructions.includes('group by'),organizeAnswers)
     assert.equal(policy.instructions.includes('outline'),answerOutline)
     const out=run(draft,'--reply','--compact','--guided')
@@ -39,6 +41,56 @@ test('answer settings independently gate the agent guidance and program, with ma
   assert.equal(run('{"use":"outline"}').status,0)
   save({answerOutline:'yes'})
   assert.equal(JSON.parse(run('','--policy').stdout).instructions,'')
+})
+test('personal discovery follows the relationship across domains and keeps raw content out of the index',t=>{
+  const {run,home}=fixture(t)
+  const lookup=(...args)=>{
+    const result=run('','--list',...args)
+    assert.equal(result.status,0,result.stderr)
+    return JSON.parse(result.stdout)
+  }
+  const dir=join(home,'.agents','intelligent-ui','components')
+  mkdirSync(dir)
+  const legacy='<UI title="定长装填与顺延"><Param name="capacity" value={8}/><Text>内部示例</Text></UI>'
+  writeFileSync(join(dir,'bins.jsx'),legacy)
+  writeFileSync(join(dir,'other.jsx'),legacy.replace('定长装填与顺延','测量值'))
+  for(const term of ['排布','分页','装箱','pagination','PACKING','容量 顺延'])
+    assert.deepEqual(lookup(term).map(x=>x.example.use),['bins'],term)
+  assert.equal(readFileSync(join(dir,'bins.jsx'),'utf8'),legacy)
+  assert.deepEqual(lookup('内部示例'),[])
+  assert.deepEqual(lookup('分页','basic'),[])
+  assert.deepEqual(lookup('分页','--category','general'),[])
+  const info='purpose="比较连通性" concepts="交叉|换乘" contexts="铁路|circuit" limits="仅两条线路"'
+  const source='<UI title="交点" '+info+'><Param name="n" value={2}/><State name="v" initial={0}/><Choice label="样例" options="A|B" bind="v"/></UI>'
+  const saved=run(source,'--save-designed','junctions')
+  assert.equal(saved.status,0,saved.stderr)
+  const hit=lookup('换乘 circuit')[0]
+  assert.equal(hit.example.use,'junctions')
+  assert.equal(hit.discovery.purpose,'比较连通性')
+  assert.equal(hit.discovery.limits,'仅两条线路')
+  assert.deepEqual(hit.discovery.controls,['Choice'])
+  assert.deepEqual(lookup('铁路'),[hit])
+  assert.deepEqual(lookup('连通性'),[hit])
+  assert.deepEqual(lookup('junctions'),[hit])
+  assert.deepEqual(lookup('分页 交叉'),[])
+  assert(lookup().every(x=>!x.discovery&&!x.example))
+  assert.equal(run('<UI title="Example"><Use id="junctions"/></UI>').status,0)
+  for(const bad of ['purpose="https://private"','contexts="A&#64;B"','concepts="A||B"','limits={n}','purpose="password abc"','purpose="Project Willow"','contexts="2026-12-23"','limits="A" limits="B"','concepts="'+ 'a'.repeat(90)+'"']){
+    assert.notEqual(run(source.replace(info,bad),'--save-designed','unsafe').status,0,bad)
+  }
+  const stored=readFileSync(join(dir,'junctions.jsx'),'utf8')
+  assert.equal(stored,source.replace(' '+info,''))
+  assert.equal(JSON.parse(run(source.replace('铁路','地铁'),'--save-designed','copy').stdout).use,'junctions')
+  assert.equal(JSON.parse(run(load('basic:interval').replace('<UI ','<UI purpose="区间" '),'--save','clone').stdout).tier,'basic')
+  const hints=join(dir,readdirSync(dir).find(name=>name.endsWith('.json')))
+  writeFileSync(join(dir,'junctions.jsx'),stored.replace('交点','另一个图'))
+  assert.deepEqual(lookup('铁路'),[])
+  writeFileSync(join(dir,'junctions.jsx'),stored)
+  for(const bad of ['{', '{"contexts":"https://private"}','{"unexpected":"铁路"}',' '.repeat(2500)]){
+    writeFileSync(hints,bad)
+    assert.deepEqual(lookup('铁路'),[])
+    assert.equal(lookup('junctions')[0].title,'交点')
+  }
 })
 test('outlines exclude fenced code and skip short or repeated outlines',()=>{
   const headings=[]

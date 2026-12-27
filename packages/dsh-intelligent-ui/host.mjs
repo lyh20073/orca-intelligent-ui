@@ -13,7 +13,8 @@ export function apply(ctx) {
     invocation:{modelInvocable:true,userInvocable:true},path,resourceBase:{kind:'directory',path:dirname(path)}
   }
   ctx.systemPrompt.section({
-    name:'intelligent-ui:fence',order:ctx.systemPrompt.getSectionOrder('STRUCTURED_OUTPUT'),
+    // DSH 0.4.0-rc.1 removed STRUCTURED_OUTPUT. Keep the fence before HARNESS_SOURCE.
+    name:'intelligent-ui:fence',order:ctx.systemPrompt.getSectionOrder('STRUCTURED_OUTPUT')??9900,
     get text(){return [content.split('## ')[0].trim(),answerPolicy().instructions].filter(Boolean).join('\n')}
   })
   ctx.inject(['skills'],scope=>scope.skills.registerProvider(()=>({
