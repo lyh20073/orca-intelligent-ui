@@ -41,7 +41,7 @@ export function reuse(id,params,trackerPreferences) {
 }
 // Expand only descriptive terms. A parameter like "capacity" alone does not imply packing.
 const relatedTerms=[
-  [/顺延|装填|装箱|分页|溢出|跨排|\b(?:spillover|packing|pagination|overflow)\b/,'顺延 装填 容量 排布 分页 装箱 跨排 溢出 spillover packing pagination overflow'],
+  [/顺延|装填|装箱|分页|溢出|跨排|\b(?:spillover|packing|pagination|overflow)\b/,'顺延 装填 容量 排布 分页 装箱 跨排 溢出 页满 换页 换行 移到下一行 物品超过一排的容量时把剩余物品放到下一排 前面插入元素使后续位置后移 spillover packing pagination overflow'],
   [/映射|重排|置换|去向|\b(?:mapping|permutation|reorder)\b/,'映射 重排 置换 来源 去向 排列 mapping permutation reorder placement'],
   [/传播|扩散|波前|\b(?:propagation|diffusion|wavefront)\b/,'传播 扩散 波前 波及范围 propagation diffusion wavefront'],
   [/滑窗|滑动窗口|重叠|\b(?:sliding window|overlap)\b/,'滑窗 滑动窗口 重叠 边界 覆盖 sliding window overlap boundary coverage'],
@@ -50,7 +50,7 @@ const relatedTerms=[
   [/瓶颈|积压|排队|队列|\b(?:bottleneck|backlog|queue|queuing)\b/,'瓶颈 排队 队列 积压 吞吐 bottleneck queue backlog throughput']
 ]
 // Keep search hints out of executable inputs, exports and older clients' JSX parsers.
-const hintKeys=['purpose','concepts','contexts','limits']
+const hintKeys=['purpose','concepts','contexts','limits','layout','input','changes','avoid','pairs']
 const hintFile=(file,source)=>file+'.'+createHash('sha256').update(normalize(source)).digest('hex')+'.json'
 function checkHints(info){
   assert(info && typeof info==='object' && !Array.isArray(info),'Invalid discovery hints')
@@ -70,20 +70,37 @@ function readHints(file,source){
   }catch{ /* Bad optional hints must not hide a valid template. */ }
   return {}
 }
-function discover(id,ui,source){
+// Probe the same compiler rules that a parent <Use> will encounter. A
+// slider inside a child does not imply a writable binding in its parent.
+export function describe(id,ui,source,defaults,hints,preferences,bundled=false){
   const {title}=ui.p
-  const hints=readHints(pathFor(id),source)
   const {purpose,concepts,contexts}=hints
   const description=[id,title,purpose,concepts,contexts].join(' ').toLowerCase().replaceAll('-',' ')
-  const related=relatedTerms.filter(([pattern])=>pattern.test(description)).map(([,terms])=>terms)
-  const controls=new Set()
+  const related=bundled?[]:relatedTerms.filter(([pattern])=>pattern.test(description)).map(([,terms])=>terms)
+  const controls=new Set(),view=new Set()
   function visit(node){
-    if(['Choice','Slider','Toggle','Button','Tabs','Checklist'].includes(node.tag))controls.add(node.tag)
+    if(['Choice','Slider','Toggle','Button','Tabs','Checklist','Plane','Fold','Reset'].includes(node.tag))controls.add(node.tag)
+    if(['Diagram','Plot','Graph','Band','Network','Comparison','Matrix','Metric','Table','Heatmap','Timeline','Steps','Plane','TaskTracker','Flow','Sequence','Text'].includes(node.tag))view.add(node.tag)
     if(node.page)visit(node.page.ui)
     for(const child of node.children??[])if(child?.tag)visit(child)
   }
   visit(ui)
-  return {purpose:title,...hints,controls:[...controls],related}
+  const bindings=[]
+  for(const [key,value] of Object.entries(defaults)){
+    if(typeof value!=='number')continue
+    try{
+      compile(source,{},true,undefined,{[key]:true},preferences)
+      bindings.push(key)
+    }catch{ /* Static-only arguments, e.g. initial state and bounds. */ }
+  }
+  const types=[...new Set(Object.values(defaults).map(v=>typeof v))]
+  return {purpose:title,concepts:related.map(t=>t.split(' ')[0]).join('|')||null,contexts:null,
+    layout:[...view].slice(0,6).join('|')||null,input:types.join('|')||null,
+    changes:null,limits:null,avoid:null,pairs:null,...hints,
+    controls:[...controls],bindings,related,declared:Object.keys(hints).sort()}
+}
+function discover(id,ui,source,defaults,preferences){
+  return describe(id,ui,source,defaults,readHints(pathFor(id),source),preferences)
 }
 const categories=['general','tracking','workspace']
 function readCatalog(){
@@ -92,6 +109,9 @@ function readCatalog(){
     assert(Array.isArray(rows) && rows.length && rows.every(row=>
       typeof row?.id==='string' && row.id && typeof row.title==='string' && row.title &&
       categories.includes(row.category) && Array.isArray(row.requires) &&
+      row.discovery && typeof row.discovery.purpose==='string' &&
+      ['controls','bindings','related','declared'].every(k=>Array.isArray(row.discovery[k])&&row.discovery[k].every(v=>typeof v==='string')) &&
+      hintKeys.every(key=>row.discovery[key]==null||typeof row.discovery[key]==='string') &&
       row.params && typeof row.params==='object' && !Array.isArray(row.params)))
     return rows
   }catch{
@@ -109,7 +129,7 @@ export function list(query='',limit=64,tier,trackerPreferences,category) {
   const bundled=key.startsWith('basic:')
   function add(tier,title,use,params,group,words='',discovery){
     const fields=[use,title,...Object.keys(params),words]
-    if(discovery)fields.push(discovery.purpose,discovery.concepts,discovery.contexts,...discovery.controls,...discovery.related)
+    if(discovery)fields.push(discovery.purpose,discovery.concepts,discovery.contexts,discovery.layout,discovery.input,discovery.changes,...discovery.controls,...discovery.related)
     const indexText=fields.filter(Boolean).join(' ').toLowerCase()
     if(terms.every(term=>indexText.includes(term)))
       matches.push({tier,title,...(group===undefined?{}:{category:group}),...(discovery&&{discovery}),example:{use,params:structuredClone(params)}})
@@ -127,14 +147,14 @@ export function list(query='',limit=64,tier,trackerPreferences,category) {
       }catch{ /* Invalid local files must not hide the bundled version. */ }
     }
     if(tier==='advanced'||category&&category!==row.category||requires.some(k=>[false,null].includes(trackerPreferences?.[k])))continue
-    add('basic',title,use,params,row.category,row.keywords)
+    add('basic',title,use,params,row.category,row.keywords,structuredClone(row.discovery))
   }
   if(tier!=='basic'&&!category&&!bundled)for(const id of personal){
     try{
       const source=read(id,dir)
       if(original(id,source))continue
       const {ui,defaults}=compile(source,{},false,undefined,undefined,trackerPreferences)
-      add('advanced',ui.p.title,id,defaults,undefined,'',discover(id,ui,source))
+      add('advanced',ui.p.title,id,defaults,undefined,'',discover(id,ui,source,defaults,trackerPreferences))
     }catch(error){
       if(error.code!=='TRACKER_PREFERENCE')console.error('Skipped invalid component',JSON.stringify(id))
     }
@@ -161,7 +181,55 @@ export function listArgs(args,preferences){
   assert(positional.length<=2,'Expected --list [keyword] [basic|advanced] [--category general|tracking|workspace] [--full]')
   return search({query:positional[0],tier:positional[1],category,full},preferences)
 }
-export function save(id,source,trackerPreferences,automatic=false) {
+export async function recommend({query,similar=false,category,tier,...options},preferences){
+  assert(typeof query==='string'&&query.trim()&&query.length<=160&&typeof similar==='boolean','Use a short generic query')
+  query=query.trim()
+  const rows=list(query.startsWith('basic:')?'basic:':'',Infinity,tier,preferences,category)
+  for(const row of rows)if(row.tier==='basic')row.keywords=keywords[row.example.use.replace(/^basic:/,'')]
+  const {rank}=await import('./discovery.mjs')
+  if(similar){
+    const row=rows.find(r=>r.example.use===query)
+    assert(row,'Unknown template')
+    return rank(rows,[row.discovery.purpose,row.discovery.concepts,row.discovery.contexts].filter(Boolean).join(' '),options,row)
+  }
+  const parts=query.split('+').map(s=>s.trim())
+  assert(parts.length<=3&&parts.every(Boolean),'Use up to three non-empty aspects')
+  if(parts.length===1)return rank(rows,query,options)
+  const groups=[]
+  for(const part of parts)groups.push(await rank(rows,part,options))
+  const found=groups.filter(g=>g.hits.length)
+  // Group choices remain available for individual parts of a compound question.
+  const choices=[
+    {kind:'draw',layout:'同屏并排',build:'Grid + Use or Diagram',when:'统一编号或刻度，同时对照各部分'},
+    {kind:'draw',layout:'共享焦点',build:'State + Choice + Show',when:'保留全貌，切换对象时联动各处细节'}
+  ]
+  return {choices,action:!found.length?'create':found.length<groups.length?'extend':
+    new Set(found.map(g=>g.hits[0].use)).size>1?'compose':'adapt',groups}
+}
+export async function discoveryArgs(args,preferences){
+  const {parseOptions,reuseCount}=await import('./discovery.mjs')
+  if(args[0]==='--check-design'){
+    const [_,id,file,flag]=args
+    assert(id&&args.length<=4&&(!flag||flag==='--offline'),'Use --check-design id [generic.jsx] [--offline]')
+    return checkDesign(id,readFileSync(!file||file==='-'?0:file,'utf8'),preferences,flag==='--offline')
+  }
+  if(args[0]==='--review'){
+    assert(args.length===1)
+    return list('',Infinity,'advanced',preferences).map(({example:{use},discovery})=>{
+      const count=reuseCount(read(use,dir))
+      return {use,count,review:count>=3,missing:hintKeys.filter(k=>!discovery.declared.includes(k))}
+    }).sort((a,b)=>b.count-a.count)
+  }
+  return recommend({...parseOptions(args.slice(1)),similar:args[0]==='--similar'},preferences)
+}
+export async function checkDesign(id,source,preferences,offline=false){
+  const draft=save(id,source,preferences,true,true)
+  if(draft.status==='kept')return draft
+  const {rank}=await import('./discovery.mjs')
+  const result=await rank(list('',Infinity,undefined,preferences),draft.discovery.purpose,{offline},draft)
+  return {status:'candidate',...result}
+}
+export function save(id,source,trackerPreferences,automatic=false,preview=false) {
   const file=pathFor(id)
   source=normalize(source)
   const hints={}
@@ -202,6 +270,7 @@ export function save(id,source,trackerPreferences,automatic=false) {
   }
   assert(!Object.hasOwn(aliases,id) && !entries(basic).includes(id),'Built-in component. Choose a different component id.')
   assert(!lstatSync(file,{throwIfNoEntry:false}),'Name in use. Choose a different component id.')
+  if(preview)return {title:ui.p.title,discovery:describe(id,ui,source,defaults,hints,trackerPreferences)}
   mkdirSync(dir,{recursive:true,mode:0o700})
   checkDir()
   writeFileSync(file,source,{flag:'wx',mode:0o600})

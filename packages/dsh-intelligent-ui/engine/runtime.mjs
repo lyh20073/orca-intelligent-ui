@@ -95,14 +95,36 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
         }
       })
     }
-    const arcs=[], labels=[]
+    const arcs=[], labels=[], nodes=[]
     for (const {tag,p:s} of children) {
       const shape=element(svg,({Dot:'circle',Line:'line',Rect:'rect',Label:'text',Trace:'path',Arc:'path'})[tag],undefined,'svg')
+      nodes.push(shape)
+      const arrow=s.arrow && element(svg,'path',undefined,'svg')
+      const pill=s.pill && element(svg,'rect',undefined,'svg')
+      if(s.dashed)shape.setAttribute('stroke-dasharray','5 4')
+      function tip(x,y,dx,dy){
+        if(!arrow)return
+        if(shape.style.display==='none'||(!dx&&!dy))return arrow.removeAttribute('d')
+        arrow.setAttribute('d','M0 0 L-8 -4 L-8 4 Z')
+        arrow.setAttribute('transform','translate('+x+' '+y+') rotate('+Math.atan2(dy,dx)*180/Math.PI+')')
+        arrow.setAttribute('fill',shape.getAttribute('stroke'))
+        arrow.setAttribute('opacity',read(s.opacity??1))
+      }
       const map={size:'font-size',stroke:'stroke-width'}
+      const outlined=(tag==='Rect'||tag==='Dot') && s.stroke!==undefined
+      if(outlined)map.opacity='fill-opacity'
       if (tag==='Dot') Object.assign(map,{x:'cx',y:'cy'})
       if (tag==='Label') {
-        labels.push(shape)
-        shape.setAttribute('text-anchor','middle')
+        labels.push({shape,pill})
+        shape.setAttribute('text-anchor',s.align??'middle')
+        if(s.bold)shape.setAttribute('font-weight','700')
+        if(pill){
+          svg.insertBefore(pill,shape)
+          pill.setAttribute('fill-opacity','0.14')
+          pill.setAttribute('stroke-opacity','0.55')
+          pill.setAttribute('stroke-width','1.2')
+          pill.setAttribute('rx','6')
+        }
         shape.setAttribute('dominant-baseline','central')
         bindText(shape,s.text)
       }
@@ -114,12 +136,16 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
         const point=el=>el.localName==='circle' ? [el.cx.baseVal.value,el.cy.baseVal.value] :
           [el.x.baseVal.value+el.width.baseVal.value/2,el.y.baseVal.value]
         arcs.push(()=>{
-          const a=svg.children[s.from], b=svg.children[s.to], rise=read(s.rise)
+          const a=nodes[s.from], b=nodes[s.to], rise=read(s.rise)
           if (!Number.isFinite(rise) || Math.abs(rise)>1e6 ||
-              [a,b].some(el=>el.style.display==='none' || el.getAttribute('opacity')==='0'))
+              [a,b].some(el=>el.style.display==='none' || el.getAttribute('opacity')==='0')){
+            if(arrow)arrow.removeAttribute('d')
             return shape.removeAttribute('d')
+          }
           const [x1,y1]=point(a), [x2,y2]=point(b)
-          shape.setAttribute('d',`M${x1} ${y1} Q${(x1+x2)/2} ${(y1+y2)/2-2*rise} ${x2} ${y2}`)
+          const cx=(x1+x2)/2,cy=(y1+y2)/2-2*rise
+          shape.setAttribute('d',`M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}`)
+          tip(x2,y2,x2-cx,y2-cy)
         })
       }
       if (tag==='Trace') {
@@ -141,13 +167,27 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
         let valid=true
         for (const [key,tree] of Object.entries(s)) {
           if (tag==='Arc' && ['from','to','rise'].includes(key)) continue
-          if (key==='color'||key==='text'||(tag==='Trace' && (key==='x'||key==='y'))) continue
+          if (['color','text','align','bold','pill','arrow','dashed','strokeColor'].includes(key)||(tag==='Trace' && (key==='x'||key==='y'))) continue
           const value=read(tree)
-          if (!Number.isFinite(value) || Math.abs(value)>1e6 || (['r','width','height','size','stroke'].includes(key) && value<0)) { valid=false; break }
+          if (!Number.isFinite(value) || Math.abs(value)>1e6 || (['r','rx','width','height','size','stroke'].includes(key) && value<0)) { valid=false; break }
           shape.setAttribute(map[key]??key,value)
         }
         shape.setAttribute(tag==='Line'||tag==='Trace'||tag==='Arc'?'stroke':'fill',color(read(s.color)))
         shape.style.display=valid?'':'none'
+        if(outlined){
+          shape.setAttribute('stroke',color(read(s.strokeColor??s.color)))
+          if(s.opacity===undefined)shape.setAttribute('fill-opacity',1)
+        }
+        if(pill){
+          pill.style.display=shape.style.display
+          pill.setAttribute('opacity',read(s.opacity??1))
+          pill.setAttribute('fill',color(read(s.color??1)))
+          pill.setAttribute('stroke',pill.getAttribute('fill'))
+        }
+        if(arrow && tag==='Line'){
+          const x=read(s.x2),y=read(s.y2)
+          tip(x,y,x-read(s.x1),y-read(s.y1))
+        }
       })
     }
     // Resolve both ends after all nodes have updated, regardless of SVG paint order.
@@ -156,14 +196,21 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
       // Measure in viewBox units after text and positions update. getBBox excludes our transform.
       const fit=()=>{
         if (!svg.clientWidth) return
-        const boxes=labels.map(el=>el.getBBox())
+        const boxes=labels.map(({shape})=>shape.getBBox())
         const pad=Math.min(2,p.width/10,p.height/10)
         boxes.forEach(({x,y,width,height},i)=>{
+          const {shape,pill}=labels[i]
+          if(pill){
+            x-=7;y-=3;width+=14;height+=6
+            for(const [key,v] of Object.entries({x,y,width,height}))pill.setAttribute(key,v)
+          }
           const k=Math.min(1,(p.width-2*pad)/width,(p.height-2*pad)/height)
           const dx=Math.max(pad-x*k,Math.min(0,p.width-pad-(x+width)*k))
           const dy=Math.max(pad-y*k,Math.min(0,p.height-pad-(y+height)*k))
-          if (dx || dy || k<1) labels[i].setAttribute('transform',`translate(${dx} ${dy}) scale(${k})`)
-          else labels[i].removeAttribute('transform')
+          for(const el of pill?[shape,pill]:[shape]){
+            if(dx || dy || k<1)el.setAttribute('transform',`translate(${dx} ${dy}) scale(${k})`)
+            else el.removeAttribute('transform')
+          }
         })
       }
       updates.push(fit)
@@ -781,7 +828,8 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
       const buttons=[]
       function pick(host,name){
         const i=buttons.length
-        const btn=button(host,'',()=>{state[p.key]=i;refresh()})
+        const btn=button(host,'',()=>{state[p.key]=state[p.key]===i?-1:i;refresh()})
+        if(p.highlights?.includes(i))btn.classList.add('is-highlight')
         btn.setAttribute('aria-label',name)
         btn.title=name
         btn.setAttribute('aria-pressed','false')
@@ -796,48 +844,65 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
         grid.style.gridTemplateColumns='minmax(42px,1fr) repeat('+p.columns.length+',minmax(54px,1fr))'
         element(grid,'span')
         for(const c of p.columns)element(grid,'span',c)
+        const span=Math.max(p.max-p.center,p.center-p.min)
         p.rows.forEach((r,i)=>{
           element(grid,'span',r)
           p.values[i].forEach((v,j)=>{
             const cell=pick(grid,r+' · '+p.columns[j]+' = '+v+unit)
-            const f=p.min===p.max ? .5 : (v-p.min)/(p.max-p.min)
+            const diverging=p.center!==undefined
+            const tone=diverging?(v===p.center?'var(--fg)':color(v<p.center?5:2)):'var(--heat)'
+            const strength=diverging?6+(span?57*Math.abs(v-p.center)/span:0):8+55*(p.min===p.max ? .5:(v-p.min)/(p.max-p.min))
             cell.textContent=format(v)
-            cell.style.background='color-mix(in srgb,var(--heat) '+(8+55*f)+'%,var(--bg))'
+            cell.style.background='color-mix(in srgb,'+tone+' '+strength+'%,var(--bg))'
           })
         })
         updates.push(()=>box.style.setProperty('--heat',color(read(p.color??1))))
         const scale=element(box,'div')
         scale.className='heat-scale'
         element(scale,'span',p.min+unit)
-        if(p.min!==p.max){
+        if(p.center!==undefined){
+          scale.classList.add('diverging')
+          element(scale,'i')
+          element(scale,'span',p.center+unit)
+          element(scale,'i')
+          element(scale,'span',p.max+unit)
+        }else if(p.min!==p.max){
           element(scale,'i')
           element(scale,'span',p.max+unit)
         }
       }else{
-        const lo=Math.min(...p.items.map(v=>v[1])),hi=Math.max(...p.items.map(v=>v[2]))
+        const lo=Math.min(...p.items.map(v=>v[1]),p.target??Infinity)
+        const hi=Math.max(...p.items.map(v=>v[2]),p.target??-Infinity)
+        const pos=hi===lo?50:100*((p.target-lo)/(hi-lo))
         const axis=element(box,'div')
         axis.className='time-axis'
         element(axis,'span',lo+unit)
+        if(p.target>lo && p.target<hi)element(axis,'b',p.target+unit)
         if(hi!==lo)element(axis,'span',hi+unit)
         for(const [name,a,b] of p.items){
           const row=pick(box,name+' · '+a+(a===b?'':' – '+b)+unit+(a===b?'':(en?' · Duration ':' · 时长 ')+format(b-a)+unit))
-          row.className='time-event'
+          row.classList.add('time-event')
           element(row,'span',name)
           const track=element(row,'span')
           const mark=element(track,'i')
           mark.style.left=(hi===lo?50:100*((a-lo)/(hi-lo)))+'%'
           mark.style.width=(hi===lo?0:100*((b-a)/(hi-lo)))+'%'
           if(a===b)mark.className='instant'
+          if(p.target!==undefined){
+            const line=element(track,'b')
+            line.className='time-target'
+            line.style.left=pos+'%'
+          }
         }
       }
       const detail=element(box,'output')
       let last
       updates.push(()=>{
-        const selected=buttons[state[p.key]]
+        const selected=state[p.key]>=0?buttons[state[p.key]]:null
         if(last===selected)return
         last?.setAttribute('aria-pressed','false')
-        selected.setAttribute('aria-pressed','true')
-        detail.textContent=selected.title
+        selected?.setAttribute('aria-pressed','true')
+        detail.textContent=selected?.title??''
         last=selected
       })
       return
@@ -895,27 +960,32 @@ export function mount({ui,initial,derived,controls,figure,copyKeys},evaluate,dra
         const filter=button(header,en?'Differences only':'只看差异',()=>{state[p.key]=!state[p.key];refresh()})
         updates.push(()=>filter.setAttribute('aria-pressed',String(!!state[p.key])))
       }
-      for(const [label,a,b] of p.rows){
+      const head=element(box,'div')
+      head.className='pair-head'
+      for(const [i,col] of [...p.columns,en?'Diff':'差异'].entries()){
+        const cell=element(head,'b',col)
+        if(i===Number(p.winner))cell.className='is-winner'
+      }
+      for(const [index,[label,a,b]] of p.rows.entries()){
         const row=element(box,'div')
         row.className=a===b?'pair':'pair changed'
-        const title=element(row,'div')
-        title.className='row'
-        element(title,'b',p.columns[0]+' · '+label)
+        if(p.highlights?.includes(index))row.classList.add('is-highlight')
+        element(row,'b',label)
         let note=a===b?(en?'Same':'相同'):(en?'Different':'不同')
         const decimal=/^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?$/
-        if(p.delta && a!==b && decimal.test(a) && decimal.test(b)){
+        const maxAbs=decimal.test(a)&&decimal.test(b)?Math.max(Math.abs(a),Math.abs(b)):0
+        if(p.delta && a!==b && maxAbs){
           const diff=Number(b)-Number(a)
           if(diff && Math.max(Math.abs(a),Math.abs(b),Math.abs(diff))<=Number.MAX_SAFE_INTEGER)
             note='Δ '+(diff>0?'+':'')+format(diff)
         }
-        element(title,'small',note)
-        const cells=element(row,'div')
-        cells.className='grid'
         for(const [i,value] of [a,b].entries()){
-          const cell=element(cells,'div')
-          element(cell,'small',p.columns[i+1])
-          element(cell,'p',value)
+          const cell=element(row,'div',value)
+          if(i+1===Number(p.winner))cell.className='is-winner'
+          if(maxAbs>0 && Number.isFinite(maxAbs))
+            element(cell,'i').style.width=100*(Math.abs(value)/maxAbs)+'%'
         }
+        element(row,'small',note)
         if(a===b)updates.push(()=>row.hidden=!!state[p.key])
       }
       return

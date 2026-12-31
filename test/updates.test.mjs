@@ -110,12 +110,22 @@ test('Orca check reports safe, source-specific native paths without any install 
 })
 
 test('Orca worker manual checks are read-only and independent of auto cooldown',async t=>{
-  const methods={},settings={autoUpdate:false,lastAutoSuccess:Date.now()},writes=[]
+  // Startup synchronizes installed skills by default, even in a mocked host.
+  // Neither this test nor a regression in that opt-out may touch the developer's profile.
+  const home=mkdtempSync(join(tmpdir(),'iui-check-only-'))
+  for(const key of ['USERPROFILE','HOME']){
+    const before=process.env[key]
+    t.after(()=>{if(before===undefined)delete process.env[key];else process.env[key]=before})
+    process.env[key]=home
+  }
+  t.after(()=>rmSync(home,{recursive:true,force:true}))
+  assert.equal((await import('node:os')).homedir(),home)
+  const methods={},settings={autoSkill:false,autoUpdate:false,lastAutoSuccess:Date.now()},writes=[]
   t.mock.method(globalThis,'fetch',async href=>{
     assert.equal(href,api)
     return release('4.8.0')()
   })
-  activate({panels:{handle:(key,fn)=>methods[key]=fn},settings:{
+  await activate({panels:{handle:(key,fn)=>methods[key]=fn},settings:{
     get:key=>settings[key],set:(...args)=>writes.push(args)
   }})
   for(const enabled of [false,true]){

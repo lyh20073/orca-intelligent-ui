@@ -14,8 +14,8 @@ export function exportTools(main,en){
     const keys=('display position top left right bottom width height padding margin box-sizing overflow opacity '+
       'border-top border-right border-bottom border-left border-radius color background-color background-image box-shadow font-family font-size font-weight '+
       'font-style line-height text-align white-space letter-spacing overflow-wrap vertical-align text-decoration '+
-      'flex-direction flex-wrap align-items align-self justify-content justify-self gap grid-template-columns '+
-      'grid-column grid-row list-style border-collapse text-anchor fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin '+
+      'flex-direction flex-wrap align-items align-self justify-content justify-self gap grid-template-columns grid-template-rows '+
+      'grid-column grid-row list-style border-collapse text-anchor fill fill-opacity stroke stroke-opacity stroke-width stroke-dasharray stroke-linecap stroke-linejoin '+
       'vector-effect z-index accent-color').split(' ')
     const sources=[main,...main.querySelectorAll('*')]
     const targets=[copy,...copy.querySelectorAll('*')]

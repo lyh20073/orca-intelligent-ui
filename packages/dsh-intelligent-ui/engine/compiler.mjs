@@ -13,25 +13,25 @@ const parser = acorn.Parser.extend(jsx())
 const textTags=['Text','Heading','Note','Badge']
 const icons=['desktop','terminal','server','cloud','phone','message','memory','check','clock','layers']
 const tags = {
-  Heatmap:'label rows columns values unit min max color',Timeline:'label items unit',
+  Heatmap:'label rows columns values unit min max color highlight center',Timeline:'label items unit highlight target',
   Scatter:'label points color when',ErrorBand:'label points color when',
   TaskTracker:'scope updated items bots mode pageSize total search labels footnote',
-  Checklist:'label items checked',Tabs:'label options panels initial',Comparison:'label columns rows delta',
+  Checklist:'label items checked',Tabs:'label options panels initial',Comparison:'label columns rows delta highlight winner',
   Guide:'initial details labels options',
   Graph:'label nodes edges active relations matrixOnly layout labels panels options rows',Sequence:'label nodes edges active',Table:'label columns rows active filter linked',
   Toggle:'bind label',Bar:'label points color stack when',Area:'label points y color when',
   Plane:'bindX bindY label color',Use:'',Row:'',Stack:'',Heading:'',Note:'',Badge:'color',Divider:'',Icon:'name color',Image:'src label',
   Stars:'label value color',Steps:'done',Network:'layout label',Layer:'',Node:'label detail note color',
-  Matrix:'label pattern layers',
+  Matrix:'label pattern layers rows columns highlight',
   UI:'title source', State:'name initial', Let:'name value', Grid:'', Box:'', Fold:'label', Show:'when',
   Text:'', Math:'', Term:'', Sup:'', Frac:'', Metric:'label value unit color',
   Slider:'bind label min max step unit play ticks', Choice:'bind label options', Button:'bind value label', Reset:'label',
-  Band:'label value max start bind cells unit color percent inline slim rating fraction', Flow:'from to via steps active color',
+  Band:'label value max start bind cells unit color percent inline slim rating fraction target targetLabel', Flow:'from to via steps active color',
   Legend:'', Key:'label mark color opacity',
   Plot:'xMin xMax yMin yMax xLabel yLabel logY bind', Curve:'label y color when', Series:'label points color when',
-  Diagram:'width height label bindX bindY', Line:'x1 y1 x2 y2 color opacity stroke', Dot:'x y r color opacity anchor',
-  Rect:'x y width height color opacity anchor', Label:'x y text color opacity size',Trace:'x y color opacity stroke',
-  Arc:'from to rise color opacity stroke'
+  Diagram:'width height label bindX bindY', Line:'x1 y1 x2 y2 color opacity stroke dashed arrow', Dot:'x y r color opacity anchor stroke strokeColor dashed',
+  Rect:'x y width height color opacity anchor stroke strokeColor rx dashed', Label:'x y text color opacity size bold align pill',Trace:'x y color opacity stroke',
+  Arc:'from to rise color opacity stroke dashed arrow'
 }
 const shapes = ['Line','Dot','Rect','Label','Trace','Arc']
 const leaves = ['Heatmap','Timeline','Scatter','ErrorBand','TaskTracker','Checklist','Comparison','Graph','Sequence','Table','Toggle','Area','Bar','Plane','Divider','Icon','Image','Stars','Node','Matrix','Slider','Choice','Button','Reset','Metric','Band','Flow','Key',...shapes,'Curve','Series','State','Let']
@@ -252,16 +252,16 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
           if((points+=heat?row.length:1)>2500)fail('Too many data points')
         }
         p[key]=rows
-      } else if (['relations','scope','updated','bots','mode','labels','footnote','items','checked','panels','nodes','edges','columns','rows','pattern','src','layout','note','detail','rating','title','source','name','bind','bindX','bindY','label','unit','options','xLabel','yLabel','from','to','via','steps','mark'].includes(key)) {
+      } else if (['relations','scope','updated','bots','mode','labels','footnote','items','checked','panels','nodes','edges','columns','rows','pattern','src','layout','note','detail','rating','title','source','name','bind','bindX','bindY','label','unit','options','xLabel','yLabel','from','to','via','steps','mark','highlight','align','winner','targetLabel'].includes(key)) {
         const text=ast?.type==='Literal'?ast.value:ast?.type==='Identifier' && values[ast.name]
         if (typeof text!=='string' || !text.trim()) fail('Expected text for '+key)
         p[key] = text
-      } else if (['matrixOnly','linked','search','delta','stack','filter','inline','slim','fraction','ticks','play','logY','percent'].includes(key)) {
+      } else if (['matrixOnly','linked','search','delta','stack','filter','inline','slim','fraction','ticks','play','logY','percent','dashed','arrow','bold','pill'].includes(key)) {
         if (ast) fail('Use bare '+key)
         p[key] = true
       } else {
         if (!ast) fail('Missing '+key)
-        if (tag==='Key' || ['details','pageSize','total','layers','min','max','step','initial','xMin','xMax','yMin','yMax','cells'].includes(key) ||
+        if (tag==='Key' || ['details','pageSize','total','layers','min','max','step','initial','xMin','xMax','yMin','yMax','cells','center'].includes(key) || (tag==='Timeline' && key==='target') ||
             (tag==='Diagram' && ['width','height'].includes(key))) {
           const num = evaluate(expression(ast,new Set(),budget),{})
           if (!Number.isFinite(num) || Math.abs(num)>1e100) fail('Invalid constant '+key+'. Use a literal or static Param, not State.')
@@ -269,7 +269,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
         } else {
           const tree = expr(ast,(['Curve','Area'].includes(tag) && key==='y') || (tag==='Trace' && ['x','y'].includes(key)))
           if (typeof tree==='string' && !['text','value'].includes(key)) fail('Use a numeric expression for '+key)
-          p[key] = tree
+          p[key] = key==='target' && Array.isArray(tree) && !tree.flat(Infinity).includes('get') ? evaluate(tree,{}) : tree
         }
       }
     }
@@ -386,14 +386,23 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
       points+=p.tasks.length*4+p.roster.length
       if(points>2500)fail('Too many tasks or cells')
     }
-    if(['Heatmap','Timeline','Graph','Sequence','Table','Comparison','Tabs','Checklist'].includes(tag)){
+    if(['Heatmap','Timeline','Graph','Sequence','Table','Comparison','Tabs','Checklist','Matrix'].includes(tag)){
       const split=(text,sep,min,max)=>{
         const items=text.split(sep).map(v=>v.trim())
         if(items.length<min || items.length>max || items.some(v=>!v))fail('Expected '+min+'–'+max+' nonempty items separated by '+sep)
         return items
       }
       if(['Heatmap','Timeline','Checklist','Tabs','Comparison'].includes(tag)) p.key='$'+count
-      if(tag==='Heatmap'){
+      if(tag==='Matrix'){
+        p.layers??=1
+        p.pattern=p.pattern.split('|')
+        if(!Number.isInteger(p.layers)||p.layers<1||p.layers>6||p.pattern.length>12||
+          p.pattern.some(row=>!/^[0-5]{1,12}$/.test(row)||row.length!==p.pattern[0].length)) fail('Expected rectangular grid of 0–5')
+        if((points+=p.pattern.length*p.pattern[0].length*p.layers)>2500) fail('Too many cells')
+        const rows=p.pattern
+        if(p.rows)p.rows=split(p.rows,'|',rows.length,rows.length)
+        if(p.columns)p.columns=split(p.columns,'|',rows[0].length,rows[0].length)
+      }else if(tag==='Heatmap'){
         p.rows=split(p.rows,'|',1,80)
         p.columns=split(p.columns,'|',1,48)
         if(p.rows.length!==p.values.length||p.values.some(row=>row.length!==p.columns.length))fail('Match labels to matrix dimensions')
@@ -401,7 +410,8 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
         p.min??=Math.min(...values)
         p.max??=Math.max(...values)
         if(values.some(v=>v<p.min||v>p.max))fail('Heatmap bounds must cover all values')
-        initial[p.key]=0
+        if(p.center!==undefined && (p.center<p.min || p.center>p.max))fail('Heatmap center outside bounds')
+        initial[p.key]=-1
       }else if(tag==='Timeline'){
         p.items=split(p.items,';',1,80).map(text=>{
           const [name,a,b]=split(text,'|',3,3)
@@ -410,7 +420,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
           return [name,+a,+b]
         })
         points+=p.items.length
-        initial[p.key]=0
+        initial[p.key]=-1
       }else if(tag==='Checklist'){
         p.items=split(p.items,'|',1,80)
         const bits=p.checked && p.checked!=='none'?p.checked:'0'.repeat(p.items.length)
@@ -465,12 +475,22 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
     if(tag==='Image' && !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]{1,65536}={0,2}$/.test(p.src)) fail('Use a small embedded PNG or JPEG')
     if(tag==='Icon' && !icons.includes(p.name)) fail('Unknown icon')
     if(tag==='Stars' && (typeof p.value==='string' || typeof p.value==='number' && (p.value<0||p.value>5))) fail('Expected 0–5')
-    if(tag==='Matrix'){
-      p.layers??=1
-      p.pattern=p.pattern.split('|')
-      if(!Number.isInteger(p.layers)||p.layers<1||p.layers>6||p.pattern.length>12||
-        p.pattern.some(row=>!/^[0-5]{1,12}$/.test(row)||row.length!==p.pattern[0].length)) fail('Expected rectangular grid of 0–5')
-      if((points+=p.pattern.length*p.pattern[0].length*p.layers)>2500) fail('Too many cells')
+    if(p.align && !['start','middle','end'].includes(p.align))fail('Invalid label alignment')
+    if(p.winner && !['1','2'].includes(p.winner))fail('Expected winner 1 or 2')
+    if(p.highlight){
+      const grid=tag==='Matrix'||tag==='Heatmap'
+      const rows=(p.pattern??p.rows??p.items).length
+      const cols=grid?(p.pattern?.[0]??p.columns).length:1
+      const entries=p.highlight.split(grid?';':/[,;]/)
+      if(entries.length>64)fail('Expected at most 64 highlights')
+      p.highlights=[...new Set(entries.map(entry=>{
+        const parts=entry.split(',').map(x=>x.trim())
+        const [r,c=1]=parts.map(Number)
+        if(parts.length!==(grid?2:1)||parts.some(x=>!/^\d+$/.test(x))||r<1||r>rows||c<1||c>cols)
+          fail('Invalid highlight index')
+        return (r-1)*cols+c-1
+      }))]
+      delete p.highlight
     }
     if (tag==='Key') {
       p.mark??='block'
@@ -480,6 +500,7 @@ export function compile(source,params={},embedded=false,localize,inputs={},track
       if (typeof p.opacity==='number' && !(p.opacity>0 && p.opacity<=1)) fail('Expected opacity in (0,1]')
     }
     if (tag==='Band') {
+      if(typeof p.target==='number' && !(p.target>=0 && p.target<=p.max))fail('Band target outside bounds')
       if(p.bind && (p.start!==undefined || typeof p.value!=='number' || p.value<=0)) fail('A draggable band needs a positive fixed length and no start')
       if (p.max<=0 || typeof p.start==='number' && (p.start<0 || p.start+(typeof p.value==='number'?p.value:0)>p.max) || typeof p.value==='string' ||
           (typeof p.value==='number' && (p.value<0 || p.value>p.max))) fail('Band requires 0 ≤ value ≤ max and positive max')

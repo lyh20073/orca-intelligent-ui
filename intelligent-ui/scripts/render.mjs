@@ -118,7 +118,7 @@ const {values:trackerPreferences,error:trackerPreferencesError}=(await import('.
 const jsonErrors=process.argv.includes('--json-errors')
 if (trackerPreferencesError&&!jsonErrors)console.error(trackerPreferencesError)
 const cliArgs=[]
-let guided=false,offset=0
+let record=false,guided=false,offset=0
 let langOverride=null,partial=false,only,fromChat,updates=false
 try{
   for(let i=2;i<process.argv.length;i++){
@@ -128,6 +128,7 @@ try{
       fromChat=process.argv[++i]
       continue
     }
+    if(process.argv[i]==='--record-reuse'){record=true;continue}
     if(process.argv[i]==='--guided'){guided=true;continue}
     if(process.argv[i]==='--offset'){
       const arg=process.argv[++i]
@@ -152,6 +153,10 @@ try{
     cliArgs.push(process.argv[i])
   }
   if(cliArgs[0]==='--policy')console.log(JSON.stringify(answerPolicy()))
+  else if(['--recommend','--similar','--review','--check-design'].includes(cliArgs[0])){
+    const {discoveryArgs}=await import('../engine/library.mjs')
+    console.log(JSON.stringify(await discoveryArgs(cliArgs,trackerPreferences)))
+  }
   else if (cliArgs[0]==='--list' || ['--save','--save-designed'].includes(cliArgs[0])) {
     const {listArgs,save}=await import('../engine/library.mjs')
     if (cliArgs[0]==='--list') console.log(JSON.stringify(listArgs(cliArgs.slice(1),trackerPreferences)))
@@ -206,6 +211,7 @@ async function generate() {
   async function compilePage(input,file) {
     const spec=input.startsWith('<')?null:JSON.parse(input)
     let html,title
+    const reused=[]
     const editing=spec&&Object.hasOwn(spec,'edit')
     assert(!fromChat||editing,'Use edit with the exact referenced chat figure')
     if(spec && !Object.hasOwn(spec,'use')&&!editing&&!Object.hasOwn(spec,'jsx')){
@@ -217,8 +223,15 @@ async function generate() {
       assert(spec?.force===undefined||typeof spec.force==='boolean','Expected boolean force')
       const base=editing?inspect(origin,spec.edit):null
       if(fromChat){base.state={};delete base.track}
+      const {load,componentSource}=await import('../engine/component-files.mjs')
+      const capture=(fn,id)=>{
+        let personal=false
+        const source=fn(id,()=>{personal=true})
+        if(record&&personal)reused.push(source)
+        return source
+      }
       const data=editing?patch(base,spec):{
-        source:spec?(Object.hasOwn(spec,'jsx')?spec.jsx:(await import('../engine/library.mjs')).load(spec.use)):input,
+        source:spec?(Object.hasOwn(spec,'jsx')?spec.jsx:capture(load,spec.use)):input,
         params:spec?.params===undefined?{}:spec.params,state:{},track:tracking(spec?.track)
       }
       if(fromChat){
@@ -228,7 +241,8 @@ async function generate() {
       }
       data.lang=langOverride??base?.lang??null
       const {compile,renderCompiled}=await import('../engine/compiler.mjs')
-      const page=compile(data.source,data.params,false,undefined,undefined,trackerPreferences)
+      const page=compile(data.source,data.params,false,undefined,undefined,trackerPreferences,
+        record?{remaining:16,path:[],resolve:id=>capture(componentSource,id)}:undefined)
       if(!standalone){
         applyState(page,data.state)
         page.figure=file
@@ -252,7 +266,7 @@ async function generate() {
       main,main section,main .panel,main .show{gap:9px}
       main>figure{width:min(100%,520px);margin-inline:auto}
     ` : ''
-    return {title,html:html.replace('</style>',`main{padding:clamp(10px,2.4vw,16px)}${inline}</style>`)}
+    return {title,reused,html:html.replace('</style>',`main{padding:clamp(10px,2.4vw,16px)}${inline}</style>`)}
   }
 
   const input=raw.trim()
@@ -294,7 +308,7 @@ async function generate() {
       throw error
     }
     const {html,title}=page
-    pages.push({file:page.reuse??file,html,figure})
+    pages.push({file:page.reuse??file,html,figure,reused:page.reused})
     parts[i]=standalone ? file : `::orca-visual{file="${page.reuse??file}" title="${visualTitle(title)}"}`
   }
   const dir = standalone ? mkdtempSync(join(tmpdir(),'intelligent-ui-')) : scratch
@@ -309,6 +323,10 @@ async function generate() {
     }
   }
   for (const {file,html} of fresh) writeFileSync(join(dir,file),html,{flag:'wx'})
+  if(record&&reply&&policy.designFirst){
+    const {recordReuse}=await import('../engine/discovery.mjs')
+    for(const page of fresh)recordReuse(page.reused)
+  }
   if(updates){
     console.log(JSON.stringify(pages.map(({file,html,figure})=>html?
       {figure,file,status:'created',directive:parts[2*(figure-offset)-1]}:{figure,file,status:'unchanged'})))

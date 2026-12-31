@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs'
-import {listArgs,load,save} from './engine/library.mjs'
+import {listArgs,load,save,discoveryArgs} from './engine/library.mjs'
 import {compile} from './engine/compiler.mjs'
 
 import {componentSource} from './engine/component-files.mjs'
@@ -16,6 +16,7 @@ if(action==='--settings'){
     result=answers.writePreferences({key:id,value:file==='on',revision:current.revision}).values
   }
 }
+else if(['--recommend','--similar','--review','--check-design'].includes(action))result=await discoveryArgs(process.argv.slice(2))
 else if(action==='--list') result=listArgs(process.argv.slice(3))
 else if(action==='--save'||action==='--save-designed'){
   const automatic=action==='--save-designed'
@@ -24,7 +25,8 @@ else if(action==='--save'||action==='--save-designed'){
 }
 else if(action==='--use'||action==='--compose') {
   // Snapshot the declaration so reopened messages need no filesystem access.
-  const jsx=action==='--use'?load(id):readFileSync(id??0,'utf8')
+  let personal=false
+  const jsx=action==='--use'?load(id,()=>{personal=true}):readFileSync(id??0,'utf8')
   const components=Object.create(null)
   const {defaults:params}=compile(jsx,{},false,undefined,{},undefined,{
     remaining:16,path:[],resolve(key){
@@ -39,5 +41,9 @@ else if(action==='--use'||action==='--compose') {
   })
   result={jsx,params,...(Object.keys(components).length&&{components})}
   if(Buffer.byteLength(JSON.stringify(result))>131072) throw Error('Figure too large for chat')
+  if(file==='--record-reuse'&&answerPolicy().designFirst){
+    const {recordReuse}=await import('./engine/discovery.mjs')
+    recordReuse([...Object.values(components),...(personal?[jsx]:[])])
+  }
 } else throw Error('Expected --list [keyword] [basic|advanced], --use id or --save id [file]')
 console.log(JSON.stringify(result))

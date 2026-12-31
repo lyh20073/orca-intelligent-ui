@@ -1,5 +1,7 @@
 # Restricted JSX quick reference
 
+Optional short hints include layout, input, changes, avoid and pairs. Only bindings support parent numeric expressions. Use --recommend with short generic concepts, never raw chat or private values. Combine up to three aspects with +. Use --offline for no-save or offline requests. Confirm input, limits, avoid and bindings. Missing information is unknown. Reuse only complete matches, extend missing parts, compose independent views, adapt a related structure or create from scratch. A high score cannot override a missing constraint. Check --check-design id generic.jsx before saving. Near matches are suggestions only. Use --similar ID and --review to identify repeated, transferable designs.
+
 When saving a reusable component with --save-designed or --save, the root UI may include short generic hints such as purpose="Trace movement" concepts="spillover|capacity" contexts="pagination|packing" limits="Two batches". Each field accepts up to 72 characters of letters, numbers, spaces, hyphens and | separators. Omit these attributes from render and compose inputs. Never include private details. Space-separated search terms must all match. Treat discovery.related as suggestions and verify applicability.
 
 Use one UI root with a title. JSX here is data. Never include JS statements, property access, event handlers, arbitrary HTML, remote URLs, or scripts. Use text nodes inside Text, Heading, Badge, or Note. Keep labels short and put the takeaway in the surrounding answer. The example below uses illustrative data.
@@ -90,4 +92,22 @@ Use pipeline for staged processes. nodes and lanes use |. Edges use 1-based indi
 
     {"use":"pipeline","params":{"title":"Request paths","caption":"Select a route","nodes":"Input|Check|Accept|Reject","edges":"1>2;2>3;2>4","lanes":"Source|Validation|Result","descriptions":"Read data;Test type;Save record;Return reason","modes":"Valid|Invalid","routes":"1,2,3;1,2,4"}}
 
-先选能直接解释问题的交互。若模板只能堆标签，用 State、Choice、Diagram 和 Show 组合专用视图。先给全貌，再让点击或参数变化显示局部依据。保留关键结果与边界。
+## Focus the first view
+
+Show the verdict, winner and gap, threshold or result cell in the initial static view. Pair Diagram with Metric or Badge when the mechanism hides the result. Keep fixed answers static and both states together side by side or stacked. Reserve Slider or Choice for exploring continuous changes, thresholds or sensitivity. Use a neutral background, one primary color and one contrasting accent.
+
+- Heatmap and Matrix take 1-based `highlight="1,2;2,1"` cells. Matrix accepts pipe-separated rows and columns matching the pattern. Heatmap uses a fixed center within min and max for a symmetric diverging scale.
+- Timeline and Comparison take 1-based `highlight="1,3"` rows (comma or semicolon). Each highlight list allows 64 entries. Heatmap and Timeline start unselected. Click again to clear. Timeline target is a fixed reference time.
+- Comparison winner="1" or "2" emphasizes the corresponding value column. Band target accepts expressions in [0, max] with an optional static targetLabel.
+- Rect and Dot accept stroke (width), strokeColor, dashed and fill opacity via opacity. Rect also accepts rx. Line and Arc accept dashed and arrow. Label accepts bold, pill and align="start", "middle" or "end".
+
+```jsx
+<UI title="Capacity">
+  <Badge>Within limit</Badge>
+  <Metric label="Remaining" value={2}/>
+  <Diagram width={200} height={32} label="8 of 10 slots used">
+    <Rect x={5} y={4} width={190} height={24} rx={4} stroke={2} color={1} opacity={0.1}/>
+    <Rect x={5} y={4} width={152} height={24} rx={4} color={1}/>
+  </Diagram>
+</UI>
+```

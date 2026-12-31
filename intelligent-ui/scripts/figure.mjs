@@ -145,7 +145,7 @@ export function applyState(page,values){
       }else if(tag==='Comparison')allow(p.key,bool)
       else if(['Heatmap','Timeline','Tabs'].includes(tag)){
         const count=tag==='Heatmap'?p.rows.length*p.columns.length:(p.options??p.items).length
-        allow(p.key,v=>Number.isInteger(v)&&v>=0&&v<count)
+        allow(p.key,v=>Number.isInteger(v)&&v>=(tag==='Tabs'?0:-1)&&v<count)
       }
       for(const item of children??[])if(item?.tag)walk(item)
     }

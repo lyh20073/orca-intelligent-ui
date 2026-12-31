@@ -121,14 +121,14 @@ export function nativeView(compiled) {
           type:'toggle',label,bind:'data.check-'+p.key.slice(1)+'-'+i
         })))
       case 'Comparison':
-        if (p.rows.length>50) unsupported(tag)
+        if (p.highlights?.length || p.winner || p.rows.length>50) unsupported(tag)
         return stack(text(p.label),{type:'table',columns:p.columns,rows:p.rows})
       case 'Heatmap':
-        if (p.columns.length>7 || p.rows.length>50) unsupported(tag)
+        if (p.highlights?.length || p.center !== undefined || p.columns.length>7 || p.rows.length>50) unsupported(tag)
         return stack(text(withUnit(p)),{type:'table',columns:['#',...p.columns],
           rows:p.values.map((values,i)=>[p.rows[i],...values])})
       case 'Timeline':
-        if (p.items.length>50) unsupported(tag)
+        if (p.highlights?.length || p.target !== undefined || p.items.length>50) unsupported(tag)
         return stack(text(withUnit(p)),{type:'table',columns:[p.label,'起点','终点'],rows:p.items})
       case 'Icon': return { type:'badge', text:p.name }
       case 'Legend': return text(children.map(item => item.p.label).join(' · '))
@@ -156,6 +156,7 @@ export function nativeView(compiled) {
         return { type:'segmented', label:p.label, bind:binding(p.bind),
           options:(p.options ?? ['关','开']).map((label,i) => ({ label, value:String(i) })) }
       case 'Band': {
+        if (p.target !== undefined) unsupported(tag)
         const label = withUnit(p) + ' / ' + p.max
         const value = number(p.value)
         if (p.bind || p.start !== undefined) {

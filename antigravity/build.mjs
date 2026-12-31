@@ -17,7 +17,7 @@ copy('../intelligent-ui/engine/theme.css','engine/theme.css')
 copy('../dsh/library.mjs','library.mjs')
 copy('../intelligent-ui/scripts/orca-preferences.mjs','scripts/orca-preferences.mjs')
 for(const file of files){
-  if(/^(basic|vendor)\//.test(file) || /^engine\/(component-files|library|compiler|expressions|plot|relations|runtime|export)\.mjs$/.test(file))
+  if(/^(basic|vendor)\//.test(file) || /^engine\/(component-files|library|discovery|compiler|expressions|plot|relations|runtime|export)\.mjs$/.test(file))
     copy('../intelligent-ui/'+file,file)
 }
 for(const file of ['jsx.md','jsx.en.md'])copy('../intelligent-ui/references/'+file,'skills/inline-figures/'+file)

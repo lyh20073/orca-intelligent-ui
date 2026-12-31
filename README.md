@@ -12,11 +12,11 @@
 
 **Turn any agent's chat reply into interactive visuals — and command your bots, decisions, and workspace health inside Orca.**
 
-[![Release](https://img.shields.io/badge/release-v4.15.5-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.15.5)
-[![Orca](https://img.shields.io/badge/Orca-4.15.5%20%7C%2044%20built--ins-c25915?style=flat-square)](#2-orca-exclusive--bot--project-command-center)
-[![DeepSeek Harness](https://img.shields.io/badge/DSH-4.15.5-3474ce?style=flat-square)](#3-quick-start-in-one-minute)
-[![Antigravity](https://img.shields.io/badge/Antigravity-0.2.1-5855be?style=flat-square)](#3-quick-start-in-one-minute)
-[![DSH Go](https://img.shields.io/badge/DSH_Go-4.15.5--go.1-33647c?style=flat-square)](#dsh-go)
+[![Release](https://img.shields.io/badge/release-v4.16.0-087a77?style=flat-square)](https://github.com/lyh20073/orca-intelligent-ui/releases/tag/v4.16.0)
+[![Orca](https://img.shields.io/badge/Orca-4.16.0%20%7C%2044%20built--ins-c25915?style=flat-square)](#2-orca-exclusive--bot--project-command-center)
+[![DeepSeek Harness](https://img.shields.io/badge/DSH-4.16.0-3474ce?style=flat-square)](#3-quick-start-in-one-minute)
+[![Antigravity](https://img.shields.io/badge/Antigravity-0.3.0-5855be?style=flat-square)](#3-quick-start-in-one-minute)
+[![DSH Go](https://img.shields.io/badge/DSH_Go-4.16.0--go.1-33647c?style=flat-square)](#dsh-go)
 [![License](https://img.shields.io/badge/license-MIT-6e7781?style=flat-square)](LICENSE)
 
 [简体中文](README.zh-CN.md) ·
@@ -99,10 +99,10 @@ The development build checks whether a reader can trace the same item across lay
 
 | Host | Current version | Built-ins | Rendering path | Host range |
 | --- | --- | --- | --- | --- |
-| **Orca** | **4.15.5** | 44 (incl. boards & checkup) | Inline HTML, 1–8 figures beside paragraphs | Orca `1.4.314+` |
-| **DeepSeek Harness** | **4.15.5** | 44 | Declarative block rendered inside message | DSH `>=0.2.2-rc.2 <0.4.0-0` or `0.4.0-rc.1` |
-| **DSH Go** | **4.15.5-go.1** preview | 44 | 15 default templates preview inline, all 44 open in the offline canvas | v2.3.3 protocol tested, phone testing pending |
-| **Antigravity App** | **0.2.1** | 44 | Local MCP Apps cards (text summary in CLI/IDE) | Antigravity App `2.34+` |
+| **Orca** | **4.16.0** | 44 (incl. boards & checkup) | Inline HTML, 1–8 figures beside paragraphs | Orca `1.4.314+` |
+| **DeepSeek Harness** | **4.16.0** | 44 | Declarative block rendered inside message | DSH `>=0.2.2-rc.2 <0.4.0-0` or `0.4.0-rc.1` |
+| **DSH Go** | **4.16.0-go.1** preview | 44 | 15 default templates preview inline, all 44 open in the offline canvas | v2.3.3 protocol tested, phone testing pending |
+| **Antigravity App** | **0.3.0** | 44 | Local MCP Apps cards (text summary in CLI/IDE) | Antigravity App `2.34+` |
 | **Standalone CLI** | Bundled | All | Zero-dependency self-contained HTML | Node.js `22+` |
 
 ---
@@ -185,9 +185,9 @@ DSH Go is a preview. The other three packages are stable. To disable local task 
 
 1. Requires **Orca `1.4.314+`** and **Node.js `22+`** on the same machine. Install from the [Orca directory](https://orca.dev/plugins/lyh20073/orca-intelligent-ui), or via Git:
    ```sh
-   orca plugin install lyh20073/orca-intelligent-ui@v4.15.5
+   orca plugin install lyh20073/orca-intelligent-ui@v4.16.0
    ```
-   You can also extract the [Orca ZIP v4.15.5](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.5/Intelligent-UI-4.15.5.zip) and pick it via **From a folder**.
+   You can also extract the [Orca ZIP v4.16.0](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.16.0/Intelligent-UI-4.16.0.zip) and pick it via **From a folder**.
 2. For first-time setup, open the **Intelligent UI** sidebar and choose **Settings → Set up chat → Install / upgrade skill**. Confirm the skill version matches the plugin.
 3. Enable **Settings → Chat UI → Inline visuals**, start a new native chat, and ask directly.
 
@@ -205,9 +205,9 @@ Enable **Custom Plugin Index** under experimental plugins. In **Discover**, add 
 ```text
 https://raw.githubusercontent.com/lyh20073/orca-intelligent-ui/main/dsh-index.json
 ```
-Search for `dsh-intelligent-ui`, review source and permissions, and install. Or download the [DSH TGZ v4.15.5](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.5/dsh-intelligent-ui-4.15.5.tgz) and run:
+Search for `dsh-intelligent-ui`, review source and permissions, and install. Or download the [DSH TGZ v4.16.0](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.16.0/dsh-intelligent-ui-4.16.0.tgz) and run:
 ```sh
-dsh plugin --profile desktop add ./dsh-intelligent-ui-4.15.5.tgz
+dsh plugin --profile desktop add ./dsh-intelligent-ui-4.16.0.tgz
 ```
 Restart the desktop app and open a new chat. See [DSH build notes](dsh/README.md).
 
@@ -217,7 +217,7 @@ Restart the desktop app and open a new chat. See [DSH build notes](dsh/README.md
 <details>
 <summary><b>DSH Go (native chat, offline canvas and Web · preview)</b></summary>
 
-On the local Android engine, import the [DSH Go TGZ](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.5/dsh-intelligent-ui-4.15.5-go.1.tgz) in Settings → Plugins → Installed. Enable it and restart the engine. For SSH, install on the active host profile. Native previews require a compatible bridge.
+On the local Android engine, import the [DSH Go TGZ](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.16.0/dsh-intelligent-ui-4.16.0-go.1.tgz) in Settings → Plugins → Installed. Enable it and restart the engine. For SSH, install on the active host profile. Native previews require a compatible bridge.
 
 Go and desktop use the same package name. Choose one per profile. [Setup, fallback and phone checks](dsh-go/README.md)
 
@@ -227,10 +227,10 @@ Go and desktop use the same package name. Choose one per profile. [Setup, fallba
 <details>
 <summary><b>Antigravity App (MCP Apps cards · 44 built-ins)</b></summary>
 
-Extract [Antigravity ZIP v0.2.1](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.15.5/intelligent-ui-antigravity-0.2.1.zip) into `intelligent-ui-antigravity-0.2.1` and run from its parent folder:
+Extract [Antigravity ZIP v0.3.0](https://github.com/lyh20073/orca-intelligent-ui/releases/download/v4.16.0/intelligent-ui-antigravity-0.3.0.zip) into `intelligent-ui-antigravity-0.3.0` and run from its parent folder:
 ```sh
-agy plugin validate ./intelligent-ui-antigravity-0.2.1 --strict
-agy plugin install ./intelligent-ui-antigravity-0.2.1
+agy plugin validate ./intelligent-ui-antigravity-0.3.0 --strict
+agy plugin install ./intelligent-ui-antigravity-0.3.0
 ```
 When Antigravity runs inside Orca, Orca handles rendering automatically to avoid duplicate tools. See [Antigravity setup](antigravity/README.md).
 
@@ -252,7 +252,10 @@ To link the shared skill into other detected local agents, run `node install.mjs
 ## 4. More details (on demand)
 
 <details>
-<summary><b>What’s new in v4.15.5 &amp; full chat example</b></summary>
+<summary><b>What’s new in v4.16.0 &amp; full chat example</b></summary>
+
+- **Find and reuse diagrams.** Get two or three design options based on purpose, inputs and controls. Check similar designs before saving and optionally count personal template reuse. Search can use an existing local Ollama model with a keyword fallback. Pass `--offline` to skip the model. [Discovery and privacy (Chinese)](docs/discovery.md)
+- **Highlight results.** Mark targets on bands and timelines, highlight matrix and heatmap cells, or identify the winning column. Custom diagrams support arrows, dashed outlines, rounded corners and bold labels.
 
 - **Orca v4.15.5** backs up and upgrades an installed shared skill by default. Local edits and board preferences are preserved. First-time setup still requires one install.
 - **Cross-domain figures** can reuse personal templates by relationship, including mapping, overlap and queues. Agents can design a custom figure when a template misses the key relationship.

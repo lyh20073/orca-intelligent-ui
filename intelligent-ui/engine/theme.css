@@ -56,7 +56,7 @@ figure>svg,.plot>svg{display:block;width:100%;height:auto}
 .band .track{margin-top:6px;gap:clamp(1px,.28vw,3px)}
 .band i{flex:1;height:18px;border-radius:3px;
   background:linear-gradient(to right,var(--empty) var(--start),var(--ink) var(--start) var(--fill),var(--empty) var(--fill))}
-.band i:only-child{height:10px;border-radius:6px}
+.band i:only-of-type{height:10px;border-radius:6px}
 .flow{font-size:13px;text-align:center;line-height:1.4}
 .nodes{align-items:stretch;justify-content:center;gap:0}
 .nodes span,.junction,.flow li{
@@ -125,11 +125,26 @@ figure:has(>.network){container-type:inline-size;width:100%}
 .hub>.vertex,.layers>div:first-of-type>.vertex:only-child{background:#275dd0;color:white;border:0}
 .hub>.vertex small,.layers>div:first-of-type>.vertex:only-child small{color:inherit}
 .matrix{text-align:center}
-.matrix>div{position:relative;aspect-ratio:1;max-width:170px;margin:auto}
+.matrix>div{position:relative;margin:auto}
+.matrix.with-rows{padding-left:4em}
+.matrix.with-columns{padding-top:20px}
+.matrix-rows,.matrix-columns{position:absolute;display:grid;align-items:center;font-size:11px;line-height:1.1}
+.matrix-rows{inset:0 100% 0 auto;width:5em;text-align:right;padding-right:4px}
+.matrix-columns{inset:auto 0 100%;height:20px}
+.matrix>div>span span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .matrix>div>div{position:absolute;display:grid;gap:2px}
 .matrix i{border-radius:2px}
 .matrix>div:has(>div+div)>div{gap:1px;border:1px solid var(--sub)}
 .matrix>div:has(>div+div) i{border-radius:0}
+.matrix>div.rectangular>div{gap:0;border:none;box-shadow:0 0 0 1px var(--rule)}
+.matrix .rectangular i{border:1px solid var(--bg)}
+.matrix i.is-highlight,.science button.is-highlight{box-shadow:inset 0 0 0 2px var(--chart-2,#c25a23)}
+.science button.is-highlight{background:color-mix(in srgb,var(--chart-2,#c25a23) 10%,var(--bg))}
+.science output:empty{display:none}
+.time-target,.band-target{position:absolute;top:-3px;bottom:-3px;margin-left:-1px;border-left:2px solid var(--chart-2,#c25a23);box-shadow:0 0 0 1px var(--bg);pointer-events:none}
+.time-axis b,.band small{color:var(--chart-2,#c25a23)}
+.heat-scale.diverging i{background:linear-gradient(90deg,color-mix(in srgb,var(--chart-5,#3073ab) 63%,var(--bg)),color-mix(in srgb,var(--fg) 6%,var(--bg)))}
+.heat-scale.diverging i:last-of-type{background:linear-gradient(90deg,color-mix(in srgb,var(--fg) 6%,var(--bg)),color-mix(in srgb,var(--chart-2,#c25a23) 63%,var(--bg)))}
 
 .plane{position:relative;touch-action:none;margin:6px;aspect-ratio:2.3;background:repeating-linear-gradient(to right,var(--rule) 0 1px,transparent 1px 10%);border:1px solid var(--rule)}
 .plane>div{position:absolute;bottom:0;left:0;background:color-mix(in srgb,var(--ink) 28%,transparent);border:1px solid var(--ink)}
@@ -157,9 +172,20 @@ button[role=switch][aria-checked=true]{background:#15645f;color:white;border-col
 .checklist [role=status],.pairs .row>small{margin-inline-start:auto;color:var(--sub)}
 .categories button{overflow-wrap:anywhere}
 .categories{grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:6px}
-.pair{padding:10px 12px;background:var(--surface);border-radius:9px;border-inline-start:3px solid transparent}
-.pair.changed{border-color:var(--tone)}
-.pair .grid{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));margin-top:4px}
+.pairs{container-type:inline-size;grid-template-columns:minmax(90px,1.1fr) repeat(2,minmax(0,1fr)) fit-content(25%);column-gap:8px;font-variant-numeric:tabular-nums}
+.pairs>.row,.pair-head,.pair{grid-column:1/-1}
+.pair-head,.pair{display:grid;grid-template-columns:subgrid;align-items:center;padding:6px 8px;border-inline-start:3px solid transparent;overflow-wrap:anywhere}
+.pair-head{font-size:12px;color:var(--sub)}
+.pair{background:var(--surface);border-radius:7px}
+.pair.changed{border-inline-start-color:var(--tone)}
+.pair.is-highlight{border-inline-start-color:var(--chart-2,#c25a23);background:color-mix(in srgb,var(--chart-2,#c25a23) 10%,var(--bg))}
+.pairs .is-winner{color:var(--tone);font-weight:700}
+.pair i{display:block;height:4px;margin-top:3px;background:currentColor;border-radius:2px}
+.pair small{padding:2px 5px;background:var(--bg);border-radius:10px;text-align:center}
+@container(max-width:420px){
+  .pair-head,.pair{font-size:12px;padding:4px;column-gap:4px}
+  .pair small{padding:2px}
+}
 
 main:has(>.tracker),section:has(>.tracker){gap:6px}
 .tracker{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-size:13px;line-height:1.4;

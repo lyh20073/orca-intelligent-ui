@@ -4,6 +4,8 @@ Consider a visual when it helps the user see a difference, relationship, excepti
 
 ## Check what a preset would hide
 
+Can readers see the answer before clicking or calculating? Mark the decisive cell or threshold, or pair a mechanism diagram with a verdict or measured gap.
+
 Choose a question the reader should be able to answer from the figure. These are examples, not a required sequence. Keep identity, orientation and units stable across linked views. Use the simplest faithful representation.
 
 | Reader question | What to draw if the preset loses information | A useful check |
@@ -60,6 +62,8 @@ This guide is optional. If the design is clear, draw it directly. If no entry fi
 For “where are we stuck,” start with the current blocker. Use the failure path if there is a failed run, or throughput if there is measured queue buildup. For “what changed,” use revisions for two named snapshots, a trend for repeated observations, and variance for actual versus plan. For “what if,” pick scenarios when several assumptions change, sensitivity for one varying input, and a threshold when the user asks where a decision flips. On follow-up, keep the prior intent if the question is unchanged. Update the changed fact and recompute every dependent label, value and takeaway.
 
 ## Apply the selected guide
+
+Keep fixed results static. Show two states together at the same scale. Add controls only to explore change, thresholds or sensitivity.
 
 - Follow the active host’s Intelligent UI skill for supported formats and how to present a visual. Choose components, compositions or original designs that faithfully represent the data.
 - Establish required facts before rendering. Mark unknowns in words, exclude them from calculations they cannot support and distinguish hypothetical scenarios from observations. Use only data the user may see in this reply. The examples are synthetic and never supply facts about the user's task.

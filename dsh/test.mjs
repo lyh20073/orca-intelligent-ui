@@ -17,8 +17,8 @@ test('DSH releases match the public index and candidates preserve host compatibi
   if(manifest.version.includes('-rc.')){
     assert.match(latest.version,/^\d+\.\d+\.\d+$/)
     assert.match(latest.source.commit,/^[a-f0-9]{40}$/)
-    assert.equal(latest.engines.dsh,'>=0.2.2-rc.2 <0.4.0-0')
-    assert.equal(manifest.engines.dsh,latest.engines.dsh+' || 0.4.0-rc.1')
+    assert.equal(latest.engines.dsh,'>=0.2.2-rc.2 <0.4.0-0 || 0.4.0-rc.1')
+    assert.deepEqual(manifest.engines,latest.engines)
     return
   }
   assert.equal(latest.version,manifest.version)

@@ -41,7 +41,7 @@
 
 - Diagram 中的图形可用 `repeat={n}`，n 为 1–128 的常量或数字参数。表达式内 i 从 0 到 n−1。展开后仍受复杂度限制。若要在交互中改变个数，用固定上限和 opacity 切换显示。Diagram 上的 bindX 和 bindY 各自可选，映射整个绘图区到两个不同状态的控件范围，向右、向上数值增大。保留可键盘操作的 Slider 或 Choice。
 - Param 必须是 UI 的直接子节点，最多 24 个常规参数，工作区图可另带一个专用 relations 参数。value 是无敏感信息的演示值，使用有限数字或 1–512 字符的字符串。参数名避开 i、x、内置常数和函数名。数字参与常数计算或状态初始化，字符串可用于 `label={caption}`、`unit={unitName}`、`<Text>{caption}</Text>` 等。每次调用重新校验，未知参数、类型不符或非法范围会报错。图表数据、科研记录、个人信息、路径、链接、凭证、注释和对话原文勿写入模板。
-- 仅在交给 --save-designed 或 --save 的通用组件根 UI 上，可写 purpose="比较连通性" concepts="交叉|换乘" contexts="铁路|电路" limits="仅两条线路"。每项最多 72 字符，用字母、汉字、数字、空格或连字符，多个词组用 | 分隔。只用虚构、通用的短语，不写原文、指令、路径或私有数据。保存时剥离这些属性，渲染和组合只用返回的 ID。检索词以空格分隔时需全部命中。discovery.related 为推断的相关词，controls 来自组件声明。核对适用限制，缺失限制不表示无限制。
+- 仅在交给 --save-designed 或 --save 的通用组件根 UI 上，可写 purpose="比较连通性" concepts="交叉|换乘" contexts="铁路|电路" limits="仅两条线路"。还可写 layout="同轴双排" input="等宽区间" changes="平移" avoid="多段" pairs="metric"。每项最多 72 字符，用字母、汉字、数字、空格或连字符，多个词组用 | 分隔。只用虚构、通用的短语，不写原文、指令、路径或私有数据。保存时剥离这些属性，渲染和组合只用返回的 ID。--list 以空格分隔时需全部命中。--recommend 是可回退的本机混合检索，--offline 仅用本地词项。declared 是明确提供的字段，bindings 列出通过编译探测的动态数值输入，仍需核对取值范围。discovery.related 为推断的相关词，controls 来自组件声明。核对适用限制，缺失限制不表示无限制。
 - 在用户允许跨会话复用的 Orca 环境中，先检索已有实现。确认通用组件值得保留后，将**独立的通用 JSX** 通过 UTF-8 文件或标准输入交给保存命令。只收录自己编写和核验的声明式组件。重名冲突不覆盖，内容相同会返回已有 id。基础组件随安装提供，只读。新模板存入进阶区，保存在 `~/.agents/intelligent-ui/components/` 下，普通渲染只读库。同一操作系统用户下的 Agent 可见。不能假定过滤器会识别所有敏感信息。
 
 ```powershell
@@ -228,4 +228,22 @@ Use pipeline for staged processes. nodes and lanes use |. Edges use 1-based indi
 
     {"use":"pipeline","params":{"title":"Request paths","caption":"Select a route","nodes":"Input|Check|Accept|Reject","edges":"1>2;2>3;2>4","lanes":"Source|Validation|Result","descriptions":"Read data;Test type;Save record;Return reason","modes":"Valid|Invalid","routes":"1,2,3;1,2,4"}}
 
-先选能直接解释问题的交互。若模板只能堆标签，用 State、Choice、Diagram 和 Show 组合专用视图。先给全貌，再让点击或参数变化显示局部依据。保留关键结果与边界。
+## 首屏聚焦
+
+静态首屏直接标出判词、胜者与差值、阈值线或结果格。机理图若藏住结论，在 Diagram 旁加 Metric 或 Badge。固定答案不加控件，前后两态同屏并排或上下对齐。仅探索连续变化、临界点或敏感性时用 Slider 或 Choice。中性底色配一个主色和一个高对比焦点色。
+
+- Heatmap 和 Matrix 用 `highlight="1,2;2,1"` 标出行列坐标。Matrix 的 rows 和 columns 用 | 分隔，数量须匹配 pattern。Heatmap 的 center 是 min 与 max 之间的常量，采用对称发散色阶。
+- Timeline 和 Comparison 用 `highlight="1,3"` 标出条目，逗号或分号分隔。所有高亮从 1 编号，最多 64 项。Heatmap 和 Timeline 初始无选中，再点取消。Timeline 的 target 是固定参照时刻。
+- Comparison 用 winner="1" 或 "2" 指定胜出的数据列。Band 的 target 可用表达式，范围 [0, max]，targetLabel 为静态文字。
+- Rect 和 Dot 支持 stroke 线宽、strokeColor 描边色、dashed 虚线，描边时 opacity 只影响填充。Rect 可设 rx 圆角。Line 和 Arc 支持 dashed 和 arrow。Label 支持 bold、pill 和 align="start"、"middle" 或 "end"。
+
+```jsx
+<UI title="容量">
+  <Badge>未超限</Badge>
+  <Metric label="剩余" value={2}/>
+  <Diagram width={200} height={32} label="10 格已用 8 格">
+    <Rect x={5} y={4} width={190} height={24} rx={4} stroke={2} color={1} opacity={0.1}/>
+    <Rect x={5} y={4} width={152} height={24} rx={4} color={1}/>
+  </Diagram>
+</UI>
+```

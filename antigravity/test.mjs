@@ -93,15 +93,22 @@ test('visual_list recovers from a missing or damaged catalog without restarting 
   }
 })
 
-test('the catalog and rendered figures accept only restricted component declarations',()=>{
-  const [list]=run([['tools/call',{name:'visual_list'}]])
+test('the catalog and rendered figures accept only restricted component declarations',t=>{
+  const home=mkdtempSync(join(tmpdir(),'iui-catalog-'))
+  t.after(()=>rmSync(home,{recursive:true,force:true}))
+  const isolated=requests=>run(requests,{HOME:home,USERPROFILE:home})
+  const [list]=isolated([['tools/call',{name:'visual_list'}]])
   const catalog=JSON.parse(list.result.content[0].text)
   assert.equal(catalog.length,44)
   assert(catalog.every(item=>!item.params))
-  const [match]=run([['tools/call',{name:'visual_list',arguments:{query:'checklist'}}]])
+  const [match]=isolated([['tools/call',{name:'visual_list',arguments:{query:'checklist'}}]])
   assert.equal(JSON.parse(match.result.content[0].text)[0].params.checked,'none')
-  const [none]=run([['tools/call',{name:'visual_list',arguments:{query:'unknown'}}]])
+  const [none]=isolated([['tools/call',{name:'visual_list',arguments:{query:'unknown'}}]])
   assert.deepEqual(JSON.parse(none.result.content[0].text),[])
+  const [ranked]=isolated([['tools/call',{name:'visual_list',arguments:{query:'滑动窗口',recommend:true,offline:true,control:'Slider'}}]])
+  const choices=JSON.parse(ranked.result.content[0].text).choices
+  assert.equal(choices[0].use,'interval-relation')
+  assert(choices.some(option=>option.kind==='draw'))
   const bilingual=[
     ['Show me my workspace','workspace-checkup'],
     ['工作区','workspace-checkup'],
@@ -115,14 +122,14 @@ test('the catalog and rendered figures accept only restricted component declarat
     ['decision backlog','workspace-decision-backlog'],
     ['task tracker','task-tracker']
   ]
-  const responses=run(bilingual.map(([query])=>['tools/call',{name:'visual_list',arguments:{query}}]))
+  const responses=isolated(bilingual.map(([query])=>['tools/call',{name:'visual_list',arguments:{query}}]))
   bilingual.forEach(([query,expected],i)=>{
     const hits=JSON.parse(responses[i].result.content[0].text)
     assert(hits.some(item=>item.id===expected),`Antigravity visual_list("${query}") missing ${expected}`)
   })
-  for(const result of run([initUI,...catalog.map(({id})=>render('<UI title="Demo"><Use id="'+id+'"/></UI>'))]).slice(1))
+  for(const result of isolated([initUI,...catalog.map(({id})=>render('<UI title="Demo"><Use id="'+id+'"/></UI>'))]).slice(1))
     assert.ok(result.result.structuredContent.page)
-  for(const result of run(['<script/>','<Use id="../private"/>','<Use id="personal-only"/>'].map(s=>render('<UI title="Test">'+s+'</UI>'))))
+  for(const result of isolated(['<script/>','<Use id="../private"/>','<Use id="personal-only"/>'].map(s=>render('<UI title="Test">'+s+'</UI>'))))
     assert.ok(result.result.isError)
 })
 

@@ -1,7 +1,8 @@
 import {existsSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {files} from '../deploy.mjs'
-import {keywords} from '../intelligent-ui/engine/library.mjs'
+import {profiles} from './profiles.mjs'
+import {keywords,describe} from '../intelligent-ui/engine/library.mjs'
 import {compile} from '../intelligent-ui/engine/compiler.mjs'
 
 const root=new URL('../intelligent-ui/',import.meta.url)
@@ -16,7 +17,10 @@ function catalog(){
       catch(e){if(e.code==='TRACKER_PREFERENCE')return true;throw e}
     })
     const category=requires.length?'tracking':id.startsWith('workspace-')?'workspace':'general'
-    return {id,title:ui.p.title,category,keywords:keywords[id]??'',params:defaults,requires}
+    const profile=profiles[id]
+    assert(profile && Object.values(profile).every(Boolean) && profiles[profile.pairs],id+' needs a complete profile and companion')
+    const discovery=describe(id,ui,source,defaults,profile,undefined,true)
+    return {id,title:ui.p.title,category,keywords:keywords[id]??'',params:defaults,requires,discovery}
   })
 }
 export function buildCatalog(){

@@ -652,17 +652,32 @@ export function drawRelation(parent,tag,p,{element,updates,read,format,color,chi
     const figure=element(parent,'figure')
     figure.className='matrix'
     const stack=element(figure,'div')
+    const rows=p.pattern.length,cols=p.pattern[0].length
+    stack.style.aspectRatio=cols+' / '+rows
+    stack.style.maxWidth=rows===cols?'170px':Math.min(260,Math.max(140,cols*22))+'px'
+    if(rows!==cols)stack.className='rectangular'
+    for(const axis of ['rows','columns'])if(p[axis]){
+      figure.classList.add('with-'+axis)
+      const labels=element(stack,'span')
+      labels.className='matrix-'+axis
+      labels.style[axis==='rows'?'gridTemplateRows':'gridTemplateColumns']='repeat('+p[axis].length+', 1fr)'
+      for(const label of p[axis])element(labels,'span',label).title=label
+    }
     stack.setAttribute('role','img')
-    stack.setAttribute('aria-label',p.label+' · '+p.layers+(en?(p.layers===1?' layer':' layers'):' 层')+' · '+p.pattern.join(' / '))
+    stack.setAttribute('aria-label',p.label+' · '+p.layers+(en?(p.layers===1?' layer':' layers'):' 层')+' · '+p.pattern.join(' / ')+[p.rows,p.columns].filter(Boolean).map(axis=>' · '+axis.join(', ')).join(''))
     for(let i=0;i<p.layers;i++){
       const plane=element(stack,'div')
       const shift=p.layers===1?0:22*i/(p.layers-1)
       plane.style.inset=(p.layers===1?'0':shift+'% '+shift+'% '+(22-shift)+'% '+(22-shift)+'%')
-      plane.style.gridTemplateColumns='repeat('+p.pattern[0].length+',1fr)'
+      plane.style.gridTemplateColumns='repeat('+cols+', 1fr)'
+      plane.style.gridTemplateRows='repeat('+rows+', 1fr)'
+      let index=0
       for(const row of p.pattern) for(const n of row){
         const cell=element(plane,'i')
         cell.style.background=n==='0'?'var(--empty)':color(+n)
-        if(p.layers>1)cell.style.opacity='.29'
+        if(p.highlights?.includes(index))cell.className='is-highlight'
+        else if(p.layers>1)cell.style.opacity='.29'
+        index++
       }
     }
     element(figure,'figcaption',p.label)
@@ -738,12 +753,24 @@ export function drawRelation(parent,tag,p,{element,updates,read,format,color,chi
     if(p.inline)root.classList.add('inline')
     if(p.slim)root.classList.add('slim')
     const title=element(root,'div')
-    element(title,'span',p.label)
+    const label=element(title,'span',p.label)
     const value=element(title,'b')
     const track=element(root,'div')
     track.className='track'
     track.setAttribute('aria-hidden','true')
     const cells=Array.from({length:p.cells??1},()=>element(track,'i'))
+    if(p.target!==undefined){
+      track.style.position='relative'
+      const line=element(track,'b')
+      line.className='band-target'
+      const caption=p.targetLabel && element(label,'small',' · '+p.targetLabel)
+      updates.push(()=>{
+        const target=read(p.target)
+        line.hidden=!Number.isFinite(target)||target<0||target>p.max
+        if(caption)caption.hidden=line.hidden
+        if(!line.hidden)line.style.left=100*(target/p.max)+'%'
+      })
+    }
     if(p.bind)drag(track,x=>{
       const {min,max}=controls[p.bind]
       set(p.bind,min+x*(max-min))
