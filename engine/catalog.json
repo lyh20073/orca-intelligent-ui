@@ -27,7 +27,37 @@
       "d3": "对照预期规则核查完整性；若不满足则退回上一环节。",
       "d4": "整理为清晰可读的最终结果，并注明假设与限制。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "追踪编号和局部作用",
+      "concepts": "路径|反馈|局部放大",
+      "contexts": "原理讲解|电路|mechanism",
+      "layout": "节点标注",
+      "input": "节点与说明",
+      "changes": "选择焦点",
+      "limits": "预设节点位置",
+      "avoid": "任意网络布线",
+      "pairs": "detail-list",
+      "controls": [
+        "Choice"
+      ],
+      "bindings": [
+        "tone",
+        "showFeedback"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "badge",
@@ -38,7 +68,34 @@
       "caption": "已完成",
       "tone": 1
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "标示类别或状态",
+      "concepts": "分类|标记",
+      "contexts": "状态|status",
+      "layout": "标签",
+      "input": "短文本",
+      "changes": "色调",
+      "limits": "单个标记",
+      "avoid": "连续量",
+      "pairs": "heading",
+      "controls": [],
+      "bindings": [
+        "tone"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "checklist",
@@ -50,7 +107,34 @@
       "items": "车票|行李|证件",
       "checked": "none"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "核对一组事项",
+      "concepts": "勾选|完成度",
+      "contexts": "验收|采购|checklist",
+      "layout": "逐行勾选",
+      "input": "条目列表",
+      "changes": "切换勾选",
+      "limits": "勾选只影响当前图",
+      "avoid": "写入外部任务",
+      "pairs": "progress",
+      "controls": [
+        "Checklist"
+      ],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "comparison",
@@ -62,7 +146,32 @@
       "columns": "项目|原版|新版",
       "rows": "交付时间（天）|7|5;退换期限（天）|14|14;包装|纸盒|纸袋"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "逐项核对方案差异",
+      "concepts": "前后|对比|增减",
+      "contexts": "产品选型|实验对照|compare alternatives",
+      "layout": "并列表格",
+      "input": "列与行",
+      "changes": "静态对照",
+      "limits": "各行共用列定义",
+      "avoid": "连续轨迹",
+      "pairs": "metric",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "dependency-matrix",
@@ -76,7 +185,32 @@
       "edges": "1>3;2>3;2>4",
       "relations": "{\"nodes\":[\"approve\",\"scope\",\"notice\",\"doc\"],\"links\":[{\"from\":\"approve\",\"to\":\"notice\",\"state\":\"blocked\",\"evidence\":\"通知需要签批\",\"status\":\"verified\",\"source\":\"示例回执 1\",\"at\":\"10:00\"},{\"from\":\"scope\",\"to\":\"notice\",\"state\":\"blocked\",\"evidence\":\"发送前先确认范围\",\"status\":\"verified\",\"source\":\"示例回执 2\",\"at\":\"10:01\"},{\"from\":\"scope\",\"to\":\"doc\",\"state\":\"blocked\",\"evidence\":\"文档仅需范围确认\",\"status\":\"verified\",\"source\":\"示例回执 3\",\"at\":\"10:02\"}]}"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "查找谁受谁制约",
+      "concepts": "前置|阻塞|依赖",
+      "contexts": "构建顺序|排程|prerequisites",
+      "layout": "依赖矩阵",
+      "input": "节点与边",
+      "changes": "查看依赖",
+      "limits": "必须给出关系",
+      "avoid": "数量分布",
+      "pairs": "pipeline",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "detail-list",
@@ -107,7 +241,38 @@
       "m4": "状态：备选参考",
       "m5": "状态：补充信息"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "展开查看各项依据",
+      "concepts": "分组|证据",
+      "contexts": "审查|索引|details",
+      "layout": "折叠列表",
+      "input": "条目与明细",
+      "changes": "展开收起",
+      "limits": "预设条目槽",
+      "avoid": "多层树",
+      "pairs": "outline",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "itemCount",
+        "showMeta",
+        "tone"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "entry",
@@ -119,7 +284,32 @@
       "body": "主要内容",
       "hint": "附加说明"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "解释一个条目",
+      "concepts": "摘要|注解",
+      "contexts": "术语|词条|definition",
+      "layout": "标题正文附注",
+      "input": "文本",
+      "changes": "静态说明",
+      "limits": "单条内容",
+      "avoid": "时间序列",
+      "pairs": "badge",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "error-band",
@@ -136,7 +326,32 @@
       "yMin": 0,
       "yMax": 10
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "比较估计区间和中心趋势",
+      "concepts": "误差范围|置信带|不确定度",
+      "contexts": "预测|测量|confidence bounds",
+      "layout": "曲线与上下界",
+      "input": "带上下界的序列",
+      "changes": "随横轴变化",
+      "limits": "需要有依据的上下界",
+      "avoid": "无误差来源",
+      "pairs": "scatter",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "heading",
@@ -146,7 +361,32 @@
     "params": {
       "caption": "项目概览"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "分隔主题",
+      "concepts": "层次|标题",
+      "contexts": "章节|heading",
+      "layout": "标题行",
+      "input": "短文本",
+      "changes": "静态展示",
+      "limits": "单行标题",
+      "avoid": "统计比较",
+      "pairs": "badge",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "heatmap",
@@ -160,7 +400,32 @@
       "values": "[[42,30,25,28],[38,28,18,22],[32,20,16,19]]",
       "unit": "ms"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "定位二维数据的热点",
+      "concepts": "分布|强度|密度",
+      "contexts": "参数扫描|温度|hot spots",
+      "layout": "颜色矩阵",
+      "input": "数值网格",
+      "changes": "按行列比较",
+      "limits": "需要完整网格",
+      "avoid": "稀疏坐标点",
+      "pairs": "metric",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "hub",
@@ -173,7 +438,32 @@
       "right": "输出",
       "caption": "虚线表示外围节点与中心的关联，无方向。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "说明中心与两侧对象的联系",
+      "concepts": "辐射|汇聚",
+      "contexts": "星形网络|hub and spokes",
+      "layout": "中心两翼",
+      "input": "三个节点",
+      "changes": "静态关系",
+      "limits": "固定中心和两端",
+      "avoid": "多跳网络",
+      "pairs": "entry",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "icon",
@@ -184,7 +474,34 @@
       "symbol": "layers",
       "tone": 1
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "为文字添加识别符号",
+      "concepts": "识别|符号",
+      "contexts": "界面|icon",
+      "layout": "图标",
+      "input": "图标名",
+      "changes": "色调",
+      "limits": "仅支持预设图标",
+      "avoid": "独立传递结论",
+      "pairs": "heading",
+      "controls": [],
+      "bindings": [
+        "tone"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "interval-relation",
@@ -196,7 +513,34 @@
       "step": 2,
       "unit": "块"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "比较两次覆盖的交集或空隙",
+      "concepts": "滑动窗口|重合|交叠|交集|滑窗|步长",
+      "contexts": "区间比较|分段采样|sliding windows|overlapping ranges",
+      "layout": "双排同尺度",
+      "input": "等宽区间",
+      "changes": "平移|重叠|间隙",
+      "limits": "两段等宽且共用十二格刻度",
+      "avoid": "不等宽|长度不同|多个区间",
+      "pairs": "metric",
+      "controls": [
+        "Slider"
+      ],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "interval",
@@ -209,7 +553,35 @@
       "length": 4,
       "total": 12
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "标出序列中的连续范围",
+      "concepts": "位置|长度|偏移",
+      "contexts": "地址空间|片段|contiguous range",
+      "layout": "单行色带",
+      "input": "起点与长度",
+      "changes": "位置和长度",
+      "limits": "单个连续段",
+      "avoid": "离散映射|不等宽|多段|多个区间",
+      "pairs": "metric",
+      "controls": [],
+      "bindings": [
+        "offset",
+        "length"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "layers",
@@ -222,7 +594,32 @@
       "right": "分支二",
       "caption": "连线从上到下表示隶属关系。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "说明父子分支",
+      "concepts": "层级|分叉",
+      "contexts": "组织结构|树形关系|hierarchy",
+      "layout": "上下分层",
+      "input": "三个节点",
+      "changes": "静态关系",
+      "limits": "固定层级",
+      "avoid": "复杂依赖图",
+      "pairs": "hub",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "matrix",
@@ -234,7 +631,32 @@
       "pattern": "1010|0110|0011|1001",
       "depth": 1
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "表示离散图案和深度",
+      "concepts": "点阵|网格|叠层",
+      "contexts": "像素|张量|binary pattern",
+      "layout": "叠层格点",
+      "input": "图案与深度",
+      "changes": "分层展示",
+      "limits": "离散图案",
+      "avoid": "连续热度",
+      "pairs": "heatmap",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "metric",
@@ -245,7 +667,34 @@
       "caption": "数量",
       "amount": 120
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "突出一个关键数值",
+      "concepts": "指标|标量",
+      "contexts": "计数|单值|KPI",
+      "layout": "数字卡",
+      "input": "数值",
+      "changes": "数值联动",
+      "limits": "单个数值",
+      "avoid": "趋势曲线",
+      "pairs": "progress",
+      "controls": [],
+      "bindings": [
+        "amount"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "outline",
@@ -275,7 +724,36 @@
       "badges": "-",
       "briefs": "-"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "预览各节重点",
+      "concepts": "导览|顺序",
+      "contexts": "长文|报告|agenda",
+      "layout": "分节提要",
+      "input": "标题与概要",
+      "changes": "展开详情",
+      "limits": "最多六节",
+      "avoid": "跳转外部页面",
+      "pairs": "detail-list",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "tone"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "pipeline",
@@ -292,7 +770,32 @@
       "routes": "1,3,4,5;2,3,4,5;1,3,4,6",
       "descriptions": "单条输入~接收一条请求，并分配请求编号。;文件导入~逐批读取文件，记录每批的行数。;字段映射~统一字段结构并保留来源。;必填项与类型~检查每个字段，区分通过和失败的记录。;正常路径~返回校验通过的记录及处理时间。;失败旁路~保留异常记录和失败原因，供修正后重新提交。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "跟踪对象在多个阶段的去向",
+      "concepts": "数据流|分支|路由|路径",
+      "contexts": "生产线|通信链路|工艺流程|process flow",
+      "layout": "多泳道有向图",
+      "input": "节点与边",
+      "changes": "切换路径",
+      "limits": "需要明确节点和边",
+      "avoid": "精确物理坐标",
+      "pairs": "stepper",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "plane",
@@ -303,7 +806,35 @@
       "horizontal": 30,
       "vertical": 70
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "同时选择两个坐标",
+      "concepts": "二维|定位|联动",
+      "contexts": "参数调节|坐标系|two axes",
+      "layout": "平面选择器",
+      "input": "二维坐标",
+      "changes": "拖动取点",
+      "limits": "两维数值",
+      "avoid": "大量观测点",
+      "pairs": "metric",
+      "controls": [
+        "Plane",
+        "Slider"
+      ],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "progress",
@@ -317,7 +848,35 @@
       "segments": 1,
       "tone": 1
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "查看已用量与剩余容量",
+      "concepts": "比例|占比|余量",
+      "contexts": "用量|达成率|capacity utilization",
+      "layout": "比例条",
+      "input": "数值与总量",
+      "changes": "进度变化",
+      "limits": "共用一个总量",
+      "avoid": "对象去向",
+      "pairs": "metric",
+      "controls": [],
+      "bindings": [
+        "amount",
+        "tone"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "ratio-product",
@@ -327,7 +886,35 @@
     "params": {
       "start": 60
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "查看两个比例的乘积",
+      "concepts": "面积|比例相乘",
+      "contexts": "良率|矩形|product of ratios",
+      "layout": "二维面积",
+      "input": "两个百分比",
+      "changes": "调节长宽",
+      "limits": "比例有界",
+      "avoid": "任意函数拟合",
+      "pairs": "progress",
+      "controls": [
+        "Plane",
+        "Slider"
+      ],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "scatter",
@@ -344,7 +931,32 @@
       "yMin": 0,
       "yMax": 10
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "查看两个变量的关联和离群点",
+      "concepts": "相关性|分布|离群值",
+      "contexts": "实验样本|异常检测|outliers",
+      "layout": "散点坐标",
+      "input": "坐标点集",
+      "changes": "按位置比较",
+      "limits": "需要成对数值",
+      "avoid": "密集分类矩阵",
+      "pairs": "error-band",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "stars",
@@ -355,7 +967,34 @@
       "caption": "评分",
       "score": 4.5
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "展示星级评分",
+      "concepts": "等级|评分",
+      "contexts": "推荐|评价|rating",
+      "layout": "星级",
+      "input": "分值",
+      "changes": "分值展示",
+      "limits": "星级刻度",
+      "avoid": "精密连续量",
+      "pairs": "entry",
+      "controls": [],
+      "bindings": [
+        "score"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "stepper",
@@ -385,7 +1024,38 @@
       "d4": "对照最初目标检查输出，注明仍存在的局限。",
       "d5": "保留复现步骤与关键参数，方便后续复用。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "逐步展示过程和推导",
+      "concepts": "分步|先后",
+      "contexts": "教程|演算|walkthrough",
+      "layout": "单步与进度",
+      "input": "步骤序列",
+      "changes": "前进后退",
+      "limits": "预设步骤槽",
+      "avoid": "并行事件",
+      "pairs": "detail-list",
+      "controls": [
+        "Slider",
+        "Button",
+        "Reset"
+      ],
+      "bindings": [
+        "tone"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "steps",
@@ -398,7 +1068,34 @@
       "third": "复核",
       "done": 1
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "展示三个有序阶段",
+      "concepts": "顺序|进展",
+      "contexts": "进度|里程碑|ordered stages",
+      "layout": "三步序列",
+      "input": "三个步骤",
+      "changes": "已完成阶段",
+      "limits": "固定三步",
+      "avoid": "分叉流程",
+      "pairs": "progress",
+      "controls": [],
+      "bindings": [
+        "done"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "tabs",
@@ -411,7 +1108,34 @@
       "panels": "了解基本概念;比较常用方法;完成练习并复盘",
       "start": 0
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "按类别切换内容",
+      "concepts": "分类|视图",
+      "contexts": "方案浏览|多场景|switch views",
+      "layout": "标签面板",
+      "input": "选项与面板",
+      "changes": "切换面板",
+      "limits": "同一时刻展示一个面板",
+      "avoid": "同屏对照",
+      "pairs": "heading",
+      "controls": [
+        "Tabs"
+      ],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "task-tracker",
@@ -426,7 +1150,32 @@
     },
     "requires": [
       "singleTaskTracker"
-    ]
+    ],
+    "discovery": {
+      "purpose": "跟进单项任务状态",
+      "concepts": "任务|进度|阻塞",
+      "contexts": "执行追踪|task status",
+      "layout": "任务看板",
+      "input": "任务快照",
+      "changes": "查看状态",
+      "limits": "需启用单任务追踪",
+      "avoid": "提交操作",
+      "pairs": "progress",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "team-tracker",
@@ -443,7 +1192,32 @@
     },
     "requires": [
       "teamTaskTracker"
-    ]
+    ],
+    "discovery": {
+      "purpose": "查看多个执行者的任务",
+      "concepts": "分工|协作",
+      "contexts": "机器人团队|team status",
+      "layout": "团队看板",
+      "input": "成员与任务",
+      "changes": "查看成员",
+      "limits": "需启用团队追踪",
+      "avoid": "实际委派",
+      "pairs": "progress",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "timeline",
@@ -455,7 +1229,32 @@
       "items": "准备|0|2;方案 A|2|6;方案 B|2|8;复核|6|9;交付|9|9",
       "unit": "h"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "对照多段时间的先后与交集",
+      "concepts": "持续时间|并行|工期|起止时刻",
+      "contexts": "日程|班次|工序耗时|时间冲突|event durations",
+      "layout": "并行时间轴",
+      "input": "带起止时间的事件",
+      "changes": "按时间比较",
+      "limits": "需统一时间单位",
+      "avoid": "离散位置重排",
+      "pairs": "interval-relation",
+      "controls": [],
+      "bindings": [],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-automation-timeline",
@@ -488,7 +1287,42 @@
       "tzFold": "展开：排程口径说明",
       "tzNote": "时间轴与重叠徽章仅统计上方已实测任务；无任务和未知轨道不计入重叠，也不显示为空闲。跨午夜任务自动折返。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "找出定时任务冲突",
+      "concepts": "时间重叠|并发",
+      "contexts": "自动化|定时作业|schedule conflicts",
+      "layout": "并行时段",
+      "input": "作业起点与时长",
+      "changes": "比较重叠时段",
+      "limits": "需要统一时区",
+      "avoid": "更改排程",
+      "pairs": "timeline",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "jobAStart",
+        "jobADur",
+        "jobBStart",
+        "jobBDur",
+        "jobCStart",
+        "jobCDur",
+        "showSchedule"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-checkup",
@@ -521,7 +1355,41 @@
       "oNamesB": "模型额度|决策积压|清理候选",
       "oDetailsB": "[cost-usage] 未知：尚未提供账单或高阶额度池导出。可问 Agent：「哪类任务消耗了高阶模型额度？」;[decision-backlog] 未知：尚未提供待决事项清单。可问 Agent：「有哪些待决事项以及各解锁什么？」;[cleanup] 未知：尚未提供分支、文件与进程盘点。可问 Agent：「哪些分支、文件和进程值得清理？」"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "概览工作区待处理事项",
+      "concepts": "检查|汇总",
+      "contexts": "项目巡检|workspace overview",
+      "layout": "汇总面板",
+      "input": "检查快照",
+      "changes": "筛选展开",
+      "limits": "需要已知检查结果",
+      "avoid": "扫描项目",
+      "pairs": "detail-list",
+      "controls": [
+        "Tabs",
+        "Fold",
+        "Choice"
+      ],
+      "bindings": [
+        "confirmedCount",
+        "unverifiedCount",
+        "clearCount",
+        "waitingCount"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-cleanup",
@@ -553,7 +1421,43 @@
       "preserveChecked": "none",
       "takeaway": "唯一磁盘可回收估算与共享缓存、进程内存分开列示，不混加不同单位也不重复计入共享项。本视图和清单均为只读，不会删除文件、分支或结束进程。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "比较可清理项和共享占用",
+      "concepts": "空间|归属",
+      "contexts": "工作区维护|reclaim storage",
+      "layout": "候选清单",
+      "input": "占用估计",
+      "changes": "勾选候选",
+      "limits": "需要占用依据",
+      "avoid": "实际删除",
+      "pairs": "checklist",
+      "controls": [
+        "Fold",
+        "Checklist"
+      ],
+      "bindings": [
+        "uniqueDiskGb",
+        "sharedDiskGb",
+        "idleRamGb",
+        "uncertainCount",
+        "showCandidates",
+        "cautionRow",
+        "showChecklist"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-completion-evidence",
@@ -586,7 +1490,42 @@
       "remainingItems": "核对构建产物与校验和|确认自动化测试结果|在目标环境与真实设备上验收",
       "takeaway": "构建、测试与部署均不等于真实用户验收；未提供回执的阶段保持未知。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "核实验收还缺什么",
+      "concepts": "验证|缺口",
+      "contexts": "交付验收|completion evidence",
+      "layout": "阶段证据链",
+      "input": "验收记录",
+      "changes": "核对阶段",
+      "limits": "需要阶段依据",
+      "avoid": "自动签收",
+      "pairs": "checklist",
+      "controls": [
+        "Fold",
+        "Checklist"
+      ],
+      "bindings": [
+        "stage1Verified",
+        "stage2Verified",
+        "stage3Verified",
+        "stage4Verified",
+        "showEvidence",
+        "showChecklist"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-context-audit",
@@ -619,7 +1558,43 @@
       "collisionRows": "规则状态|未知|未知",
       "takeaway": "文件存在仅代表可用，读取回执也不能证明规则已被执行；缺失记录的维度应标为未知。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "对照规则来源与生效情况",
+      "concepts": "上下文|冲突",
+      "contexts": "指令审计|instruction conflicts",
+      "layout": "来源流向与对照",
+      "input": "规则快照",
+      "changes": "展开核对",
+      "limits": "依赖已有证据",
+      "avoid": "加载规则",
+      "pairs": "comparison",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "conflictCount",
+        "unverifiedCount",
+        "availableCount",
+        "loadedCount",
+        "readCount",
+        "appliedCount",
+        "showSources",
+        "showConflicts"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-cost-usage",
@@ -649,7 +1624,38 @@
       "caveatFold": "展开：账单口径与只读限制",
       "caveatBody": "已出账费用、未出账估算、套餐包含额度与未知项分列展示，不混加为单一总额。本视图不主动请求任何模型服务商计费接口。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "比较额度消耗和估计成本",
+      "concepts": "费用|余量",
+      "contexts": "模型用量|quota and cost",
+      "layout": "用量与明细",
+      "input": "额度快照",
+      "changes": "展开费用",
+      "limits": "需区分计费与估算",
+      "avoid": "自动计费",
+      "pairs": "progress",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "poolPct",
+        "showUsage",
+        "topRow"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-decision-backlog",
@@ -683,7 +1689,40 @@
       "noteBody": "受阻任务按唯一任务去重计数（同一任务被多项决策阻塞只计 1 次）；仅在提供已核实下游链接时绘制关系图。切换选项仅本地高亮对应行与已绘节点，不会提交审批或变更状态。",
       "relations": "{}"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "定位积压决策与被阻塞项",
+      "concepts": "解锁|优先级",
+      "contexts": "审批积压|pending decisions",
+      "layout": "决策关系图",
+      "input": "决策快照",
+      "changes": "选择依赖",
+      "limits": "需要阻塞依据",
+      "avoid": "作出审批",
+      "pairs": "dependency-matrix",
+      "controls": [
+        "Choice",
+        "Fold"
+      ],
+      "bindings": [
+        "waitingCount",
+        "blockedCount",
+        "showDetails",
+        "showGraph"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-dependency-map",
@@ -717,7 +1756,42 @@
       "dedupNote": "共享依赖在汇总中只计数一次，不按被引用次数累加；仅在提供已核实依赖边时绘制关系图，仅凭静态配置无法发现运行时动态调用，未核实链路保持未知。",
       "relations": "{}"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "查看移除对象影响哪些下游",
+      "concepts": "依赖|传播|影响范围",
+      "contexts": "项目变更|downstream impact",
+      "layout": "依赖网络",
+      "input": "节点与边",
+      "changes": "聚焦影响",
+      "limits": "需要已知连接",
+      "avoid": "实测因果",
+      "pairs": "dependency-matrix",
+      "controls": [
+        "Choice",
+        "Fold"
+      ],
+      "bindings": [
+        "showFocus",
+        "showGraph",
+        "showImpact",
+        "uniqueCount",
+        "sharedCount",
+        "impactedCount"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-handoff-delays",
@@ -750,7 +1824,41 @@
       "seqEdges": "1>2:未知",
       "takeaway": "优先关注已核实的等待或阻塞环节；若存在待完成或缺失回执的阶段，端到端总耗时与队列等待占比保持未知，总耗时为 0 时省略无定义占比。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "找出任务交接耗时的环节",
+      "concepts": "等待|瓶颈|排队",
+      "contexts": "协作流程|handoff delays",
+      "layout": "分段时间条",
+      "input": "阶段耗时",
+      "changes": "对比等待",
+      "limits": "固定阶段",
+      "avoid": "队列动态模拟",
+      "pairs": "timeline",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "draftMin",
+        "queueMin",
+        "reviewMin",
+        "confirmMin",
+        "showEvents",
+        "showSequence"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-permission-map",
@@ -783,7 +1891,41 @@
       "checkChecked": "none",
       "takeaway": "同时用文字标签和颜色区分已授予、受限、被拒与未知。本视图仅做只读盘点，勾选清单不会修改任何真实权限。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "区分可读可写与外发边界",
+      "concepts": "授权|权限",
+      "contexts": "权限审核|access boundaries",
+      "layout": "权限分组",
+      "input": "授权快照",
+      "changes": "勾选核对",
+      "limits": "需要权限证据",
+      "avoid": "授权操作",
+      "pairs": "checklist",
+      "controls": [
+        "Fold",
+        "Checklist"
+      ],
+      "bindings": [
+        "grantedCount",
+        "restrictedCount",
+        "unverifiedCount",
+        "showMatrix",
+        "showChecklist"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-resource-monitor",
@@ -816,7 +1958,43 @@
       "dedupFold": "展开：去重与归属核查说明",
       "dedupNote": "先查增长原因再决定清理。共享缓存只计一次，未归属进程单列展示；堆叠条按原始实测总和缩放，未实测的磁盘、内存或 CPU 保持未知。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "比较磁盘和内存占用",
+      "concepts": "占用|容量",
+      "contexts": "主机资源|disk and memory",
+      "layout": "分段资源条",
+      "input": "资源快照",
+      "changes": "对比增长",
+      "limits": "需要统一单位",
+      "avoid": "实时采集",
+      "pairs": "progress",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "otherGb",
+        "reposGb",
+        "cacheGb",
+        "freeGb",
+        "memUsedGb",
+        "memTotalGb",
+        "cpuPct",
+        "showBreakdown"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-run-diff",
@@ -849,7 +2027,40 @@
       "nextBody": "变化列表只记录观测差异，不能直接断定根因。先在保持其余配置不变的前提下复现问题，再逐项隔离验证。",
       "takeaway": "对照上次成功运行与本次运行；先做最小隔离验证，再改指令或权限。任何缺少快照的维度都单独标为未知，不计入一致或变化。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "对照本次和上次成功运行",
+      "concepts": "回归|变化",
+      "contexts": "排障|run comparison",
+      "layout": "基线对照",
+      "input": "两次运行快照",
+      "changes": "展开差异",
+      "limits": "需要明确基线",
+      "avoid": "自动定位根因",
+      "pairs": "comparison",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "changedCount",
+        "unchangedCount",
+        "missingCount",
+        "showComparison",
+        "showMissing"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-work-history",
@@ -881,7 +2092,42 @@
       "methodFold": "展开：覆盖与返工统计口径",
       "methodNote": "各占比按未舍入的四类实测工时总和计算，仅在展示总工时时保留两位小数；总工时为 0 时占比无定义并省略分布条，无时间戳的离线排查保持未知。"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "查看时间花在哪些工作",
+      "concepts": "工时|返工",
+      "contexts": "项目复盘|work distribution",
+      "layout": "时长分布",
+      "input": "工时快照",
+      "changes": "展开时段",
+      "limits": "需要记录覆盖率",
+      "avoid": "工时采集",
+      "pairs": "timeline",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "buildHours",
+        "verifyHours",
+        "reviewHours",
+        "reworkHours",
+        "coveragePct",
+        "showHistory",
+        "reworkRow"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   },
   {
     "id": "workspace-workflow-hierarchy",
@@ -915,6 +2161,39 @@
       "takeaway": "仅依据授权工作区记录呈现角色与已核实关系；审批权与协调职责分开，缺少审批、汇报或交接回执时保持未知且不臆断组织层级。",
       "relations": "{}"
     },
-    "requires": []
+    "requires": [],
+    "discovery": {
+      "purpose": "追踪委派和汇报链",
+      "concepts": "分工|交接|审批",
+      "contexts": "多代理协作|delegation",
+      "layout": "角色与流程",
+      "input": "角色关系",
+      "changes": "展开交接",
+      "limits": "需要已知角色",
+      "avoid": "触发委派",
+      "pairs": "pipeline",
+      "controls": [
+        "Fold"
+      ],
+      "bindings": [
+        "showTopology",
+        "showRoles",
+        "showLanes",
+        "showDiff",
+        "showSequence"
+      ],
+      "related": [],
+      "declared": [
+        "avoid",
+        "changes",
+        "concepts",
+        "contexts",
+        "input",
+        "layout",
+        "limits",
+        "pairs",
+        "purpose"
+      ]
+    }
   }
 ]
